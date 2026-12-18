@@ -1,0 +1,15 @@
+{
+  "scope": "x_2350307_dashboar",
+  "scopeId": "a3cbb7b1ee49483d98117b523a3ec442",
+  "name": "Dashboard Boilerplate",
+  "metadataDir": "src/plugin-xmls",
+  "appOutputDir": "dist-metadata/app",
+  "packageSourceCodeOnInstance": true,
+  "staticContent": {
+    "assets": {
+      "./public/**": {
+        "publicPath": "[$config.aiux.basename]/public"
+      }
+    }
+  }
+}

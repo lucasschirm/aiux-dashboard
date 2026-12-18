@@ -1,0 +1,14 @@
+{
+  "name": "Dashboard Boilerplate",
+  "projectId": "x-2350307-dashboar-dashboard-boilerplate",
+  "basename": "dashboard-boilerplate",
+  "srcDir": "src/lux",
+  "landing": "/home",
+  "createAnalyticsApp": true,
+  "development": {
+    "token": ""
+  },
+  "build": {
+    "exclude": ["**/*.test.js", "**/test/**"]
+  }
+}
