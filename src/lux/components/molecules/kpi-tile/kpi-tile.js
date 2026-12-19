@@ -113,6 +113,14 @@ export default class KpiTile extends AIUXElement {
       gap: 4px;
       padding: 12px 14px;
     }
+    /* Below 40rem the help button's 44px hit area overlaps the tile's end padding, giving the label the width
+       of a 24px icon rather than a 44px box, so short labels such as "Conversations" stay whole. */
+    @media (max-width: 39.99rem) {
+      .head > x-2350307-dashboar-dashboard-boilerplate-help-popover {
+        margin-inline-end: -10px;
+        margin-block-start: -10px;
+      }
+    }
     .head {
       display: flex;
       align-items: center;
@@ -128,7 +136,8 @@ export default class KpiTile extends AIUXElement {
       line-height: 18px;
       font-weight: 500;
       color: var(--color-text-secondary);
-      /* Two-line clamp: a long label wraps once and is cut after the second line; the title attribute has the full text. */
+      /* Two-line clamp: a long label wraps between words and is cut after the second line; the title attribute has
+         the full text. Only a single word wider than the whole label breaks inside the word. */
       white-space: normal;
       overflow-wrap: break-word;
       display: -webkit-box;

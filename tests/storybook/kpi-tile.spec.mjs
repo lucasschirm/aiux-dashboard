@@ -268,3 +268,45 @@ test('A short label stays on one line at 390 in a 173px tile', async ({page}) =>
   expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight + 2);
   expect(metrics.height).toBeGreaterThanOrEqual(metrics.lineHeight - 2);
 });
+
+test('Conversations stays whole on one line beside the help button in a 173px tile at 390', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--with-help', {width: 390});
+  await setProps(page, {label: 'Conversations'});
+  await tile(page).evaluate((el) => {
+    el.style.width = '173px';
+  });
+  const heading = tile(page).getByRole('heading', {level: 2, name: 'Conversations'});
+  const metrics = await heading.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    lineHeight: parseFloat(getComputedStyle(el).lineHeight)
+  }));
+  // The word fits whole on one line beside the help button.
+  expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight + 2);
+});
+
+test('A two-word label wraps between words, not inside one, at 390 beside the help button', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--with-help', {width: 390});
+  await setProps(page, {label: 'Technical failure rate'});
+  await tile(page).evaluate((el) => {
+    el.style.width = '173px';
+  });
+  const lines = await tile(page).getByRole('heading', {level: 2}).evaluate((el) => {
+    // Collect the words that start each rendered line.
+    const range = document.createRange();
+    const text = el.firstChild?.nodeType === 3 ? el.firstChild : [...el.childNodes].find((n) => n.nodeType === 3);
+    const words = text.textContent.trim().split(/\s+/);
+    let offset = text.textContent.indexOf(words[0]);
+    const tops = [];
+    for (const word of words) {
+      const start = text.textContent.indexOf(word, offset);
+      range.setStart(text, start);
+      range.setEnd(text, start + word.length);
+      const rects = [...range.getClientRects()];
+      tops.push(rects.length);
+      offset = start + word.length;
+    }
+    return tops;
+  });
+  // Each word renders in a single box: none is split across two lines.
+  expect(lines.every((count) => count === 1)).toBe(true);
+});
