@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {openStory} from './support/story.mjs';
+import {calls, openStory} from './support/story.mjs';
 
 test('Default shows the mocked greeting at text-4xl', async ({page}) => {
   await openStory(page, 'widgets-hello-world--default');
@@ -15,4 +15,6 @@ test('Fallback shows the built-in greeting when the server returns no greeting',
   await openStory(page, 'widgets-hello-world--fallback');
 
   await expect(page.getByText('Hello from AIUX!')).toBeVisible();
+  // The constructor default also shows without the mock, so prove the mock was called.
+  expect(await calls(page, '/widget/')).toHaveLength(1);
 });
