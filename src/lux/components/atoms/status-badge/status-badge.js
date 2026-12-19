@@ -27,6 +27,10 @@ const DOT_CLASS = {
   primary: 'aiux-status-primary'
 };
 
+// Focus ring for the link. The platform sheet's shadow-root fallback has no
+// --tw-outline-style, so outline-solid is required alongside outline-2.
+const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
+
 /**
  * Status, category or count label. The label is always visible text, so
  * the tone colour never carries meaning on its own.
@@ -60,6 +64,25 @@ export default class StatusBadge extends AIUXElement {
       max-width: 100%;
       vertical-align: middle;
     }
+    /* The link is the hit area: 24px tall, 44px below the 40rem tablet
+       breakpoint. The pill inside stays centred and keeps its look. */
+    .status-link {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      min-height: 24px;
+      text-decoration: none;
+    }
+    @media (max-width: 39.99rem) {
+      .status-link {
+        min-height: 44px;
+      }
+    }
+    @media (forced-colors: active) {
+      .aiux-status {
+        background-color: CanvasText;
+      }
+    }
   `;
 
   render() {
@@ -79,9 +102,16 @@ export default class StatusBadge extends AIUXElement {
       ${this.icon ? icon({name: this.icon, size: 'xs'}) : nothing}
       <span class="truncate">${this.label}</span>
     `;
-    const title = this.tooltip || nothing;
-    return this.href
-      ? html`<a class=${classMap(classes)} href=${this.href} title=${title}>${content}</a>`
-      : html`<span class=${classMap(classes)} title=${title}>${content}</span>`;
+    // The tooltip, or the full label when it may be truncated, is the title.
+    const title = this.tooltip || this.label || nothing;
+    if (!this.href) {
+      return html`<span class=${classMap(classes)} title=${title}>${content}</span>`;
+    }
+    return html`<a
+      class=${classMap(Object.fromEntries(`status-link ${FOCUS_RING}`.split(' ').map((c) => [c, true])))}
+      href=${this.href}
+      title=${title}
+      ><span class=${classMap(classes)}>${content}</span></a
+    >`;
   }
 }

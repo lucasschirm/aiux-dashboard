@@ -35,6 +35,16 @@ test('AsLink is a focusable link with the href', async ({page}) => {
   const link = page.getByRole('link', {name: 'Data quality: 2 notices'});
   await expect(link).toHaveAttribute('href', '#logs');
   await tabTo(page, link);
+  expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+});
+
+test('AsLink hit area is at least 44px tall at 320px and 24px at 1280px', async ({page}) => {
+  await openStory(page, 'components-atoms-status-badge--as-link', {width: 320});
+  const narrow = await page.getByRole('link', {name: 'Data quality: 2 notices'}).boundingBox();
+  expect(narrow.height).toBeGreaterThanOrEqual(44);
+  await openStory(page, 'components-atoms-status-badge--as-link', {width: 1280});
+  const wide = await page.getByRole('link', {name: 'Data quality: 2 notices'}).boundingBox();
+  expect(wide.height).toBeGreaterThanOrEqual(24);
 });
 
 test('The status dot is decorative', async ({page}) => {
@@ -55,7 +65,10 @@ test('An empty label renders an empty badge without errors', async ({page}) => {
   expect(errors).toEqual([]);
 });
 
-test('LongText stays inside a 320px viewport', async ({page}) => {
+test('LongText stays inside a 320px viewport and keeps the full label in title', async ({page}) => {
   await openStory(page, 'components-atoms-status-badge--long-text', {width: 320});
   await expectNoOverflow(page, '.aiux-badge');
+  const full =
+    'Preview mode — changes are not recorded and every metric on this page uses sample data from the last thirty days';
+  await expect(badge(page).locator('.aiux-badge')).toHaveAttribute('title', full);
 });
