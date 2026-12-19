@@ -19,7 +19,7 @@ what you see when the constraint is broken.
 | 1 | Compile app code with the framework's transform, `createSwcRollupPlugin` from `@servicenow/aiux/aiux-commons/swc-transform` (legacy decorators). Plain esbuild decorators are a different decorator shape. | `aiuxViteConfig` → `plugins` (`enforce: 'pre'`) | Decorated widgets (`@customElement`, `@server`) do not register or read their metadata; the element is undefined in the story |
 | 2 | Stub three private packages with the exact exports from `SSR_STUB_SOURCE` in `node_modules/@servicenow/aiux/public-dev-server/server/src/resolve-hook.js`: `@servicenow/ui-analytics-integrator`, `@servicenow/analytics-query-contract`, `@servicenow/mobile-app-bridge-lit`. | `PRIVATE_STUBS` + `stubPlugin` (`resolveId`/`load`) | Vite cannot resolve the private package, or the runtime calls a missing export at boot |
 | 3 | Rewrite the literal `process.env.AIUX_VERSION` to `undefined` in a transform. **Never** use Vite `define` for it. | `stubPlugin.transform` | `define` creates a fake `process` global; the framework's `isNode` check then becomes true and the runtime takes its Node branch and crashes at boot |
-| 4 | Pre-bundle the CJS dependencies `@adobe/leonardo-contrast-colors`, `sn-http-request`, `sanitize-html`. Exclude `@servicenow/aiux` from pre-bundling. | `optimizeDeps.include` / `optimizeDeps.exclude` | CJS interop errors (missing default or named export) for the three packages; top-level-await or dynamic `vN` import errors if `@servicenow/aiux` is pre-bundled |
+| 4 | Pre-bundle the two CJS dependencies `@adobe/leonardo-contrast-colors` and `sanitize-html`. `sn-http-request` is not listed: it is not installed (the runtime bundles it into the aiux vN build). Exclude `@servicenow/aiux` from pre-bundling. | `optimizeDeps.include` / `optimizeDeps.exclude` | CJS interop errors (missing default or named export) for the two packages; top-level-await or dynamic `vN` import errors if `@servicenow/aiux` is pre-bundled |
 | 5 | Base styles come from the platform sheet `components/core/src/styles/tailwindStyles.css`. Serve it as **raw CSS** and point `globalThis.__TAILWIND_CSS_URL__` at it. Plain `.btn`, `.card` and `.badge` do not exist; use `aiux-btn`, `aiux-card`, `aiux-badge-*`. App-only and arbitrary-value classes need the delta sheet from `buildAppTailwind`, served through `globalThis.__APP_TAILWIND_CSS_URL__`. | `main.js` `staticDirs` (`/__aiux/styles`), `preview.js` globals, `generateAppTailwind` | If served through Vite, the `.css` URL comes back as a JS module and no styles apply. Unstyled widgets, or classes like `min-w-[16rem]` silently doing nothing |
 | 6 | Widget server calls are `POST /api/now/aix/widget/<tag>` (or `/api/now/aiux_obo_service/widget/<tag>`) with body `{input, options, context}`; the response is `{result: {data}}`. `this.server.get()` resolves `undefined` on a non-OK or unparseable response; it does not throw. | `widgetMock`, `DEFAULT_MOCKS` | A widget that shows its error state with no error in the console; check the `unmocked` list and the status code |
 | 7 | theme-service calls `window.fetch('/api/now/ui/user/current/preferences?...')`. HTTP 200 `{"result":{}}` means "unset". | `DEFAULT_MOCKS` preferences `restMock`; `installAiuxMocks` `window.fetch` wrapper | Without the mock the runtime's preferences call is unmocked in every story, and the smoke test fails on it |
@@ -55,17 +55,12 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
   Runtime boot calls happen before `setStoryMocks` runs, and `setStoryMocks`
   clears the log. Only `DEFAULT_MOCKS` covers boot today. Add a default mock if a
   new boot call appears.
-- **`optimizeDeps.include` lists `@servicenow/aiux > sn-http-request`,** which is
-  not installed (the package is bundled into the runtime). Vite may warn on start.
-  Remove the entry when next touching `aiux-vite.mjs`.
 - **`analytics-query-contract` stub exports `{}` for its schemas,** not zod
   `z.any()` as the dev server does. `.parse()` on them would throw. Only matters
   once a visualisation story exists; fix the stub then.
 - **Status-card loses focus when a Refresh fails** (`ready` → `error` re-renders
   the body) **or when Retry fails again** (`error` → `loading` → `error` recreates
   the button). Covered by no spec yet.
-- **`--no-open` in the Playwright `webServer` command** is ignored by Storybook 11.
-  Harmless; remove when next editing `playwright.config.mjs`.
 
 ## Troubleshooting: symptom → cause → fix
 

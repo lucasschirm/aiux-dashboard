@@ -151,7 +151,6 @@ export async function aiuxViteConfig({projectRoot}) {
       exclude: ['@servicenow/aiux'],
       include: [
         '@servicenow/aiux > @adobe/leonardo-contrast-colors',
-        '@servicenow/aiux > sn-http-request',
         '@servicenow/aiux > sanitize-html'
       ]
     }
