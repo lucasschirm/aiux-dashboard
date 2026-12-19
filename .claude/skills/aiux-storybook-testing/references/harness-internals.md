@@ -62,6 +62,23 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
   `z.any()` as the dev server does. `.parse()` on them would throw. Only matters
   once a visualisation story exists; fix the stub then.
 
+## Not supported yet
+
+Do not write stories or specs for these until the harness supports them. The
+harness has no hook for either.
+
+- **Route pages (`page.js`).** A page takes its data from `static loader(ctx)`
+  through `this.loaderData`. On the client that reads
+  `window.__COMPONENT_DATA__[localName]` (`node_modules/@servicenow/aiux/components/core/src/index.js`, around lines 1744-1760). Storybook never runs the loader
+  and never sets that global, so a page story would render with no data.
+  Pages also mount components that make their own platform calls.
+- **Layouts (`aiux-app-layout`).** `AIUXAppLayoutElement.connectedCallback` calls
+  `registerFetchInterceptor(...)` (around lines 2400 and 2477 of the same file).
+  The interceptor is a single slot (`components/core/src/aiux-fetch.js`,
+  `_interceptor = fn`), so rendering a layout replaces the harness mock
+  interceptor. Every later `aiuxFetch` then goes through SHR batching
+  (`POST /api/now/v1/batch`), and the widget mocks stop matching.
+
 ## Troubleshooting: symptom → cause → fix
 
 | Symptom | Cause | Fix |

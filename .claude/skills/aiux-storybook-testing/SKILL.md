@@ -15,8 +15,10 @@ examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
 
 ## When
 
-- You add or change anything under `src/lux/` that renders UI or runs a server
-  script.
+- You add or change a widget (`src/lux/widgets/`) or a component
+  (`src/lux/components/`, `src/lux/pages/*/components/`) that renders UI or runs a
+  server script. Route pages (`page.js`), layouts and `application.js` are out of
+  scope until the harness supports them; see `references/harness-internals.md`.
 - A Storybook or Playwright test fails, or the harness itself needs a change.
 
 ## File layout
