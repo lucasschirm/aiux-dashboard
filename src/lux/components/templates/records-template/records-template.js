@@ -32,15 +32,17 @@ import '../../organisms/saved-views-menu/saved-views-menu.js';
  * @property {number|null} resultCount Result count for the sheet's Show results button.
  * @property {string} searchField Field id used as the search box below 40rem.
  * @property {boolean} sheetOpen Opens the mobile filter sheet on first render only; the sheet closes itself.
- * @property {'table'|'compact'|'cards'} density Starting density. Below 40rem the table always shows.
+ * @property {'table'|'compact'|'cards'} density Density. A new value from the page replaces the local choice. Below 40rem the table always shows.
  * @property {{state: string, stateMessage: string, countText: string, caption: string,
  *   columns: Object[], rows: Object[], mobileList: Object}} results
  *   Results section. `state` is ready, loading, empty or error; a non-ready state replaces the rows.
  *   Empty with applied chips shows "No conversations match these filters" and a Clear filters action.
- * @property {{page: number, pageCount: number, pageSize: number}} pagination Pagination state.
+ * @property {{page: number, pageCount: number, pageSize: number}} pagination Pagination state. A new `pageSize` from the page replaces the local choice.
  *
  * Events: dbp-records:apply {values}, dbp-records:view-select {id}, dbp-records:view-save {},
- * dbp-records:page-change {page, pageSize}, dbp-records:density-change {density}.
+ * dbp-records:page-change {page, pageSize}, dbp-records:density-change {density},
+ * dbp-records:draft-change {draft}. `draft` is the filter draft as the user types, chooses or closes
+ * the sheet (the values Show results would apply); the page uses it to set `resultCount`.
  */
 
 // Records board density options: table, compact rows and cards. The control shows at 40rem and up.
@@ -55,6 +57,13 @@ const DENSITY_LABEL = {
   compact: () => i18n.getMessage('Compact'),
   cards: () => i18n.getMessage('Cards')
 };
+
+// User and agents on one card line. A blank part is left out, so no separator dangles.
+function cardMeta(row) {
+  const parts = [row.user, row.agents].map((value) => (value ? String(value) : '')).filter(Boolean);
+  if (parts.length === 2) return i18n.getMessage('{0} · {1}', parts);
+  return parts[0] ?? '';
+}
 
 const TONE_BADGE = {
   info: 'aiux-badge-info',
@@ -84,10 +93,16 @@ export default class RecordsTemplate extends AIUXElement {
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       background: var(--color-base-200);
       color: var(--color-text-primary);
+    }
+    /* The size container is an inner wrapper, so the host keeps its own layout box. */
+    .root {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .page {
       display: flex;
@@ -258,11 +273,15 @@ export default class RecordsTemplate extends AIUXElement {
     return this._viewId ?? this._d().viewId ?? '';
   }
 
-  // A new viewId from the page wins over the local choice; the label then follows the page.
+  // A changed value from the page wins over the local choice: the local override is cleared
+  // when the host value changes, so the page can reset the view, density or page size.
   willUpdate(changed) {
     if (changed.has('data')) {
-      const previous = changed.get('data');
-      if (previous && previous.viewId !== this.data?.viewId) this._viewId = null;
+      const previous = changed.get('data') ?? {};
+      const next = this.data ?? {};
+      if (previous.viewId !== next.viewId) this._viewId = null;
+      if (previous.density !== next.density) this._density = null;
+      if (previous.pagination?.pageSize !== next.pagination?.pageSize) this._pageSize = null;
     }
   }
 
@@ -297,6 +316,11 @@ export default class RecordsTemplate extends AIUXElement {
     const values = Object.fromEntries(Object.keys(applied).map((key) => [key, '']));
     this._viewId = '';
     emit(this, 'dbp-records:apply', {values});
+  }
+
+  // Re-emits the filter draft so the page can compute the live result count.
+  _onDraftChange(event) {
+    emit(this, 'dbp-records:draft-change', {draft: event.detail.values});
   }
 
   _onPage(event) {
@@ -350,6 +374,7 @@ export default class RecordsTemplate extends AIUXElement {
         search-field=${d.searchField ?? ''}
         .openSheet=${!!this._d().sheetOpen}
         @dbp-filter-form:apply=${(event) => this._onApply(event)}
+        @dbp-filter-form:draft-change=${(event) => this._onDraftChange(event)}
       ></x-2350307-dashboar-dashboard-boilerplate-filter-form>
     `;
   }
@@ -368,7 +393,7 @@ export default class RecordsTemplate extends AIUXElement {
                   <span class="card-time">${formatValue(row.last, 'datetime')}</span>
                 </span>
                 <span class="card-title" id="card-title-${index}">${row.title ?? ''}</span>
-                <span class="card-meta">${row.user ?? ''} · ${row.agents ?? ''}</span>
+                <span class="card-meta">${cardMeta(row)}</span>
               </a>
             </li>
           `
@@ -455,8 +480,10 @@ export default class RecordsTemplate extends AIUXElement {
   render() {
     const d = this._d();
     return html`
-      <div class="page">
-        ${this._renderHeader(d)} ${this._renderFilters(d)} ${this._renderResults(d)}
+      <div class="root">
+        <div class="page">
+          ${this._renderHeader(d)} ${this._renderFilters(d)} ${this._renderResults(d)}
+        </div>
       </div>
     `;
   }

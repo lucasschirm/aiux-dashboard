@@ -143,3 +143,47 @@ test('No horizontal overflow at 390 with long text', async ({page}) => {
   await openStory(page, 'components-templates-logs-template--long-text', {width: 390});
   await expectNoOverflow(page);
 });
+
+test('The level and telemetry headings take their period and cache age from the data', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await expect(root(page).getByRole('heading', {name: 'Levels · today', exact: true})).toBeVisible();
+  await expect(root(page).getByRole('heading', {name: 'Telemetry · cached 10 min', exact: true})).toBeVisible();
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, levels: {...el.data.levels, period: 'this week'}, telemetry: {...el.data.telemetry, cacheMinutes: 5}};
+  });
+  await expect(root(page).getByRole('heading', {name: 'Levels · this week', exact: true})).toBeVisible();
+  await expect(root(page).getByRole('heading', {name: 'Telemetry · cached 5 min', exact: true})).toBeVisible();
+});
+
+test('The headings drop the data part when the data gives none', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, levels: {...el.data.levels, period: ''}, telemetry: {...el.data.telemetry, cacheMinutes: null}};
+  });
+  await expect(root(page).getByRole('heading', {name: 'Levels', exact: true})).toBeVisible();
+  await expect(root(page).getByRole('heading', {name: 'Telemetry', exact: true})).toBeVisible();
+});
+
+test('The size container is an inner wrapper and the host stays a plain block', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1024});
+  const types = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return {
+      host: getComputedStyle(host).containerType,
+      root: getComputedStyle(host.shadowRoot.querySelector('.root')).containerType
+    };
+  });
+  expect(types).toEqual({host: 'normal', root: 'inline-size'});
+  // Inside an inline-block wrapper the host must not collapse: the 20rem intrinsic size keeps it at 320px or more.
+  const wrapped = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-block';
+    host.parentNode.insertBefore(wrap, host);
+    wrap.appendChild(host);
+    return wrap.getBoundingClientRect().width;
+  });
+  expect(wrapped).toBeGreaterThanOrEqual(320);
+});

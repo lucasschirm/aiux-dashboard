@@ -45,8 +45,8 @@ export const LOGS_BASE = {
   header: {eyebrow: 'Admin', title: 'Logs', lead: "Today's application messages. Pick a level card to filter by level, and search to highlight matches."},
   level: null,
   query: '',
-  levels: {state: 'ready', items: LEVELS},
-  telemetry: {state: 'ready', items: TELEMETRY},
+  levels: {state: 'ready', period: 'today', items: LEVELS},
+  telemetry: {state: 'ready', cacheMinutes: 10, items: TELEMETRY},
   table: TABLE
 };
 
@@ -54,14 +54,14 @@ export const LOGS_DATA = LOGS_BASE;
 
 export const LOGS_LOADING = {
   ...LOGS_BASE,
-  levels: {state: 'loading', items: []},
-  telemetry: {state: 'loading', items: []},
+  levels: {...LOGS_BASE.levels, state: 'loading', items: []},
+  telemetry: {...LOGS_BASE.telemetry, state: 'loading', items: []},
   table: {...TABLE, state: 'loading', rows: []}
 };
 
 export const LOGS_EMPTY = {
   ...LOGS_BASE,
-  levels: {state: 'ready', items: LEVELS.map((level) => ({...level, count: 0}))},
+  levels: {...LOGS_BASE.levels, items: LEVELS.map((level) => ({...level, count: 0}))},
   table: {...TABLE, total: 0, rows: [], pageCount: 1}
 };
 

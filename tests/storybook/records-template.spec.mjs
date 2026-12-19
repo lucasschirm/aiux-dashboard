@@ -234,3 +234,87 @@ test('Long text does not overflow at 320', async ({page}) => {
   await openStory(page, 'components-templates-records-template--long-text', {width: 320});
   await expectNoOverflow(page, '.page');
 });
+
+test('A new host density replaces the local density choice, and an unrelated data update keeps it', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--default', {width: 1366});
+  await page$(page).getByRole('button', {name: 'Cards', exact: true}).click();
+  await expect(cards(page)).toBeVisible();
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, lead: 'An unrelated update'};
+  });
+  await expect(page$(page).getByRole('button', {name: 'Cards', exact: true})).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, density: 'compact'};
+  });
+  await expect(page$(page).getByRole('button', {name: 'Compact', exact: true})).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards(page)).toBeHidden();
+});
+
+test('A new host page size replaces the local page size choice', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--default');
+  const size = page$(page).getByRole('combobox', {name: /rows per page/i});
+  await size.selectOption('100');
+  await expect(size).toHaveValue('100');
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, pagination: {...el.data.pagination, pageSize: 25}};
+  });
+  await expect(size).toHaveValue('25');
+  // A local choice survives a host update that keeps the host's page size (only the page moves).
+  await size.selectOption('100');
+  await expect(size).toHaveValue('100');
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, pagination: {...el.data.pagination, page: 3}};
+  });
+  await expect(page$(page).getByText('Page 3 of', {exact: false})).toBeVisible();
+  await expect(size).toHaveValue('100');
+});
+
+test('Typing in a filter re-emits the draft as dbp-records:draft-change without applying', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--default');
+  const drafts = await captureEvents(page, 'dbp-records:draft-change');
+  const applies = await captureEvents(page, 'dbp-records:apply');
+  await page$(page).getByLabel('User', {exact: true}).first().fill('lucas.s');
+  await expect.poll(async () => (await drafts()).length).toBe(1);
+  expect(await drafts()).toEqual([{draft: {id: '', user: 'lucas.s', agent: '', state: '', timeframe: ''}}]);
+  expect(await applies()).toEqual([]);
+});
+
+test('A card with no user or no agents shows the part that exists, with no dangling separator', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--cards', {width: 1366});
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    const [first, second, ...rest] = el.data.results.rows;
+    el.data = {...el.data, results: {...el.data.results, rows: [{...first, user: ''}, {...second, agents: ''}, ...rest]}};
+  });
+  const metas = page$(page).locator('ul.cards .card-meta');
+  await expect(metas.nth(0)).toHaveText('Resolution Retriever');
+  await expect(metas.nth(1)).toHaveText(/^onecx_user001@example\.com$/);
+  await expect(metas.nth(0)).not.toContainText('·');
+  await expect(metas.nth(1)).not.toContainText('·');
+});
+
+test('The size container is an inner wrapper and the host stays a plain block', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--default', {width: 1024});
+  const types = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return {
+      host: getComputedStyle(host).containerType,
+      root: getComputedStyle(host.shadowRoot.querySelector('.root')).containerType
+    };
+  });
+  expect(types).toEqual({host: 'normal', root: 'inline-size'});
+  // Inside an inline-block wrapper the host must not collapse: the 20rem intrinsic size keeps it at 320px or more.
+  const wrapped = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-block';
+    host.parentNode.insertBefore(wrap, host);
+    wrap.appendChild(host);
+    return wrap.getBoundingClientRect().width;
+  });
+  expect(wrapped).toBeGreaterThanOrEqual(320);
+});

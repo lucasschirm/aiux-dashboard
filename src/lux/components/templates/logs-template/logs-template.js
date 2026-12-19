@@ -48,10 +48,11 @@ function logColumns() {
  * @property {{eyebrow: string, title: string, lead: string}} header Page header
  * @property {string | null} [level] Level value applied by the host (`Information`, ...); null for all
  * @property {string} [query] Search text applied by the host; it also highlights matches
- * @property {{state?: 'ready'|'loading'|'error', items: Array<{value: string, label: string, tone?: string, badgeTone?: string, count: number}>}} levels
+ * @property {{state?: 'ready'|'loading'|'error', period?: string, items: Array<{value: string, label: string, tone?: string, badgeTone?: string, count: number}>}} levels
  *   Level cards. `tone` colours the dot ('' for none); `badgeTone` colours the level badge in the table.
- * @property {{state?: 'ready'|'loading'|'error', items: Array<{label: string, value?: number|null, format?: string, valueText?: string, valueTone?: string, sub?: string}>}} telemetry
- *   Telemetry tiles, as kpi-tile takes them.
+ *   `period` is the translated period in the heading, "Levels · {period}" (for example "today"); omit it for a plain "Levels" heading.
+ * @property {{state?: 'ready'|'loading'|'error', cacheMinutes?: number, items: Array<{label: string, value?: number|null, format?: string, valueText?: string, valueTone?: string, sub?: string}>}} telemetry
+ *   Telemetry tiles, as kpi-tile takes them. `cacheMinutes` is the cache age in the heading, "Telemetry · cached {n} min"; omit it for a plain "Telemetry" heading.
  * @property {{state?: 'ready'|'loading'|'error', title: string, total: number, rows: Array<Object>, sort?: {key: string, dir: string}, page?: number, pageCount?: number, pageSize?: number, emptyHeading?: string, emptyBody?: string}} table
  *   The message table. `rows` have `id`, `created`, `level` (a level value), `module`, `method`, `message`.
  *   `total` is the count of all messages; `rows` are the current page. An error state shows a retry that emits `dbp-logs:refresh`.
@@ -72,8 +73,14 @@ export default class LogsTemplate extends AIUXElement {
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
+    }
+    /* The size container is an inner wrapper, so the host keeps its own layout box. */
+    .root {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     /* Touch targets: 44px tall below a 40rem viewport. */
     @media (max-width: 39.99rem) {
@@ -90,6 +97,13 @@ export default class LogsTemplate extends AIUXElement {
       this._sort = this.data?.table?.sort ?? DEFAULT_SORT;
       this._page = this.data?.table?.page ?? 1;
     }
+  }
+
+  // Joins a label and a data value with the middle dot; a missing value leaves the label alone.
+  _caption(label, detail) {
+    return detail === null || detail === undefined || detail === ''
+      ? label
+      : i18n.getMessage('{0} · {1}', [label, detail]);
   }
 
   _onLevel(event) {
@@ -155,6 +169,12 @@ export default class LogsTemplate extends AIUXElement {
         ></x-2350307-dashboar-dashboard-boilerplate-toggle-card>`
       )}
     </div>`;
+  }
+
+  // "cached {n} min" from the data's cache age; null when the page gives none.
+  _cacheText(section) {
+    const minutes = section?.cacheMinutes;
+    return typeof minutes === 'number' && Number.isFinite(minutes) ? i18n.getMessage('cached {0} min', [formatValue(minutes, 'integer')]) : null;
   }
 
   _telemetry(section) {
@@ -253,34 +273,37 @@ export default class LogsTemplate extends AIUXElement {
     const data = this.data ?? {};
     const header = data.header ?? {};
     const table = data.table ?? {rows: [], total: 0};
-    return html`<div class="flex min-h-dvh flex-col gap-6 bg-base-200 p-4 @min-[40rem]:p-6 @min-[64rem]:p-8">
-      <x-2350307-dashboar-dashboard-boilerplate-page-header
-        eyebrow=${header.eyebrow ?? ''}
-        heading=${header.title ?? ''}
-        lead=${header.lead ?? ''}
-      >
-        <button
-          slot="actions"
-          type="button"
-          class="aiux-btn btn-target ${FOCUS_RING}"
-          @click=${() => this._onRefresh()}
-        >${icon({name: 'arrow-clockwise', size: 'sm'})}${i18n.getMessage('Refresh')}</button>
-      </x-2350307-dashboar-dashboard-boilerplate-page-header>
-      <div class="grid gap-6 @min-[64rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section class="flex min-w-0 flex-col gap-2" aria-labelledby="levels-heading">
-          <h2 id="levels-heading" class="text-xs font-semibold uppercase tracking-wide text-text-secondary">${i18n.getMessage('Levels · today')}</h2>
-          ${this._section(data.levels, this._levels(data.levels))}
-        </section>
-        <section class="flex min-w-0 flex-col gap-2" aria-labelledby="telemetry-heading">
-          <h2 id="telemetry-heading" class="text-xs font-semibold uppercase tracking-wide text-text-secondary">${i18n.getMessage('Telemetry · cached 10 min')}</h2>
-          ${this._section(data.telemetry, this._telemetry(data.telemetry))}
-        </section>
-      </div>
-      <x-2350307-dashboar-dashboard-boilerplate-section-card
-        heading=${table.title ?? ''}
-        heading-level="2"
-        compact
-      >${this._table(table)}<div slot="footer" class="border-t border-[var(--color-border-subtle)] px-4 py-3">${this._pagination(table)}</div></x-2350307-dashboar-dashboard-boilerplate-section-card>
-    </div>`;
+    return html`
+      <div class="root">
+        <div class="flex min-h-dvh flex-col gap-6 bg-base-200 p-4 @min-[40rem]:p-6 @min-[64rem]:p-8">
+        <x-2350307-dashboar-dashboard-boilerplate-page-header
+          eyebrow=${header.eyebrow ?? ''}
+          heading=${header.title ?? ''}
+          lead=${header.lead ?? ''}
+        >
+          <button
+            slot="actions"
+            type="button"
+            class="aiux-btn btn-target ${FOCUS_RING}"
+            @click=${() => this._onRefresh()}
+          >${icon({name: 'arrow-clockwise', size: 'sm'})}${i18n.getMessage('Refresh')}</button>
+        </x-2350307-dashboar-dashboard-boilerplate-page-header>
+        <div class="grid gap-6 @min-[64rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <section class="flex min-w-0 flex-col gap-2" aria-labelledby="levels-heading">
+            <h2 id="levels-heading" class="text-xs font-semibold uppercase tracking-wide text-text-secondary">${this._caption(i18n.getMessage('Levels'), data.levels?.period)}</h2>
+            ${this._section(data.levels, this._levels(data.levels))}
+          </section>
+          <section class="flex min-w-0 flex-col gap-2" aria-labelledby="telemetry-heading">
+            <h2 id="telemetry-heading" class="text-xs font-semibold uppercase tracking-wide text-text-secondary">${this._caption(i18n.getMessage('Telemetry'), this._cacheText(data.telemetry))}</h2>
+            ${this._section(data.telemetry, this._telemetry(data.telemetry))}
+          </section>
+        </div>
+        <x-2350307-dashboar-dashboard-boilerplate-section-card
+          heading=${table.title ?? ''}
+          heading-level="2"
+          compact
+        >${this._table(table)}<div slot="footer" class="border-t border-[var(--color-border-subtle)] px-4 py-3">${this._pagination(table)}</div></x-2350307-dashboar-dashboard-boilerplate-section-card>
+        </div>
+      </div>`;
   }
 }

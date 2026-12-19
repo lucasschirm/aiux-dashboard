@@ -167,3 +167,23 @@ test('Forced colours: the footer rule uses the system text colour', async ({page
   const border = await host(page).locator('.foot').evaluate((el) => getComputedStyle(el).borderTopColor);
   expect(['rgb(0, 0, 0)', 'rgb(255, 255, 255)']).toContain(border);
 });
+
+test('The caption joins the present parts with the middle dot in one pattern', async ({page}) => {
+  await openStory(page, 'components-organisms-widget-detail--default');
+  await expect(host(page).locator('.caption')).toHaveText('learning_credits · Action widget · Now Learning · boost tier 2');
+});
+
+test('A partial caption joins only the parts that exist', async ({page}) => {
+  await openStory(page, 'components-organisms-widget-detail--default');
+  await setProps(page, {widget: {name: 'Partial', key: 'only_key', source: 'Now Learning', lifecycle: [], rankBins: [], engagement: []}});
+  await expect(host(page).locator('.caption')).toHaveText('only_key · Now Learning');
+  await setProps(page, {widget: {name: 'Key only', key: 'only_key', lifecycle: [], rankBins: [], engagement: []}});
+  await expect(host(page).locator('.caption')).toHaveText('only_key');
+});
+
+test('A widget with no caption parts renders no caption element', async ({page}) => {
+  await openStory(page, 'components-organisms-widget-detail--default');
+  await setProps(page, {widget: {name: 'Name only', lifecycle: [], rankBins: [], engagement: []}});
+  await expect(host(page).getByRole('heading', {name: 'Name only', level: 2})).toBeVisible();
+  await expect(host(page).locator('.caption')).toHaveCount(0);
+});

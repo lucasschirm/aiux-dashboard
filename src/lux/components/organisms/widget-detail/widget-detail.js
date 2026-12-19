@@ -265,13 +265,16 @@ export default class WidgetDetail extends AIUXElement {
     const bins = list(widget.rankBins);
     const engagement = list(widget.engagement);
     const name = this.heading;
-    // Caption segments: only the values that exist are shown, joined with a middle dot.
+    // Caption segments: only the values that exist are shown. They join pairwise through one
+    // pattern, so translators control the separator and the order.
     const segments = [
       text(widget.key),
       text(widget.type) ? i18n.getMessage('{0} widget', [text(widget.type)]) : '',
       text(widget.source),
       text(widget.boostTier) ? i18n.getMessage('boost tier {0}', [text(widget.boostTier)]) : ''
     ].filter(Boolean);
+    const caption =
+      segments.length > 0 ? segments.reduce((joined, segment) => i18n.getMessage('{0} · {1}', [joined, segment])) : '';
     const breadcrumbs = [{label: i18n.getMessage('Leaderboard'), id: 'leaderboard'}, {label: i18n.getMessage('Widget')}];
     return html`<section class="wd" aria-label=${this.hideHeading && name ? name : nothing}>
       <div class="head">
@@ -283,7 +286,7 @@ export default class WidgetDetail extends AIUXElement {
           }}
         ></x-2350307-dashboar-dashboard-boilerplate-breadcrumbs>
         ${name && !this.hideHeading ? html`<h2 class="title">${name}</h2>` : nothing}
-        ${segments.length > 0 ? html`<p class="caption">${segments.join(' · ')}</p>` : nothing}
+        ${caption ? html`<p class="caption">${caption}</p>` : nothing}
         <div class="badges">${this._renderHealth(widget)}</div>
       </div>
       ${this._renderSuggestion(widget.suggestion)}
