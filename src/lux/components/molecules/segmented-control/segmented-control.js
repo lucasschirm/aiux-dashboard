@@ -51,6 +51,18 @@ export default class SegmentedControl extends AIUXElement {
     }
     .group {
       max-width: 100%;
+      min-width: 0;
+    }
+    /* Long labels truncate inside their option instead of setting the option's minimum width. */
+    .option .label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .option.flex-1 {
+      flex: 1 1 0;
+      min-width: 0;
     }
     /* 44px options below the 40rem viewport breakpoint; the device sets it, not the host's width. */
     @media (max-width: 39.99rem) {
@@ -114,7 +126,7 @@ export default class SegmentedControl extends AIUXElement {
       ${option.icon ? icon({name: option.icon, size: 'sm'}) : nothing}
       ${this.iconOnly
         ? html`<span class="sr-only">${label}</span>`
-        : html`<span class="truncate min-w-0" title=${label}>${label}</span>`}
+        : html`<span class="label truncate min-w-0" title=${label}>${label}</span>`}
       ${hasCount
         ? html`<span class="text-text-tertiary">${formatValue(option.count, 'integer')}</span>`
         : nothing}

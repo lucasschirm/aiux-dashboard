@@ -88,7 +88,12 @@ export default class ConditionBuilder extends AIUXElement {
   static styles = css`
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
       min-width: 0;
       max-width: 100%;
     }
@@ -158,6 +163,14 @@ export default class ConditionBuilder extends AIUXElement {
       grid-column: 2;
       grid-row: 2;
       align-self: start;
+    }
+    /* Border-box and full width so each control fills its grid cell instead of overflowing into the next. */
+    .field,
+    .op,
+    .val-input,
+    select.val {
+      box-sizing: border-box;
+      width: 100%;
     }
     .field,
     .op {
@@ -514,7 +527,7 @@ export default class ConditionBuilder extends AIUXElement {
     // The role="alert" container above is always rendered, so the message is announced when it fills in.
     // eslint-disable-next-line @servicenow/aiux-a11y/error-message-has-live-region -- the enclosing role="alert" container is the live region
     const summary = hasError ? html`<span class="error-icon">${icon({name: 'triangle-exclamation', size: 'sm'})}</span>${errorText}` : nothing;
-    return html`
+    return html`<div class="root">
       <div class="cb">
         ${count
           ? html`<div class="rows" role="group" aria-label=${i18n.getMessage('Filter conditions')}>
@@ -546,6 +559,6 @@ export default class ConditionBuilder extends AIUXElement {
         </div>
         <div id=${summaryId} role="alert" class="summary">${summary}</div>
       </div>
-    `;
+    </div>`;
   }
 }

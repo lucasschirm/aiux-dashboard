@@ -50,7 +50,6 @@ export default class RecordSummary extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
-      container-type: inline-size;
     }
     .top {
       display: flex;

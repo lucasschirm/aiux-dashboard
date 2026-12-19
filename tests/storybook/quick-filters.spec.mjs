@@ -123,3 +123,14 @@ test('A 320px row scrolls sideways inside itself and the page does not scroll', 
   await openStory(page, 'components-organisms-quick-filters--long-text', {width: 320});
   await expectNoOverflow(page);
 });
+
+test('Eight counted options at 390 do not overflow the page', async ({page}) => {
+  await openStory(page, 'components-organisms-quick-filters--with-counts', {width: 390});
+  await setProps(page, {
+    options: Array.from({length: 8}, (_, index) => ({value: `option-${index}`, label: `Option ${index}`, count: 100 + index})),
+    value: 'option-0',
+    shownText: '8',
+    total: 8
+  });
+  await expectNoOverflow(page);
+});

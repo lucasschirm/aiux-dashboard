@@ -56,7 +56,6 @@ export default class SelectField extends AIUXElement {
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       max-width: 100%;
     }

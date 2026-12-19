@@ -32,7 +32,12 @@ export default class TurnCard extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .columns {
       display: grid;
@@ -210,7 +215,7 @@ export default class TurnCard extends AIUXElement {
     const agent = turn.agent ? turn.agent : '—';
     const summary = turn.stepsText ? i18n.getMessage('{0} · {1}', [agent, turn.stepsText]) : agent;
 
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card
+    return html`<div class="root"><x-2350307-dashboar-dashboard-boilerplate-section-card
       heading=${i18n.getMessage('Turn {0}', [formatValue(turn.n, 'integer')])}
       heading-level="2"
     >
@@ -253,6 +258,6 @@ export default class TurnCard extends AIUXElement {
             : html`<p class="caption">${i18n.getMessage('No scores recorded.')}</p>`}
         </div>
       </div>
-    </x-2350307-dashboar-dashboard-boilerplate-section-card>`;
+    </x-2350307-dashboar-dashboard-boilerplate-section-card></div>`;
   }
 }

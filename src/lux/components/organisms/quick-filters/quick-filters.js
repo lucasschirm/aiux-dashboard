@@ -37,7 +37,6 @@ export default class QuickFilters extends AIUXElement {
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       max-width: 100%;
     }
@@ -121,7 +120,7 @@ export default class QuickFilters extends AIUXElement {
     return html`<div class="flex flex-col gap-1 min-w-0 max-w-full">
       ${this.label ? html`<span class="aiux-label min-w-0 max-w-full break-words" aria-hidden="true">${this.label}</span>` : nothing}
       <div
-        class="row flex flex-nowrap items-center gap-2 overflow-x-auto max-w-full p-1"
+        class="row relative flex flex-nowrap items-center gap-2 overflow-x-auto max-w-full p-1"
         role=${radio ? 'radiogroup' : 'group'}
         aria-label=${groupLabel}
         @keydown=${this._onKeydown}

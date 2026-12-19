@@ -58,7 +58,12 @@ export default class FunnelChart extends AIUXElement {
       :host {
         display: block;
         min-width: 0;
+      }
+      .root {
         container-type: inline-size;
+        contain-intrinsic-inline-size: 20rem;
+        min-width: 0;
+        max-width: 100%;
       }
 
       .empty {
@@ -269,7 +274,7 @@ export default class FunnelChart extends AIUXElement {
     );
 
     const tableName = this.label || i18n.getMessage('Funnel steps');
-    return html`
+    return html`<div class="root">
       <div class=${`chart ${layout}`} style=${styleMap({'--bar-height': barHeight})} aria-hidden="true">
         ${rows}
       </div>
@@ -298,6 +303,6 @@ export default class FunnelChart extends AIUXElement {
           )}
         </tbody>
       </table></div>
-    `;
+    </div>`;
   }
 }

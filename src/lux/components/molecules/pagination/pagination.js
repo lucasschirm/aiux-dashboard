@@ -52,7 +52,12 @@ export default class Pagination extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .bar {
       display: flex;
@@ -155,13 +160,13 @@ export default class Pagination extends AIUXElement {
       .filter((size) => Number.isFinite(size) && size > 0);
     const summary = this.summary
       || i18n.getMessage('Page {0} of {1}', [formatValue(current, 'integer'), formatValue(total, 'integer')]);
-    return html`<nav aria-label=${i18n.getMessage('Pagination')}>
+    return html`<div class="root"><nav aria-label=${i18n.getMessage('Pagination')}>
       <div class="bar">
         ${sizes.length ? this.renderSize(sizes) : nothing}
         <span class="summary" aria-live="polite">${summary}</span>
         ${this.mode === 'simple' ? this.renderSimple(total, current) : this.renderNumbered(total, current)}
       </div>
-    </nav>`;
+    </nav></div>`;
   }
 
   renderSize(sizes) {

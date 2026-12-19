@@ -295,3 +295,15 @@ test('An equal fresh applied array keeps the user edit', async ({page}) => {
   await setProps(page, {applied: fresh});
   await expect(host(page).getByRole('spinbutton', {name: 'Filter 1 value'})).toHaveValue('7');
 });
+
+test('Each control fills its grid cell without overlapping the next one at 1366', async ({page}) => {
+  await openStory(page, 'components-organisms-condition-builder--default', {width: 1366});
+  const overlaps = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const row = host.shadowRoot.querySelector('.row');
+    const boxes = ['.field', '.op', '.val'].map((sel) => row.querySelector(sel)?.getBoundingClientRect()).filter(Boolean);
+    return boxes.slice(1).map((box, i) => box.left - boxes[i].right);
+  });
+  expect(overlaps.length).toBe(2);
+  for (const gap of overlaps) expect(gap).toBeGreaterThanOrEqual(7);
+});

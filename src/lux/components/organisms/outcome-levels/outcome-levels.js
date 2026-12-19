@@ -27,7 +27,12 @@ export default class OutcomeLevels extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .levels {
       display: flex;
@@ -120,7 +125,7 @@ export default class OutcomeLevels extends AIUXElement {
     if (!levels.length) {
       return html`<p class="empty">${this.emptyText || i18n.getMessage('No data')}</p>`;
     }
-    return html`<div class="levels">
+    return html`<div class="root"><div class="levels">
       ${levels.map((level, index) => {
         const boxes = (Array.isArray(level.boxes) ? level.boxes : []).filter((box) => box && typeof box === 'object');
         const columns = boxes.length >= 3 ? 'three' : boxes.length === 2 ? 'two' : 'one';
@@ -153,6 +158,6 @@ export default class OutcomeLevels extends AIUXElement {
           </div>
         </div>`;
       })}
-    </div>`;
+    </div></div>`;
   }
 }

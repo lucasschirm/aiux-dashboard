@@ -35,7 +35,12 @@ export default class CascadeSelect extends AIUXElement {
   static styles = css`
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
       min-width: 0;
       max-width: 100%;
     }
@@ -87,7 +92,7 @@ export default class CascadeSelect extends AIUXElement {
     // The error belongs to the first level with no value (or the last level when all are chosen).
     const firstEmpty = levels.findIndex((_, index) => !this.value[index]);
     const errorLevel = firstEmpty >= 0 ? firstEmpty : levels.length - 1;
-    return html`
+    return html`<div class="root">
       <div class="cs">
         ${levels.map((level, index) => html`<x-2350307-dashboar-dashboard-boilerplate-select-field
           name=${level.name ?? ''}
@@ -105,6 +110,6 @@ export default class CascadeSelect extends AIUXElement {
           }}
         ></x-2350307-dashboar-dashboard-boilerplate-select-field>`)}
       </div>
-    `;
+    </div>`;
   }
 }

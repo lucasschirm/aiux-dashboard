@@ -29,7 +29,12 @@ export default class LabelValueList extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     dl {
       margin: 0;
@@ -130,7 +135,7 @@ export default class LabelValueList extends AIUXElement {
     }
     const layout = LAYOUTS.has(this.layout) ? this.layout : 'grid';
     const columns = Math.min(12, Math.max(1, Math.trunc(Number(this.columns)) || 6));
-    return html`<dl class=${layout} style=${styleMap({'--lvl-cols': String(columns)})}>
+    return html`<div class="root"><dl class=${layout} style=${styleMap({'--lvl-cols': String(columns)})}>
       ${items.map((item) => {
         const label = item?.label ?? '';
         const shown = item?.valueText || formatValue(item?.value ?? null, item?.format || 'number');
@@ -146,6 +151,6 @@ export default class LabelValueList extends AIUXElement {
           </dd>
         </div>`;
       })}
-    </dl>`;
+    </dl></div>`;
   }
 }

@@ -41,7 +41,12 @@ export default class BarList extends AIUXElement {
       :host {
         display: block;
         min-width: 0;
+      }
+      .root {
         container-type: inline-size;
+        contain-intrinsic-inline-size: 20rem;
+        min-width: 0;
+        max-width: 100%;
       }
 
       .empty {
@@ -234,8 +239,9 @@ export default class BarList extends AIUXElement {
       </li>`;
     });
 
-    return this.ranked
+    return html`<div class="root">${this.ranked
       ? html`<ol class="ranked" aria-label=${name}>${rows}</ol>`
-      : html`<ul aria-label=${name}>${rows}</ul>`;
+      : html`<ul aria-label=${name}>${rows}</ul>`}
+    </div>`;
   }
 }

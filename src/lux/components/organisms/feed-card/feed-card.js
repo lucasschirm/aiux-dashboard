@@ -41,7 +41,6 @@ export default class FeedCard extends AIUXElement {
         display: block;
         min-width: 0;
         max-width: 100%;
-        container-type: inline-size;
       }
       .card {
         display: flex;

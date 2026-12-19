@@ -135,7 +135,12 @@ export default class EntityForm extends AIUXElement {
   static styles = css`
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
       min-width: 0;
       max-width: 100%;
     }
@@ -157,6 +162,7 @@ export default class EntityForm extends AIUXElement {
     }
     .group {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
       min-width: 0;
       margin: 0;
@@ -611,7 +617,7 @@ export default class EntityForm extends AIUXElement {
     const errors = this._showErrors() ? this._errors() : [];
     const title = this.heading;
     const blocks = groupFields(fields);
-    return html`<form
+    return html`<div class="root"><form
       class="ef"
       novalidate
       aria-labelledby=${this.hideHeading ? nothing : 'ef-title'}
@@ -636,6 +642,6 @@ export default class EntityForm extends AIUXElement {
       </div>
       ${this.externalActions ? nothing : this._renderFoot()}
       <span class="sr-only" role="status">${this.saving ? i18n.getMessage('Saving {0}…', [this.entity]) : nothing}</span>
-    </form>`;
+    </form></div>`;
   }
 }

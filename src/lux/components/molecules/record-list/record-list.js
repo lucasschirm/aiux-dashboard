@@ -91,12 +91,18 @@ export default class RecordList extends AIUXElement {
       width: 96px;
       padding-top: 2px;
     }
-    /* Below 40rem the badge slot gives its width back to the title; it stays aligned at tablet and desktop widths. */
+    /* Below 40rem the badge takes its own first line, so every row's title starts at the same x
+       (as the mobile boards show: badge, then title and lines). It stays a fixed column at tablet and desktop. */
     @container (max-width: 39.99rem) {
-      .lead.badge {
-        width: auto;
-        max-width: 45%;
+      .row:has(> .lead.badge) {
+        flex-wrap: wrap;
+        row-gap: 6px;
       }
+      .lead.badge {
+        width: 100%;
+        padding-top: 0;
+      }
+
       .lead.badge:empty {
         display: none;
       }

@@ -243,3 +243,13 @@ test('A non-selectable row with a safe href is a link title that Tab reaches', a
   await tabTo(page, link);
   await expect(link).toBeFocused();
 });
+
+test('Below 40rem a badge sits on its own line, so every row title starts at the same x', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--with-badges', {width: 390});
+  const xs = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return [...host.shadowRoot.querySelectorAll('.row .title')].map((el) => Math.round(el.getBoundingClientRect().left));
+  });
+  expect(xs.length).toBeGreaterThan(1);
+  expect(new Set(xs).size).toBe(1);
+});

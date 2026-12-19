@@ -50,7 +50,12 @@ export default class FilterForm extends AIUXElement {
   static styles = css`
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
       min-width: 0;
       max-width: 100%;
     }
@@ -282,6 +287,6 @@ export default class FilterForm extends AIUXElement {
   }
 
   render() {
-    return html`${this._renderDesktop()}${this._renderMobile()}`;
+    return html`<div class="root">${this._renderDesktop()}${this._renderMobile()}</div>`;
   }
 }
