@@ -105,6 +105,30 @@ test('Refresh keeps focus and previous data while reloading', async ({
   await expect(refresh).toBeFocused();
 });
 
+test('Refresh does not steal focus the user moved elsewhere', async ({
+  page
+}) => {
+  await openStory(page, 'widgets-status-card--ok');
+  await expect(page.getByText('3', {exact: true})).toBeVisible();
+  await setWidgetMock(page, TAG, {count: 8, level: 'ok'}, {delay: 2000});
+
+  await refreshButton(page).focus();
+  await page.keyboard.press('Enter');
+
+  // Move focus to a control outside the card while the request is in flight.
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.id = 'elsewhere';
+    button.textContent = 'Elsewhere';
+    document.body.append(button);
+    button.focus();
+  });
+  await expect(page.locator('#elsewhere')).toBeFocused();
+
+  await expect(page.getByText('8', {exact: true})).toBeVisible();
+  await expect(page.locator('#elsewhere')).toBeFocused();
+});
+
 test('Retry moves focus to Refresh after recovery', async ({page}) => {
   await openStory(page, 'widgets-status-card--error');
   await expect(page.getByRole('alert')).toHaveText('Could not load status.');

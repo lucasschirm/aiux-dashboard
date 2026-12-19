@@ -96,7 +96,15 @@ export default class StatusCardWidget extends AIUXWidgetElement {
     }
     if (hadFocus) {
       await this.updateComplete;
-      this._restoreFocus();
+      // Restore focus only when the state change removed the focused control
+      // and focus fell to the page. If the user moved focus elsewhere while
+      // the request was in flight, leave it where they put it.
+      const lost =
+        this.renderRoot.activeElement === null &&
+        (document.activeElement === document.body || document.activeElement === null);
+      if (lost) {
+        this._restoreFocus();
+      }
     }
   }
 
