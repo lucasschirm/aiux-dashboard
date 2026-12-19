@@ -10,8 +10,8 @@ every `/api/now/**` call, Playwright drives the stories, and a smoke test checks
 all of them. This skill is required by AGENTS.md for any new or modified
 component.
 
-Ground truth is the code: `.storybook/`, `tests/storybook/`, and
-`src/lux/widgets/status-card/` (the canonical example). Match its names exactly.
+Ground truth is the code: `.storybook/`, `tests/storybook/`, and the canonical
+examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
 
 ## When
 
@@ -32,7 +32,7 @@ Ground truth is the code: `.storybook/`, `tests/storybook/`, and
 | `tests/storybook/support/story.mjs` | no | Helpers: `listStories`, `openStory`, `unmocked`, `calls`, `setWidgetMock` |
 | `tests/storybook/all-stories.spec.mjs` | no | Smoke + axe over every story |
 | `.storybook/aiux-mocks.mjs` | no | Pure mock router and builders |
-| `.storybook/aiux-vite.mjs`, `main.js`, `preview.js` | no | Harness; see references |
+| `.storybook/` (`aiux-vite.mjs`, `main.js`, `preview.js`) | no | Harness; see references |
 
 Stories and tests never ship: `aiux.json#build.exclude` (`**/*.test.js`,
 `**/*.stories.js`), `.nowpackignore` and `.gitignore` already cover them. Name
@@ -72,10 +72,16 @@ Rules:
 - **`render` returns an HTML string**, with attribute values escaped. Storybook 11
   wraps a Lit-template render in a `DIV`, so the smoke test's content check and
   the specs' `shadowRoot` lookups fail on it.
-- **Every story declares `parameters.aiux.mocks`.** The preview loader sets
-  `setStoryMocks(parameters.aiux?.mocks ?? [])` before each story, so a story
-  with no mocks makes every platform call unmocked and fails the smoke test.
-  Meta-level `parameters` apply to every story; a story-level value overrides it.
+- **Every story must resolve `parameters.aiux.mocks`, either from the meta
+  (inherited) or from the story (which overrides the meta).** The preview loader
+  sets `setStoryMocks(parameters.aiux?.mocks ?? [])` before each story, so a
+  story that resolves to no mocks makes every platform call unmocked and fails
+  the smoke test.
+- **Title convention.** `Widgets/<Title Case Name>` for `src/lux/widgets/*`, and
+  `Components/<Title Case Name>` for components under `src/lux/components/` or
+  `src/lux/pages/*/components/`. Examples: `Widgets/Status Card` and
+  `Components/Feature Card`. Story ids are title plus export: `LargeCount` in
+  `Widgets/Status Card` gives `widgets-status-card--large-count`.
 - **No platform calls? Use meta-level `parameters: {aiux: {mocks: []}}`**, as
   `feature-card.stories.js` does. The empty list keeps any unexpected `/api/now`
   call failing the smoke test, which is the point of the check.
@@ -83,13 +89,12 @@ Rules:
   attribute names unless the property sets `attribute:`. So `linkLabel` is the
   attribute `linklabel`, and `link-label` silently does nothing. Write the render
   template with the lowercase name: `linklabel="${attr(linkLabel)}"`.
-- **Story ids** come from the title and export name: `Widgets/Status Card` +
-  `LargeCount` gives `widgets-status-card--large-count`.
 - **Required states**, one export each.
   - Data-fetching widgets: default, loading (`pending: true`), empty or fallback
-    (`DefaultHeading` with `heading: ''`), error (`status: 500`), long text at
-    320px (`LongHeading`), and each permission state (`Forbidden`). Add more for
-    each data level (`Warning`, `Critical`, large numbers).
+    (`DefaultHeading` with `heading: ''`), error (transport failure,
+    `status: 500`), long text at 320px (`LongHeading`), and each permission state
+    (script error, `{error: 'forbidden'}`, `Forbidden`). Add more for each data
+    level (`Warning`, `Critical`, large numbers).
   - Presentational components: default, each optional-content variant (for
     example `WithoutLink`), and long text at 320px (`LongText`), at minimum.
 - Name the tag with the widget prefix `x-2350307-dashboar-dashboard-boilerplate-`.
@@ -101,7 +106,6 @@ Rules:
 | `widgetMock` | `(tag, data, opts?)` | `POST /api/now/(aix\|aiux_obo_service)/widget/<tag>` returns `{result: {data}}`; status >= 400 returns `{error: {message: 'Mock failure'}}` |
 | `restMock` | `(method, url, body, opts?)` | String `url` matches the pathname exactly; a RegExp is tested against pathname + search |
 | `DEFAULT_MOCKS` | array | Preferences `GET` returns `{result: {}}` ("unset") for every story |
-| `createMockRouter` | `({defaults?})` | Used by `preview.js`; not called by stories |
 
 `opts`: `{status = 200, delay = 0, pending = false}`. `pending` never settles
 (loading state). `delay` holds the response (in-flight state).
@@ -110,19 +114,33 @@ Unmatched `/api/now/` calls return `501` and are recorded in `unmocked`. The
 smoke test fails and names the request (`GET /api/now/table/incident`). Do not
 add a catch-all mock to hide one.
 
-Mocks apply per story. The loader in `.storybook/preview.js` reads
-`parameters.aiux.mocks` before each story and calls `setStoryMocks`. A
-meta-level value is inherited by every story, and a story-level value overrides
-it. `DEFAULT_MOCKS` (preferences) always apply, after the story's mocks.
+**Errors.** Two different cases:
+- A script-level error (the server script sets `data.error = 'forbidden'`) is
+  HTTP 200 with the payload: `widgetMock(TAG, {error: 'forbidden'})`.
+- A transport failure (HTTP 500) is `widgetMock(TAG, null, {status: 500})`.
+  `server.get` resolves `undefined` for it; it does not throw.
 
-Mocks hold functions, so they cannot cross `page.evaluate`. Change mocks at
-runtime with the helpers, never by passing mock objects.
+**Request shape.** `this.server.get(input)` POSTs `{input, options, context}`.
+`input` is the argument passed to `server.get` (for example `{offset}`).
+`options` holds the element's public, non-state properties. On the server these
+arrive as `server(data, options, input)`. Read them in specs with
+`calls(page, '/widget/')`, for example `body.input` and `body.options`. See
+"Server receives widget options" in `status-card.spec.mjs`.
+
+**Sequential responses.** `widgetMock` returns the same payload for every call,
+so one story shows one data state. For multi-step flows (pagination, refresh),
+change the mock in the spec between steps with `setWidgetMock`. It clears the
+call log, so read the log before the change if you need earlier calls.
+
+Mocks apply per story (loader in `.storybook/preview.js`). `DEFAULT_MOCKS`
+always apply after the story's mocks. Mocks hold functions, so change them at
+runtime with the helpers, never through `page.evaluate`.
 
 ## Playwright helpers (`tests/storybook/support/story.mjs`)
 
 | Helper | Use |
 | --- | --- |
-| `openStory(page, id, {width?})` | Opens `iframe.html?id=…`, waits for render, throws on Storybook's error display, returns `{errors}` (uncaught page errors). `width` sets the viewport |
+| `openStory(page, id, {width?})` | Opens the story, waits for render, throws on Storybook's error display, returns `{errors}` |
 | `setWidgetMock(page, tag, data, opts?)` | Replaces the current story's mocks with one widget mock. Clears the call and unmocked logs |
 | `calls(page, pathPart?)` | Recorded `{method, path, body}` platform calls, filtered by path substring |
 | `unmocked(page)` | Requests with no matching mock |
@@ -150,17 +168,24 @@ test('Error offers Retry that recovers', async ({page}) => {
 });
 ```
 
-- One `test` per behaviour. Assert on roles and visible text first; use
-  `toHaveClass` or `toHaveCSS` only for the mapping the spec pins.
+- One `test` per behaviour. Assert roles and visible text first; use
+  `toHaveClass` or `toHaveCSS` only for pinned mappings.
 - For a request count, call `setWidgetMock` first (it clears the log), then act,
   then `expect(await calls(page, '/widget/')).toHaveLength(1)`. If the initial
   load is in play, wait for the rendered value before reading the log.
-- Locators pierce the open shadow root. `page.getByRole(...)` and
-  `page.getByText(...)` reach widget internals, and `page.locator(HOST).locator('section')`
-  also works. Scope to `page.locator(HOST)` when you need only the component's
-  content.
+- Locators pierce the open shadow root: `page.getByRole(...)` reaches widget
+  internals. `page.locator(HOST)` scopes to one component.
 - Keyboard: focus the control, press Enter, and assert focus afterwards
   (`toBeFocused()`), not only the outcome.
+- Focus when the control disappears (for example "Show more" on the last page):
+  move focus to a logical next target, such as the first newly added item, or the
+  list heading with `tabindex="-1"`. Assert it in the spec:
+
+  ```js
+  await setWidgetMock(page, TAG, {incidents: moreRows, hasMore: false});
+  await page.locator(HOST).getByRole('button', {name: 'Show more'}).click();
+  await expect(page.locator(HOST).getByRole('heading', {name: 'Incidents'})).toBeFocused();
+  ```
 - Layout: `openStory(page, id, {width: 320})`, then check
   `section.scrollWidth > section.clientWidth` is false.
 
@@ -195,11 +220,27 @@ describe('status-card server script', () => {
 });
 ```
 
-- Fake `GlideAggregate` on `globalThis`. Record constructor, encoded-query and
-  query calls, and assert on them.
-- Test every boundary (level thresholds), every allowlist rejection, and
-  `canRead() === false` returning `forbidden`.
-- `src/**/*.test.js` runs under `pnpm run test:unit`.
+- Fake every Glide class the script uses (`GlideAggregate`, `GlideRecord`, `gs`)
+  on `globalThis`. Record each call (`addEncodedQuery`, `addQuery`, `setLimit`,
+  `chooseWindow`, `query`) and assert on the record.
+- List script (`GlideRecord`) sketch; record calls in `this.calls`:
+
+  ```js
+  globalThis.GlideRecord = class {
+    constructor(table) { this.table = table; this.calls = []; }
+    canRead() { return true; }
+    addQuery(f, v) { this.calls.push(['addQuery', f, v]); }
+    chooseWindow(first, last) { this.calls.push(['chooseWindow', first, last]); }
+    query() { this.calls.push(['query']); }
+    next() { return false; }   // true per row, then getValue(name)
+  };
+  ```
+- Every client value (`input` and `options`) is untrusted. Map it through a fixed
+  allowlist or validate it as a number. Never pass it into `addEncodedQuery`, a
+  table name or a field name. Reject bad values before building any query.
+- Test every boundary, every allowlist rejection (assert no query was built),
+  and `canRead() === false` returning `forbidden`. `src/**/*.test.js` runs under
+  `pnpm run test:unit`.
 
 ## Security rules for server scripts
 
@@ -207,40 +248,40 @@ describe('status-card server script', () => {
   as a table name. Map a client key through a fixed allowlist object, for example
   `FILTERS = {active: 'active=true'}`. Unknown keys set `data.error` and return
   before any `GlideAggregate` is built.
-- `GlideAggregate` ignores row ACLs. Check `canRead()` on the table and return
-  `data.error = 'forbidden'`.
+- `GlideAggregate` ignores row ACLs. Check `canRead()` on the table first and
+  return `data.error = 'forbidden'`.
 - Read `options?.` defensively; the client may omit it.
 
 ## Accessibility and theme rules
 
-- Keep the focused control in the DOM during reloads. Use `aria-disabled`
-  (never `disabled`) on a busy Refresh, and `aria-busy` on the section. Move
-  focus back to the control after Retry.
-- `axe` runs in the smoke test with real theme colours. Do not remove tags from
-  its `withTags` list or exclude elements to pass.
+- Keep the focused control in the DOM during reloads: `aria-disabled` (never
+  `disabled`) on a busy Refresh, `aria-busy` on the section.
+- `axe` runs in the smoke test with real theme colours. Never shrink its
+  `withTags` list or exclude elements to pass.
 - Use `aiux-` classes and Tailwind only. No `--now-*` tokens.
-- Every user-visible string goes through `i18n.getMessage('<literal>')`.
+- Every user-visible string goes through `i18n.getMessage('<literal>')`. Import it
+  in the component: `import {i18n} from '@servicenow/aiux/aiux-services';`. Pass
+  literal strings only, no variables.
+- When a control disappears, move focus to a logical next target (the first newly
+  added item, or the list heading with `tabindex="-1"`). Never leave focus on
+  `document.body`.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm run storybook` | Storybook dev server on http://localhost:6006 |
-| `pnpm run storybook:build` | Static build to `storybook-static/` |
-| `pnpm run test:unit` | `node --test` over `src/**/*.test.js` and `tests/unit/**/*.test.mjs` |
-| `pnpm run test:stories` | Playwright over `tests/storybook/`; starts Storybook itself (reuses a running one unless `CI` is set) |
-| `pnpm exec playwright test tests/storybook/<name>.spec.mjs` | One spec |
-| `pnpm test` | `test:unit` then `test:stories` |
-| `pnpm lint` | ESLint (the skills folders are ignored) |
-| `pnpm build` | `now-sdk build`; fails only on missing instance credentials, which you record and continue past |
+- `pnpm run storybook`: dev server on http://localhost:6006.
+- `pnpm run test:unit`: `node --test` over `src/**/*.test.js`.
+- `pnpm run test:stories`: Playwright over `tests/storybook/`. It starts Storybook
+  itself, reusing a running one unless `CI` is set.
+- `pnpm exec playwright test tests/storybook/<name>.spec.mjs`: one spec.
+- `pnpm test`: unit then stories. `pnpm lint`. `pnpm build` (fails only on missing
+  instance credentials; record that and continue).
 
 ## Definition of Done
 
-- [ ] A story export for every required state, with mocks in `parameters.aiux`.
+- [ ] A story export for every required state, each resolving `parameters.aiux.mocks`.
 - [ ] A Playwright spec with a test for each behaviour and each state.
-- [ ] A `server-script.test.js` for each server script, covering allowlists,
-      boundaries and `forbidden`.
-- [ ] `pnpm test` green: smoke (no errors, no unmocked calls, axe clean) and all specs.
+- [ ] A `server-script.test.js` for each server script (allowlists, boundaries, `forbidden`).
+- [ ] `pnpm test` green (smoke: no errors, no unmocked calls, axe clean; all specs).
 - [ ] `pnpm lint` and `pnpm build` green (credentials-only build failure excepted).
 - [ ] Nothing new ships: no stories, specs or harness files in `dist/`.
 - [ ] `git status` shows no leftovers: delete `src/fluent/generated/keys.ts` if it
@@ -248,6 +289,5 @@ describe('status-card server script', () => {
 
 ## Troubleshooting
 
-Symptom-to-cause-to-fix tables for the harness are in
-`references/harness-internals.md`. Read it when Storybook fails to boot, a
-platform call behaves unexpectedly, or after `@servicenow/aiux` changes version.
+See `references/harness-internals.md` when Storybook fails to boot, a platform
+call behaves unexpectedly, or `@servicenow/aiux` changes version.
