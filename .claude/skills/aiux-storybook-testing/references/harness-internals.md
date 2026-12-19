@@ -82,7 +82,7 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
 | Widget shows its error text and no request is visible | The call was unmocked (501). Or the tag does not match the mock exactly | Read the smoke test's named request or `unmocked(page)`; check the tag in `widgetMock` against the element name |
 | `widgetMock` tag matches a different widget | Tags are regex-escaped, but a typo is still a typo: `…-status-card` does not match `…-status-card-2` | Compare the tag character by character with the element name |
 | Story reports "Storybook could not render" | Custom element not defined, or the story threw while rendering | Read `#error-message` (`openStory` includes it in the error); confirm the import and tag |
-| `pnpm run test:stories` reports port 6006 in use with a stale server | Another Storybook run is still going | Stop it, or run with `CI` unset to reuse it deliberately |
+| `pnpm run test:stories` reports port 6006 in use | Another Storybook run (possibly from another worktree) holds the port | Stop it, or set `STORYBOOK_PORT=<free port>`. Set `PW_REUSE_STORYBOOK=1` only to reuse a server you started from this worktree |
 | `pnpm test` fails only after `@servicenow/aiux` changed version | The harness depends on the package's internals (see the upgrade procedure) | Run the upgrade procedure below |
 
 ## Upgrading `@servicenow/aiux`

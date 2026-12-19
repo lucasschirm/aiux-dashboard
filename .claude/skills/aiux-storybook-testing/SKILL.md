@@ -271,8 +271,10 @@ describe('status-card server script', () => {
 
 - `pnpm run storybook`: dev server on http://localhost:6006.
 - `pnpm run test:unit`: `node --test` over `src/**/*.test.js`.
-- `pnpm run test:stories`: Playwright over `tests/storybook/`. It starts Storybook
-  itself, reusing a running one unless `CI` is set.
+- `pnpm run test:stories`: Playwright over `tests/storybook/`. It starts a fresh
+  Storybook from this worktree. It does not reuse a running server unless you set
+  `PW_REUSE_STORYBOOK=1`, because a server on the port may belong to another
+  worktree. Set `STORYBOOK_PORT=<port>` to run several worktrees side by side.
 - `pnpm exec playwright test tests/storybook/<name>.spec.mjs`: one spec.
 - `pnpm test`: unit then stories. `pnpm lint`. `pnpm build` (fails only on missing
   instance credentials; record that and continue).
