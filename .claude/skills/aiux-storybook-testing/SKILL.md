@@ -144,6 +144,7 @@ runtime with the helpers, never through `page.evaluate`.
 | `setWidgetMock(page, tag, data, opts?)` | Replaces the current story's mocks with one widget mock. Clears the call and unmocked logs |
 | `calls(page, pathPart?)` | Recorded `{method, path, body}` platform calls, filtered by path substring |
 | `unmocked(page)` | Requests with no matching mock |
+| `bootUnmocked(page)` | Unmocked requests the runtime made while booting, before the first story loader; the smoke test asserts it is empty |
 | `listStories(request)` | Every story entry from `/index.json` (used by the smoke test) |
 
 ## Playwright spec template

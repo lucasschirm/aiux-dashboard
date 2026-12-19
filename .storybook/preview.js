@@ -34,6 +34,10 @@ for (const {id, css} of themeBlocks) {
   document.head.append(style);
 }
 
+// Platform calls made while the runtime boots, before the first story loader
+// clears the router's log. Captured once, at the first loader call.
+let bootUnmocked = null;
+
 // Stories build mocks inside the browser (they hold functions), so expose the
 // builders for Playwright's page.evaluate.
 window.__aiuxMocks = {
@@ -45,6 +49,9 @@ window.__aiuxMocks = {
   },
   get unmocked() {
     return router.unmocked;
+  },
+  get bootUnmocked() {
+    return [...(bootUnmocked ?? [])];
   }
 };
 
@@ -55,6 +62,9 @@ const preview = {
   },
   loaders: [
     async ({parameters}) => {
+      if (bootUnmocked === null) {
+        bootUnmocked = [...router.unmocked];
+      }
       router.setStoryMocks(parameters.aiux?.mocks ?? []);
       return {};
     }

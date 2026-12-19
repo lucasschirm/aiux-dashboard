@@ -54,6 +54,11 @@ export function unmocked(page) {
   return page.evaluate(() => [...window.__aiuxMocks.unmocked]);
 }
 
+/** Unmocked platform calls made during runtime boot, before any story loader. */
+export function bootUnmocked(page) {
+  return page.evaluate(() => [...window.__aiuxMocks.bootUnmocked]);
+}
+
 /** Platform calls the story made, optionally filtered by a path fragment. */
 export async function calls(page, pathPart = '') {
   const all = await page.evaluate(() =>

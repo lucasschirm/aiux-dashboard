@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
-import {listStories, openStory, unmocked} from './support/story.mjs';
+import {
+  bootUnmocked,
+  listStories,
+  openStory,
+  unmocked
+} from './support/story.mjs';
 
 test('every story renders without errors, unmocked calls or axe violations', async ({
   page,
@@ -15,6 +20,7 @@ test('every story renders without errors, unmocked calls or axe violations', asy
       expect(errors).toEqual([]);
 
       expect(await unmocked(page)).toEqual([]);
+      expect(await bootUnmocked(page)).toEqual([]);
 
       const hasContent = await page.evaluate(() => {
         const element = document.querySelector('#storybook-root')?.firstElementChild;
