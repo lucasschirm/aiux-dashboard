@@ -34,7 +34,7 @@ Keep `.claude/skills/` and the `.agents/skills` link out of `.gitignore`: some c
 Every new or modified widget (`src/lux/widgets/`) or component (`src/lux/components/`, `src/lux/pages/*/components/`) must ship in the same change with:
 
 - **Stories** — a co-located `<name>.stories.js` (Storybook CSF3) covering at least: default, loading, empty or fallback, error, and long-text states, plus any permission-dependent state. Stories must declare every platform call they trigger in `parameters.aiux.mocks`; no story may depend on a ServiceNow instance.
-- **Playwright spec** — `tests/storybook/<name>.spec.mjs` asserting the component's behavior through Storybook: rendered content per state, user interactions (mouse and keyboard), emitted events, and error recovery. The all-stories smoke test (renders, no page errors, no unmocked `/api/now` calls, no axe WCAG 2.2 AA violations) runs on every story automatically and must stay green.
+- **Playwright spec** — `tests/storybook/<name>.spec.mjs` asserting the component's behavior through Storybook: rendered content per state, user interactions (mouse and keyboard), emitted events, and error recovery. The all-stories smoke test (renders, no page or console errors, no unmocked `/api/now` calls, no axe WCAG 2.2 AA violations) runs on every story automatically and must stay green.
 - **Server-script unit tests** — a co-located `server-script.test.js` (`node:test`, Glide fakes) when the component has a `@server` script.
 
 Route pages (`page.js`), layouts, and `application.js` are out of scope until the harness supports loader data and layout interceptors; see the skill's harness-internals reference.

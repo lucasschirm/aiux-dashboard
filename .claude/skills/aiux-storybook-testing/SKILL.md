@@ -146,7 +146,7 @@ runtime with the helpers, never through `page.evaluate`.
 
 | Helper | Use |
 | --- | --- |
-| `openStory(page, id, {width?})` | Opens the story, waits for render, throws on Storybook's error display, returns `{errors}` |
+| `openStory(page, id, {width?})` | Opens the story, waits for render, throws on Storybook's error display, returns `{errors}` with the uncaught page errors and console errors seen since the call (a failed widget render is logged as a console error) |
 | `setWidgetMock(page, tag, data, opts?)` | Replaces the current story's mocks with one widget mock. Clears the call and unmocked logs |
 | `calls(page, pathPart?)` | Recorded `{method, path, body}` platform calls, filtered by path substring |
 | `unmocked(page)` | Requests with no matching mock |

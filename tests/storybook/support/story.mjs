@@ -46,13 +46,18 @@ export async function listStories(request) {
 
 /**
  * Opens a story in isolation and waits for it to render. Fails if Storybook
- * shows its error display. Returns the uncaught page errors seen so far.
+ * shows its error display. Returns the uncaught page errors and console errors
+ * seen since this call. The widget runtime logs a failed render as a console
+ * error, so console errors are needed to catch it.
  */
 export async function openStory(page, id, {width} = {}) {
   if (!pageErrors.has(page)) {
     const errors = [];
     pageErrors.set(page, errors);
     page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
   }
   const errors = pageErrors.get(page);
   errors.length = 0;
