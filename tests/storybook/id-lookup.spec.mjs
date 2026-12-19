@@ -14,6 +14,12 @@ test('The input is named by its label and shows the identifier in monospace', as
   await expect(lookup(page).getByText('ID', {exact: true})).toBeVisible();
 });
 
+test('Without a label the input still has an accessible name', async ({page}) => {
+  await openStory(page, 'components-molecules-id-lookup--no-label');
+  await expect(input(page)).toHaveAccessibleName('Identifier');
+  await expect(input(page)).toHaveValue('98354e68fbdd5750959ffda8beefdc1d');
+});
+
 test('Enter submits the trimmed value', async ({page}) => {
   await openStory(page, 'components-molecules-id-lookup--default');
   const submits = await captureEvents(page, 'dbp-id-lookup:submit');

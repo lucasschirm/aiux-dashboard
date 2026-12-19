@@ -17,7 +17,7 @@ const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-vi
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-id-lookup')
 export default class IdLookup extends AIUXElement {
-  @property({type: String, description: i18n.getMessage('Accessible label of the input, visually hidden')})
+  @property({type: String, description: i18n.getMessage('Accessible label of the input, visually hidden; empty means Identifier')})
   label = '';
 
   @property({type: String, description: i18n.getMessage('Short tag shown before the input')})
@@ -79,7 +79,7 @@ export default class IdLookup extends AIUXElement {
         @submit=${this._onSubmit}
       >
         ${this.badge ? html`<span class="aiux-badge aiux-badge-sm aiux-badge-neutral shrink-0">${this.badge}</span>` : nothing}
-        <label for=${id} class="sr-only">${this.label}</label>
+        <label for=${id} class="sr-only">${this.label || i18n.getMessage('Identifier')}</label>
         <input
           id=${id}
           type="text"

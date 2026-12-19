@@ -88,13 +88,23 @@ export default class RecordDetailTemplate extends AIUXElement {
 
   @state() _score = null;
 
+  // The node the score draft was picked on (not rendered, so not a state).
+  _draftNode = null;
+
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       background: var(--color-base-200);
       color: var(--color-text-primary);
+    }
+    /* The frame is the size container; it is as wide as the host, so the breakpoints are unchanged.
+       The fallback keeps a shrink-to-fit parent off 0px. */
+    .frame {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .page {
       display: flex;
@@ -238,6 +248,17 @@ export default class RecordDetailTemplate extends AIUXElement {
   _onNodeSelect(id) {
     this._selectedId = id;
     emit(this, 'dbp-record-detail:node-select', {id});
+  }
+
+  // The score draft belongs to the node it was picked on. A change of the selected node, from a
+  // node-select event or from the host's data, drops the draft so Save cannot write it to another node.
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    const selected = this._currentSelected();
+    if (selected !== this._draftNode) {
+      this._draftNode = selected;
+      this._score = null;
+    }
   }
 
   _onLookup(event) {
@@ -419,34 +440,37 @@ export default class RecordDetailTemplate extends AIUXElement {
     const back = d.back ?? {};
     const backHref = safeHref(back.href);
     return html`
-      <div class="page">
-        <div class="topline">
-          <x-2350307-dashboar-dashboard-boilerplate-breadcrumbs
-            .items=${d.breadcrumbs ?? []}
-            label=${i18n.getMessage('Breadcrumb')}
-          ></x-2350307-dashboar-dashboard-boilerplate-breadcrumbs>
-          ${backHref
-            ? html`<a class="back" href=${backHref}
-                >${icon({name: 'arrow-left', size: 16})}${back.label ?? ''}</a
-              >`
+      <div class="frame">
+        <div class="page">
+          <div class="topline">
+            <x-2350307-dashboar-dashboard-boilerplate-breadcrumbs
+              .items=${d.breadcrumbs ?? []}
+              label=${i18n.getMessage('Breadcrumb')}
+            ></x-2350307-dashboar-dashboard-boilerplate-breadcrumbs>
+            ${backHref
+              ? html`<a class="back" href=${backHref}
+                  >${icon({name: 'arrow-left', size: 16})}${back.label ?? ''}</a
+                >`
+              : nothing}
+          </div>
+          <x-2350307-dashboar-dashboard-boilerplate-id-lookup
+            label=${i18n.getMessage('Conversation ID')}
+            value=${d.traceId ?? ''}
+            @dbp-id-lookup:submit=${(event) => this._onLookup(event)}
+          ></x-2350307-dashboar-dashboard-boilerplate-id-lookup>
+          ${this._renderSummary(d)}
+          ${d.alert
+            ? html`<aiux-alert-message type="warning" message=${d.alert.message ?? ''}></aiux-alert-message>`
             : nothing}
+          <aiux-tab-group
+            tablist-label=${i18n.getMessage('Trace views')}
+            variant="bordered"
+            .tabs=${tabs()}
+            .activeTab=${this._currentView()}
+            @aiux-tab-group:tab-change=${(event) => this._onTab(event)}
+          ></aiux-tab-group>
+          ${this._renderPanel(d)}
         </div>
-        <x-2350307-dashboar-dashboard-boilerplate-id-lookup
-          value=${d.traceId ?? ''}
-          @dbp-id-lookup:submit=${(event) => this._onLookup(event)}
-        ></x-2350307-dashboar-dashboard-boilerplate-id-lookup>
-        ${this._renderSummary(d)}
-        ${d.alert
-          ? html`<aiux-alert-message type="warning" message=${d.alert.message ?? ''}></aiux-alert-message>`
-          : nothing}
-        <aiux-tab-group
-          tablist-label=${i18n.getMessage('Trace views')}
-          variant="bordered"
-          .tabs=${tabs()}
-          .activeTab=${this._currentView()}
-          @aiux-tab-group:tab-change=${(event) => this._onTab(event)}
-        ></aiux-tab-group>
-        ${this._renderPanel(d)}
       </div>
     `;
   }

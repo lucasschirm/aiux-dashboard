@@ -18,6 +18,9 @@ export const Default = {};
 
 export const Empty = {args: {value: ''}};
 
+// No label: the input falls back to the component's own accessible name.
+export const NoLabel = {args: {label: ''}};
+
 export const LongText = {
   args: {
     label: 'Conversation or execution sys_id, including a full URL pasted from another tool',

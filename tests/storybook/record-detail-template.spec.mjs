@@ -62,6 +62,68 @@ test('Lookup emits the entered conversation id', async ({page}) => {
   await expect.poll(events).toEqual([{value: '0c02eabb'}]);
 });
 
+test('The conversation id input is named Conversation ID and shows the trace id', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const input = page$(page).getByRole('textbox', {name: 'Conversation ID'});
+  await expect(input).toHaveCount(1);
+  await expect(input).toHaveValue('98354e68fbdd5750959ffda8beefdc1d');
+});
+
+test('A score picked on one node is cleared when another node is selected', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const select = page$(page).getByLabel('Assessment');
+  const save = page$(page).getByRole('button', {name: 'Save score'});
+  await select.selectOption('helpful');
+  await expect(save).toBeEnabled();
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  // A different node from the default selection (gsdr); s8 is the first CES survey card, as in the graph select spec.
+  await page$(page).locator('x-2350307-dashboar-dashboard-boilerplate-execution-node', {hasText: 'CES survey'}).first().click();
+  await expect.poll(events).toEqual([{id: 's8'}]);
+  // No draft is left: the select shows the saved score, not the draft, and Save is disabled.
+  await expect(select).toHaveValue('needs-work');
+  await expect(save).toBeDisabled();
+});
+
+test('A score draft is cleared when the host moves the selected node', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const select = page$(page).getByLabel('Assessment');
+  const save = page$(page).getByRole('button', {name: 'Save score'});
+  await select.selectOption('helpful');
+  await expect(save).toBeEnabled();
+  // Host-driven change: the page data names s8 as the selected node; no node-select event is involved.
+  await page.evaluate(async () => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    const data = structuredClone(el.data);
+    data.trace.selectedId = 's8';
+    el.data = data;
+    await el.updateComplete;
+  });
+  await expect(select).toHaveValue('needs-work');
+  await expect(save).toBeDisabled();
+});
+
+test('The tree view stacks to 1 column at 1023, just below the 64rem split', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1023});
+  expect(await splitColumns(page)).toBe(1);
+});
+
+test('The size container is the inner frame, not the host', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const types = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return {
+      host: getComputedStyle(host).containerType,
+      frame: getComputedStyle(host.shadowRoot.querySelector('.frame')).containerType
+    };
+  });
+  expect(types).toEqual({host: 'normal', frame: 'inline-size'});
+});
+
+test('The tree view splits into 2 columns at 1024', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1024});
+  expect(await splitColumns(page)).toBe(2);
+});
+
 test('The tree view splits into 2 columns at desktop 1366', async ({page}) => {
   await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1366});
   expect(await splitColumns(page)).toBe(2);
