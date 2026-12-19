@@ -4,6 +4,7 @@ import {classMap} from 'lit/directives/class-map.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
+import {safeHref} from '../../shared/url.js';
 
 // Tone → DaisyUI badge class. The platform has no "serious" badge; the
 // orange severity badge carries it. Neutral uses the soft style.
@@ -86,13 +87,15 @@ export default class StatusBadge extends AIUXElement {
   `;
 
   render() {
+    // Links from data go through safeHref(): an unsafe URL renders no link.
+    const link = safeHref(this.href);
     const classes = {
       'aiux-badge': true,
       [`aiux-badge-${this.size}`]: ['xs', 'sm', 'md', 'lg'].includes(this.size),
       'max-w-full': true,
       'gap-1': true,
       'no-underline': true,
-      'hover:underline': Boolean(this.href),
+      'hover:underline': Boolean(link),
       ...Object.fromEntries((TONE_CLASS[this.tone] ?? TONE_CLASS.neutral).split(' ').map((c) => [c, true]))
     };
     const content = html`
@@ -104,12 +107,12 @@ export default class StatusBadge extends AIUXElement {
     `;
     // The tooltip, or the full label when it may be truncated, is the title.
     const title = this.tooltip || this.label || nothing;
-    if (!this.href) {
+    if (!link) {
       return html`<span class=${classMap(classes)} title=${title}>${content}</span>`;
     }
     return html`<a
       class=${classMap(Object.fromEntries(`status-link ${FOCUS_RING}`.split(' ').map((c) => [c, true])))}
-      href=${this.href}
+      href=${link}
       title=${title}
       ><span class=${classMap(classes)}>${content}</span></a
     >`;

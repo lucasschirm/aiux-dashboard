@@ -39,12 +39,18 @@ test('AsLink is a focusable link with the href', async ({page}) => {
 });
 
 test('AsLink hit area is at least 44px tall at 320px and 24px at 1280px', async ({page}) => {
-  await openStory(page, 'components-atoms-status-badge--as-link', {width: 320});
-  const narrow = await page.getByRole('link', {name: 'Data quality: 2 notices'}).boundingBox();
-  expect(narrow.height).toBeGreaterThanOrEqual(44);
   await openStory(page, 'components-atoms-status-badge--as-link', {width: 1280});
-  const wide = await page.getByRole('link', {name: 'Data quality: 2 notices'}).boundingBox();
-  expect(wide.height).toBeGreaterThanOrEqual(24);
+  const link = page.getByRole('link', {name: 'Data quality: 2 notices'});
+  expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(24);
+  // Resize in place (no second navigation): the 40rem media query applies.
+  await page.setViewportSize({width: 320, height: 800});
+  expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+test('An unsafe href renders no link', async ({page}) => {
+  await openStory(page, 'components-atoms-status-badge--as-link');
+  await setProps(page, {href: 'javascript:alert(1)'});
+  await expect(badge(page).locator('a')).toHaveCount(0);
+  await expect(badge(page).getByText('Data quality: 2 notices', {exact: true})).toBeVisible();
 });
 
 test('The status dot is decorative', async ({page}) => {

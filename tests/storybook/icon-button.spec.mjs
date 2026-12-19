@@ -167,6 +167,16 @@ test('An href renders a focusable link without aria-pressed', async ({page}) => 
   await expect(link).not.toHaveAttribute('aria-pressed', /.*/);
 });
 
+test('An unsafe href (javascript:) renders a button and no href', async ({page}) => {
+  const {errors} = await openStory(page, 'components-atoms-icon-button--default');
+  await setProps(page, {href: 'javascript:alert(1)'});
+  await expect(host(page).getByRole('button', {name: 'Add filter'})).toBeVisible();
+  await expect(host(page).getByRole('link')).toHaveCount(0);
+  // The icon's SVG <use href> sprite reference is not a link; no anchor or button may carry the href.
+  await expect(host(page).locator('a[href], button[href]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('A disabled link does not navigate', async ({page}) => {
   await openStory(page, 'components-atoms-icon-button--default');
   await setProps(page, {href: '#logs', disabled: true});

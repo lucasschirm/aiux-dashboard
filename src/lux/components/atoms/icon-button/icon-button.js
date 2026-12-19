@@ -5,6 +5,7 @@ import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import {emit} from '../../shared/events.js';
+import {safeHref} from '../../shared/url.js';
 
 // Variant → DaisyUI button modifier. Default has no modifier.
 const VARIANT_CLASS = {
@@ -146,11 +147,13 @@ export default class IconButton extends AIUXElement {
     const haspopup = this.haspopup || nothing;
     const disabled = this.disabled ? 'true' : nothing;
     const title = this.label || nothing;
-    if (this.href) {
+    // Only a safe href becomes a link; an unsafe one (javascript:, data: ...) renders the button.
+    const link = safeHref(this.href);
+    if (link) {
       // Links take no aria-pressed: it is a button-only state.
       return html`<a
         class=${classMap(classes)}
-        href=${this.href}
+        href=${link}
         aria-label=${ariaLabel}
         title=${title}
         aria-disabled=${disabled}
