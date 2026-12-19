@@ -41,6 +41,16 @@ Route pages (`page.js`), layouts, and `application.js` are out of scope until th
 
 Use the `aiux-storybook-testing` skill to write and maintain these. A component change is not done until `pnpm test`, `pnpm lint`, and `pnpm build` pass. Do not delete or weaken an existing story or test to make a change pass.
 
+## Component Library
+
+`src/lux/components/` holds the presentational components the dashboard pages are built from, organised by atomic design: `atoms/`, `molecules/`, `organisms/`, `templates/`, plus `shared/` (pure helpers with `node:test` tests) and `fixtures/` (board data for stories, excluded from the build).
+
+- Components extend `AIUXElement`, make no platform calls, take data through properties and emit `dbp-<name>:<action>` events. Pages load data and render one template.
+- Imports point down or sideways, never up a level. Packaged modules are imported in the `@servicenow/aiux/<name>` form (the only form Storybook resolves).
+- Every component ships its stories and Playwright spec (see Component Playbook and Tests). One root element per story, and every story renders visible text.
+- Authoring reference: `docs/components/conventions.md`. Build plan: `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`. Design boards: `docs/design/canvas/`.
+- Visual check: `pnpm run test:visual` screenshots every component story at several widths in light and dark (`visual-results/`, git-ignored) and runs axe in dark mode.
+
 ## Commands
 
 ```bash
@@ -51,6 +61,7 @@ pnpm run deploy
 pnpm run storybook
 pnpm run test:unit
 pnpm run test:stories
+pnpm run test:visual
 pnpm test
 ```
 
@@ -68,7 +79,7 @@ CI: `.github/workflows/storybook-tests.yml` runs lint, unit tests, and the Playw
 
 - SDK installation success does not verify runtime access or rendering. Check authenticated SSR responses and browser behavior; an unauthenticated HTTP 302 only confirms an authentication redirect.
 - The starter Home and Incidents pages have no explicit page ACL decorators. Review intended page access before deployment; do not disable ACL checks to fix routing problems.
-- Build output, `.aiux-runtime/`, `<srcDir>/pages/.widget-sandbox*/`, `storybook-static/`, `test-results/`, `playwright-report/`, `.storybook/.generated/`, and `.storybook/storybook.lock` are generated. `<srcDir>` is the value of `srcDir` in this app's `aiux.json` (scaffolded as `src/lux`). Git and ESLint exclude the runtime cache and sandbox directories; keep authored pages and widgets under all existing lint rules.
+- Build output, `.aiux-runtime/`, `<srcDir>/pages/.widget-sandbox*/`, `storybook-static/`, `test-results/`, `playwright-report/`, `visual-results/`, `.storybook/.generated/`, and `.storybook/storybook.lock` are generated. `<srcDir>` is the value of `srcDir` in this app's `aiux.json` (scaffolded as `src/lux`). Git and ESLint exclude the runtime cache and sandbox directories; keep authored pages and widgets under all existing lint rules.
 
 ## Optional Local Karuna Checkout
 

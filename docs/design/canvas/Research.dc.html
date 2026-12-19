@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research · common dashboard functionality</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 1440px; min-height: 1760px; padding: 64px 72px; display: flex; flex-direction: column; gap: 32px; background: var(--color-base-200)">
+  <header style="display: flex; flex-direction: column; gap: 10px; max-width: 920px">
+    <span class="lux-eyebrow">Research · what other dashboard themes have in common</span>
+    <h1 style="margin: 0; font-size: 40px; line-height: 46px; font-weight: 650; letter-spacing: -0.025em">What the boilerplate should include</h1>
+    <p class="lux-lead" style="font-size: 16px; line-height: 25px">I compared DaisyUI admin themes, Tremor blocks and well-known analytics and observability products. The table shows functionality that appears in most of them, and where each item lives in this proposal.</p>
+  </header>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px; align-items: start">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <sc-for list="{{sources}}" as="s" hint-placeholder-count="6">
+        <div class="aiux-card"><div class="aiux-card-body" style="padding: 16px 18px; gap: 6px">
+          <div class="flex items-center justify-between gap-2"><span class="font-semibold">{{s.name}}</span><span class="aiux-badge aiux-badge-sm {{s.badgeCls}}">{{s.basis}}</span></div>
+          <p class="text-[13px] text-text-secondary">{{s.notes}}</p>
+          <p class="lux-caption">Takeaway: {{s.take}}</p>
+        </div></div>
+      </sc-for>
+    </div>
+
+    <div class="aiux-card overflow-hidden">
+      <div class="aiux-card-body" style="padding-bottom: 8px">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <h2 class="lux-h2">Functionality matrix</h2>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="aiux-badge aiux-badge-success aiux-badge-sm">In proposal</span>
+            <span class="aiux-badge aiux-badge-info aiux-badge-sm">Optional</span>
+            <span class="aiux-badge aiux-badge-neutral aiux-badge-sm">Future</span>
+          </div>
+        </div>
+      </div>
+      <table class="aiux-table aiux-table-sm">
+        <thead><tr><th style="width: 34%">Capability</th><th>Seen in</th><th style="width: 26%">Where in this proposal</th><th>Status</th></tr></thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="22">
+            <tr>
+              <td><div class="font-medium">{{r.cap}}</div><div class="lux-caption">{{r.why}}</div></td>
+              <td class="text-text-secondary text-xs">{{r.seen}}</td>
+              <td class="text-xs">{{r.where}}</td>
+              <td><span class="aiux-badge aiux-badge-sm {{r.cls}}">{{r.status}}</span></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lux-note" style="font-size: 13px; line-height: 20px">
+    <b>Basis.</b> DaisyUI templates (official HTML Dashboard and Nexus on daisyUI 5; DashWind) and Tremor (KPI cards, spark lines, trackers, date-range filters, drill-down tables) were checked by web search on Dec 18, 2026: daisyui.com/store, adminlte.io/blog/daisyui-admin-dashboard-templates, adminlte.io/blog/tremor-dashboard-templates, npm.tremor.so. Grafana, Datadog, Stripe, Vercel, Linear, Metabase, Amplitude, Mixpanel and Looker patterns are from product knowledge and were not re-verified for this board.
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = 'aiux-badge-success', O = 'aiux-badge-info', F = 'aiux-badge-neutral';
+    const sources = [
+      {name:'daisyUI Nexus & HTML Dashboard', basis:'Searched', badgeCls:'aiux-badge-primary', notes:'daisyUI 5 + Tailwind 4. Eight layouts (CRM, e-commerce, security ops), sidebar with collapsible submenus, tables, dropdowns, charts, forms. A theme attribute restyles everything through semantic tokens.', take:'Theme through tokens only, and a collapsible grouped sidebar.'},
+      {name:'DashWind (React + daisyUI)', basis:'Searched', badgeCls:'aiux-badge-primary', notes:'Free admin template with light/dark toggle, sidebar submenus, auth pages and a central state store.', take:'Ship the light/dark toggle and empty or blank pages as starting points.'},
+      {name:'Tremor blocks', basis:'Searched', badgeCls:'aiux-badge-primary', notes:'KPI summaries with progress bars, comparison charts, drill-down tables, spark lines and trackers, plus date-range filters. Filter state shared across widgets is left to the app.', take:'KPI card anatomy, plus one shared filter context per page.'},
+      {name:'Grafana · Datadog', basis:'Known', badgeCls:F, notes:'Time picker with relative presets, compare and auto-refresh; template variables as page filters; panel menu (view, inspect, export); annotations on time series.', take:'The time range is global, sits in the URL, and drives every panel.'},
+      {name:'Stripe · Vercel analytics', basis:'Known', badgeCls:F, notes:'Comparison to the previous period on every KPI, hover tooltips with exact values, clear freshness, and "view all" links into lists.', take:'Every number shows a delta and links to its list.'},
+      {name:'Linear · Metabase', basis:'Known', badgeCls:F, notes:'Saved views, filter pills with operators, group-by and slicing, drill-through from a chart to the records behind it.', take:'Filters become pills; views can be saved and shared.'}
+    ];
+    const rows = [
+      {cap:'Global date range + compare', why:'Presets, custom range, compare to the previous period', seen:'All', where:'Overview, Analytics, Leaderboard · Filters A, G', status:'In proposal', cls:V},
+      {cap:'KPI tile: value, delta, sparkline', why:'Fastest read of status', seen:'Tremor, Stripe, daisyUI', where:'Overview · 6 tile variants on System', status:'In proposal', cls:V},
+      {cap:'Score / health gauge', why:'One headline for many signals', seen:'SecOps layouts, Datadog SLOs', where:'Overview hero', status:'In proposal', cls:V},
+      {cap:'Drill-down: KPI → filtered list', why:'Explains a number', seen:'Stripe, Metabase, Tremor', where:'Overview → Records (state=faulted)', status:'In proposal', cls:V},
+      {cap:'Freshness, stale and partial-data notices', why:'Builds trust in numbers', seen:'Grafana, Vercel', where:'Header pill on Overview and Analytics', status:'In proposal', cls:V},
+      {cap:'Filter pills + clear all', why:'Shows which filters are applied', seen:'Metabase, Linear', where:'Records, Admin · Filters F', status:'In proposal', cls:V},
+      {cap:'Saved views / personal filters', why:'Repeat questions', seen:'Linear, Datadog', where:'Records toolbar · Filters K', status:'In proposal', cls:V},
+      {cap:'Quick-filter chips with counts', why:'Segments that are one tap away', seen:'Tremor, Linear', where:'Leaderboard · Filters C', status:'In proposal', cls:V},
+      {cap:'Sortable table, density, columns', why:'Large lists', seen:'All', where:'Leaderboard, Records, Admin', status:'In proposal', cls:V},
+      {cap:'Row → side panel (keep list)', why:'Triage without losing context', seen:'Linear, Datadog', where:'Leaderboard drawer (openSidePanel)', status:'In proposal', cls:V},
+      {cap:'Export CSV of filtered rows', why:'Offline analysis', seen:'Metabase, Grafana', where:'Analytics, Leaderboard', status:'In proposal', cls:V},
+      {cap:'Chart tooltip, legend, table view', why:'Exact values; accessibility', seen:'All', where:'Overview trend · System charts', status:'In proposal', cls:V},
+      {cap:'Loading, empty, error, partial states', why:'Robustness', seen:'All', where:'System · states row', status:'In proposal', cls:V},
+      {cap:'Metric glossary — how it is calculated', why:'Shared definitions', seen:'Stripe, Amplitude', where:'Analytics help popovers', status:'In proposal', cls:V},
+      {cap:'Command palette / global search', why:'Fast navigation', seen:'Linear, Vercel', where:'Topbar search (⌘K)', status:'In proposal', cls:V},
+      {cap:'Light/dark + density', why:'Preference and accessibility', seen:'daisyUI, DashWind', where:'Shell + Theme tweak', status:'In proposal', cls:V},
+      {cap:'Collapsible sidebar, mobile menu sheet', why:'Space on small screens', seen:'daisyUI Nexus', where:'Shell · System', status:'In proposal', cls:V},
+      {cap:'Breadcrumbs + back to results', why:'Deep pages keep their origin', seen:'Datadog, Linear', where:'Record detail', status:'In proposal', cls:V},
+      {cap:'Auto-refresh / live indicator', why:'Operational views', seen:'Grafana, Datadog', where:'Records "Live" badge', status:'Optional', cls:O},
+      {cap:'Cohort / segment comparison', why:'A vs B questions', seen:'Amplitude, Mixpanel', where:'Analytics cohort select', status:'Optional', cls:O},
+      {cap:'Chart annotations (releases, incidents)', why:'Explains spikes', seen:'Grafana, Datadog', where:'—', status:'Future', cls:F},
+      {cap:'User-arranged widgets (drag + resize)', why:'Personal dashboards', seen:'Grafana, Datadog, Tremor + grid', where:'—', status:'Future', cls:F},
+      {cap:'Scheduled / shared reports', why:'Stakeholder updates', seen:'Metabase, Looker', where:'—', status:'Future', cls:F}
+    ];
+    return { theme: this.props.theme ?? 'light', sources, rows };
+  }
+}
+</script>
+</body>
+</html>

@@ -46,7 +46,8 @@ export default [
       'storybook-static/**',
       'test-results/**',
       'playwright-report/**',
-      '.storybook/.generated/**'
+      '.storybook/.generated/**',
+      'visual-results/**'
     ]
   },
   js.configs.recommended,

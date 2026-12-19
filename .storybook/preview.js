@@ -55,11 +55,36 @@ window.__aiuxMocks = {
   }
 };
 
+// The runtime scopes theme tokens to [data-theme] on both <html> and <body>
+// (theme-service stampTheme), so the theme global stamps both.
+function stampTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.body.setAttribute('data-theme', theme);
+}
+
 /** @type {import('@storybook/web-components-vite').Preview} */
 const preview = {
   parameters: {
     layout: 'padded'
   },
+  globalTypes: {
+    theme: {
+      description: 'Colour theme',
+      toolbar: {
+        title: 'Theme',
+        icon: 'mirror',
+        items: ['light', 'dark'],
+        dynamicTitle: true
+      }
+    }
+  },
+  initialGlobals: {theme: 'light'},
+  decorators: [
+    (story, {globals}) => {
+      stampTheme(globals.theme === 'dark' ? 'dark' : 'light');
+      return story();
+    }
+  ],
   loaders: [
     async ({parameters}) => {
       if (bootUnmocked === null) {

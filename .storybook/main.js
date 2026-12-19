@@ -24,6 +24,11 @@ const config = {
       from: '../node_modules/@servicenow/aiux/public/fonts',
       to: '/aiux/assets/core/fonts'
     },
+    // The icon directive references /aiux/assets/core/icons/<name>.svg sprites.
+    {
+      from: '../node_modules/@servicenow/aiux/public/icons',
+      to: '/aiux/assets/core/icons'
+    },
     {from: './.generated', to: '/__aiux/app'},
     './static'
   ],

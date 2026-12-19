@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System · tokens and components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sw-box{height:56px;border-radius:10px;border:1px solid var(--color-border-subtle)}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 1440px; min-height: 3500px; padding: 56px 64px; display: flex; flex-direction: column; gap: 36px">
+  <header class="flex flex-col gap-2" style="max-width: 860px">
+    <span class="lux-eyebrow">System · Lux / AIUX tokens + DaisyUI aiux-* classes</span>
+    <h1 style="margin: 0; font-size: 40px; line-height: 46px; font-weight: 650; letter-spacing: -0.025em">Tokens, components and variants</h1>
+    <p class="lux-lead" style="font-size: 16px; line-height: 25px">Everything on the page boards is built from these parts. Switch the <b class="text-text-primary">Theme</b> tweak to check dark mode. Chart colors follow a CVD-validated categorical order; status colors are kept for state only and always come with an icon or a label.</p>
+  </header>
+
+  <section class="flex flex-col gap-3">
+    <div class="sec-title"><h2 class="lux-h2">1 · Color tokens</h2><span class="lux-caption">semantic names · theme.js primary #032D42 · neutral #F8F7F4</span></div>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{tokens}}" as="t" hint-placeholder-count="16"><div class="flex flex-col gap-1"><div class="sw-box" style="background: {{t.v}}"></div><span class="text-xs font-semibold">{{t.n}}</span><code class="font-mono text-text-tertiary" style="font-size: 10.5px">{{t.cls}}</code></div></sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; margin-top: 8px">
+      <sc-for list="{{series}}" as="t" hint-placeholder-count="8"><div class="flex flex-col gap-1"><div class="sw-box" style="height: 32px; background: {{t.v}}"></div><span class="text-xs">{{t.n}}</span></div></sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px">
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h2">2 · Type &amp; shape</h2>
+      <div class="flex flex-col gap-2">
+        <div class="flex items-baseline justify-between"><span class="lux-h1">Page title</span><code class="font-mono text-text-tertiary">28/34 · 650</code></div>
+        <div class="flex items-baseline justify-between"><span class="lux-h2">Section title</span><code class="font-mono text-text-tertiary">18/26 · 600</code></div>
+        <div class="flex items-baseline justify-between"><span class="aiux-card-title">Card title</span><code class="font-mono text-text-tertiary">16/22 · 600</code></div>
+        <div class="flex items-baseline justify-between"><span class="aiux-stat-value">1,822</span><code class="font-mono text-text-tertiary">stat 28/34 · 600</code></div>
+        <div class="flex items-baseline justify-between"><span class="text-sm">Body text for descriptions and tables</span><code class="font-mono text-text-tertiary">14/20 · 400</code></div>
+        <div class="flex items-baseline justify-between"><span class="lux-caption">Caption, timestamps, footnotes</span><code class="font-mono text-text-tertiary">12/16 · tertiary</code></div>
+        <div class="flex items-baseline justify-between"><span class="lux-eyebrow">Eyebrow</span><code class="font-mono text-text-tertiary">12 · caps · .06em</code></div>
+      </div>
+      <div class="aiux-divider"></div>
+      <div class="flex gap-4 items-end">
+        <div class="flex flex-col items-center gap-1"><div style="width: 72px; height: 44px; border: 1px solid var(--color-border-default); border-radius: var(--radius-selector)"></div><span class="lux-caption">selector 12</span></div>
+        <div class="flex flex-col items-center gap-1"><div style="width: 72px; height: 44px; border: 1px solid var(--color-border-default); border-radius: var(--radius-field)"></div><span class="lux-caption">field 8</span></div>
+        <div class="flex flex-col items-center gap-1"><div style="width: 72px; height: 44px; border: 1px solid var(--color-border-default); border-radius: var(--radius-box)"></div><span class="lux-caption">box 16</span></div>
+        <div class="flex flex-col items-center gap-1"><div style="width: 72px; height: 44px; border-radius: 10px; background: var(--color-base-100); box-shadow: var(--shadow-sm); border: 1px solid var(--color-border-subtle)"></div><span class="lux-caption">card shadow-sm</span></div>
+        <div class="flex flex-col items-center gap-1"><div style="width: 72px; height: 44px; border-radius: 10px; background: var(--color-base-100); box-shadow: var(--shadow-lg)"></div><span class="lux-caption">overlay shadow</span></div>
+      </div>
+    </div></div>
+
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h2">3 · Controls</h2>
+      <div class="flex flex-wrap gap-2 items-center"><button type="button" class="aiux-btn aiux-btn-primary">Primary</button><button type="button" class="aiux-btn">Default</button><button type="button" class="aiux-btn aiux-btn-soft">Soft</button><button type="button" class="aiux-btn aiux-btn-ghost">Ghost</button><button type="button" class="aiux-btn aiux-btn-link">Link</button><button type="button" class="aiux-btn" disabled>Disabled</button><button type="button" class="aiux-btn aiux-btn-primary"><span class="aiux-loading-spinner" aria-hidden="true" style="width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 99px; display: inline-block"></span>Saving…</button></div>
+      <div class="flex flex-wrap gap-2 items-center"><button type="button" class="aiux-btn aiux-btn-sm">Small</button><button type="button" class="aiux-btn aiux-btn-xs">Extra small</button><button type="button" class="aiux-btn aiux-btn-square" aria-label="Refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.refresh}}"></path></svg></button><div class="aiux-join"><button type="button" class="aiux-btn aiux-btn-sm" aria-pressed="true">Cards</button><button type="button" class="aiux-btn aiux-btn-sm" aria-pressed="false">Table</button></div><div class="aiux-tabs aiux-tabs-box" role="tablist" aria-label="View"><button type="button" role="tab" aria-selected="true" class="aiux-tab aiux-tab-active">Chart</button><button type="button" role="tab" aria-selected="false" class="aiux-tab">Table</button></div></div>
+      <div class="flex flex-wrap gap-2 items-center"><span class="aiux-badge">Default</span><span class="aiux-badge aiux-badge-neutral">Neutral</span><span class="aiux-badge aiux-badge-primary">Primary</span><span class="aiux-badge aiux-badge-success">✓ Healthy</span><span class="aiux-badge aiux-badge-warning"><span class="aiux-status aiux-status-warning"></span>Delayed</span><span class="aiux-badge aiux-badge-serious">Serious</span><span class="aiux-badge aiux-badge-error">× Failed</span><span class="aiux-badge aiux-badge-info">Preview</span></div>
+      <div class="flex flex-wrap gap-2 items-center"><button type="button" class="aiux-pill" aria-pressed="true">Active pill <span class="pill-count">12</span></button><button type="button" class="aiux-pill" aria-pressed="false">Inactive <span class="pill-count">3</span></button><span class="aiux-pill aiux-pill-dismiss">Applied <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" aria-label="Remove filter: Applied">×</button></span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+        <div><label class="aiux-label" for="c-in">Input</label><label class="aiux-input"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input id="c-in" placeholder="Search…"></label></div>
+        <div><label class="aiux-label" for="c-sel">Select</label><select id="c-sel" class="aiux-select"><option>Last 28 days</option></select></div>
+        <div><label class="aiux-label" for="c-err">With error</label><label class="aiux-input aiux-input-error"><input id="c-err" aria-invalid="true" aria-describedby="c-err-h"></label><p id="c-err-h" class="aiux-validator-hint">Title is required.</p></div>
+        <div class="flex flex-col gap-2" style="padding-top: 22px"><label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="aiux-toggle" role="switch" checked> Toggle</label><label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="aiux-checkbox" checked> Checkbox</label></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <div class="sec-title"><h2 class="lux-h2">4 · KPI tile variants</h2><span class="lux-caption">same anatomy: label · value · context · link</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px"><span class="lux-eyebrow">A · Value + delta</span><span class="aiux-stat-title">Conversations</span><div class="flex items-baseline gap-2"><span class="aiux-stat-value">1,822</span><span class="lux-delta lux-delta-up">▲ 8.4%</span></div><span class="aiux-stat-desc">vs previous 28 days · 39 active users</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px"><span class="lux-eyebrow">B · Value + sparkline</span><span class="aiux-stat-title">Agent runs</span><div class="flex items-end justify-between gap-3"><span class="aiux-stat-value">2,415</span><svg viewBox="0 0 120 32" preserveAspectRatio="none" style="width: 140px; height: 40px" role="img" aria-label="Rising trend"><path d="{{spark}}" style="fill: none; stroke: var(--series-1); stroke-width: 2" vector-effect="non-scaling-stroke"></path></svg></div><span class="aiux-stat-desc">28 days · hover shows daily values</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px"><span class="lux-eyebrow">C · Progress to target</span><span class="aiux-stat-title">Resolved rate</span><div class="flex items-baseline gap-2"><span class="aiux-stat-value">34%</span><span class="aiux-stat-desc">target 40%</span></div><div class="aiux-progress relative"><span style="width: 34%; background: var(--status-warning)"></span></div><span class="aiux-stat-desc">6 pt below target</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px; flex-direction: row; align-items: center"><div class="relative" style="width: 88px; height: 88px; flex: none"><svg viewBox="0 0 88 88" style="width: 88px; height: 88px; transform: rotate(-90deg)" role="img" aria-label="Score 82 of 100"><circle cx="44" cy="44" r="36" style="fill: none; stroke: var(--color-base-300); stroke-width: 9"></circle><circle cx="44" cy="44" r="36" style="fill: none; stroke: var(--status-good); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 185.5 226.2"></circle></svg><span style="position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 650">82</span></div><div class="flex flex-col gap-1"><span class="lux-eyebrow">D · Score ring</span><span class="aiux-stat-title">Health score</span><span class="aiux-badge aiux-badge-success aiux-badge-sm self-start">✓ Healthy</span></div></div></div>
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px"><span class="lux-eyebrow">E · Status tracker</span><div class="flex justify-between"><span class="aiux-stat-title">Feed availability</span><span class="text-[13px] font-semibold">99.2%</span></div><div class="flex gap-0.5" role="img" aria-label="30 days: 27 ok, 2 degraded, 1 outage"><sc-for list="{{tracker}}" as="t" hint-placeholder-count="30"><span style="flex: 1; height: 28px; border-radius: 3px; background: {{t}}"></span></sc-for></div><span class="aiux-stat-desc">Last 30 days · 2 degraded · 1 outage</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body" style="gap: 6px"><span class="lux-eyebrow">F · Period comparison</span><span class="aiux-stat-title">Model cost (estimate)</span><div class="flex flex-col gap-1"><div class="flex items-center gap-2 text-xs"><span style="width: 64px" class="text-text-secondary">This period</span><div class="flex-1" style="height: 10px; background: var(--color-base-300); border-radius: 4px"><div style="height: 100%; width: 92%; background: var(--series-1); border-radius: 4px"></div></div><b class="tabular-nums">$184</b></div><div class="flex items-center gap-2 text-xs"><span style="width: 64px" class="text-text-secondary">Previous</span><div class="flex-1" style="height: 10px; background: var(--color-base-300); border-radius: 4px"><div style="height: 100%; width: 82%; background: var(--color-border-default); border-radius: 4px"></div></div><b class="tabular-nums">$164</b></div></div><span class="lux-delta lux-delta-down">▲ 12.6% higher</span></div></div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <div class="sec-title"><h2 class="lux-h2">5 · Chart variants</h2><span class="lux-caption">thin marks · 2 px gaps · legend for ≥2 series · hover tooltip · table alternative</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Stacked bars · runs by agent</h3>
+        <div class="viz-legend"><span><span class="sw" style="background: var(--series-1)"></span>CX Agent</span><span><span class="sw" style="background: var(--series-2)"></span>Retriever</span><span><span class="sw" style="background: var(--series-3)"></span>Other</span></div>
+        <div class="flex items-end gap-1" style="height: 150px; border-bottom: 1px solid var(--viz-axis)" onMouseLeave="{{clearBar}}">
+          <sc-for list="{{stacks}}" as="s" hint-placeholder-count="14"><div class="flex flex-col justify-end" style="flex: 1; height: 100%; gap: 2px; opacity: {{s.op}}" onMouseEnter="{{s.enter}}"><div style="height: {{s.c}}; background: var(--series-3); border-radius: 3px 3px 0 0"></div><div style="height: {{s.b}}; background: var(--series-2)"></div><div style="height: {{s.a}}; background: var(--series-1)"></div></div></sc-for>
+        </div>
+        <p class="lux-caption" role="status">{{barTip}}</p>
+      </div></div>
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Heatmap · activity by hour</h3>
+        <div style="display: grid; grid-template-columns: 30px repeat(12, minmax(0, 1fr)); gap: 2px; font-size: 10px" class="text-text-tertiary">
+          <span></span><sc-for list="{{hours}}" as="hr" hint-placeholder-count="12"><span style="text-align: center">{{hr}}</span></sc-for>
+          <sc-for list="{{heat}}" as="r" hint-placeholder-count="7"><span style="align-self: center">{{r.day}}</span><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="12"><span title="{{c.t}}" style="height: 16px; border-radius: 3px; background: {{c.bg}}"></span></sc-for></sc-for>
+        </div>
+        <div class="flex items-center gap-2 lux-caption">Fewer<span style="width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--color-base-300), var(--seq-650))"></span>More · single hue, light → dark</div>
+      </div></div>
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Histogram · rank when shown</h3>
+        <div class="flex items-end gap-1" style="height: 140px; border-bottom: 1px solid var(--viz-axis)"><sc-for list="{{hist}}" as="h" hint-placeholder-count="9"><div title="{{h.t}}" style="flex: 1; height: {{h.h}}; background: var(--series-1); border-radius: 4px 4px 0 0"></div></sc-for></div>
+        <div class="flex gap-1 text-[11px] text-text-tertiary"><sc-for list="{{hist}}" as="h" hint-placeholder-count="9"><span style="flex: 1; text-align: center">{{h.l}}</span></sc-for></div>
+      </div></div>
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Funnel · step conversion</h3>
+        <sc-for list="{{funnel}}" as="f" hint-placeholder-count="4"><div><div class="flex justify-between text-[13px]"><span class="text-text-secondary">{{f.l}}</span><span class="tabular-nums"><b>{{f.v}}</b> <span class="text-text-tertiary">{{f.p}}</span></span></div><div style="height: 18px; margin-top: 3px; background: var(--color-base-300); border-radius: 4px"><div style="height: 100%; width: {{f.p}}; background: {{f.c}}; border-radius: 4px"></div></div></div></sc-for>
+      </div></div>
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Share bar · 100% composition</h3>
+        <div class="viz-bar-track" style="height: 20px"><div class="viz-seg" style="width: 40.3%; background: var(--series-1)"></div><div class="viz-seg" style="width: 33.4%; background: var(--series-2)"></div><div class="viz-seg" style="width: 24.2%; background: var(--series-3)"></div><div class="viz-seg" style="width: 2.1%; background: var(--color-border-default)"></div></div>
+        <div class="viz-legend"><span><span class="sw" style="background: var(--series-1)"></span>Similar issue 40%</span><span><span class="sw" style="background: var(--series-2)"></span>Knowledge 33%</span><span><span class="sw" style="background: var(--series-3)"></span>Additional 24%</span><span><span class="sw" style="background: var(--color-border-default)"></span>No answer 2%</span></div>
+        <p class="lux-caption">Up to 4 categories; fold the rest into “Other”. Always pair it with a table that has exact counts.</p>
+      </div></div>
+      <div class="aiux-card"><div class="aiux-card-body">
+        <h3 class="aiux-card-title">Bar list · ranked magnitude</h3>
+        <sc-for list="{{barlist}}" as="b" hint-placeholder-count="5"><div class="flex items-center gap-3 text-[13px]"><span style="width: 120px" class="truncate">{{b.l}}</span><div class="flex-1" style="height: 8px; background: var(--color-base-300); border-radius: 4px"><div style="height: 100%; width: {{b.w}}; background: var(--series-1); border-radius: 4px"></div></div><b class="tabular-nums" style="width: 44px; text-align: right">{{b.v}}</b></div></sc-for>
+        <p class="lux-caption">One hue for one measure; rank shown by order, not by color.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <div class="sec-title"><h2 class="lux-h2">6 · View states</h2><span class="lux-caption">every data region ships all of them</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <div class="aiux-card" aria-busy="true"><div class="aiux-card-body"><span class="lux-eyebrow">Loading</span><div class="aiux-skeleton" style="height: 14px; width: 50%"></div><div class="aiux-skeleton" style="height: 30px; width: 70%"></div><div class="aiux-skeleton" style="height: 36px"></div><span class="lux-caption" role="status">Loading report…</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body items-center text-center" style="align-items: center"><span class="lux-eyebrow">Empty</span><span class="aiux-badge aiux-badge-neutral" style="width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 99px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg></span><span class="font-semibold text-[13px]">No conversations match</span><span class="lux-caption">Try a wider timeframe.</span><button type="button" class="aiux-btn aiux-btn-xs">Clear filters</button></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">Error</span><div class="aiux-alert aiux-alert-error" role="alert" style="padding: 10px 12px"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.alert}}"></path></svg><span>The server ran into a problem. Try again in a moment.</span></div><button type="button" class="aiux-btn aiux-btn-sm self-start"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.refresh}}"></path></svg>Retry</button></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">Preparing (202)</span><div class="aiux-alert aiux-alert-info" style="padding: 10px 12px"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.clock}}"></path></svg><span>Analytics are being prepared. This page checks again automatically.</span></div><div class="aiux-progress aiux-progress-sm"><span style="width: 40%"></span></div></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">Stale</span><span class="aiux-badge aiux-badge-warning self-start"><span class="aiux-status aiux-status-warning"></span>Analytics delayed · View details</span><span class="lux-caption">The snapshot is more than 10 minutes behind; previous numbers stay visible.</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">Partial data</span><div class="aiux-alert aiux-alert-warning" style="padding: 10px 12px"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.alert}}"></path></svg><span>Partial: scan limit reached (50,001 rows).</span></div></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">No access</span><span class="aiux-badge aiux-badge-neutral" style="width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 99px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.lock}}"></path></svg></span><span class="font-semibold text-[13px]">You don't have access to this view</span><span class="lux-caption">Your administrator manages access.</span></div></div>
+      <div class="aiux-card"><div class="aiux-card-body"><span class="lux-eyebrow">Preview mode</span><span class="aiux-badge aiux-badge-warning self-start"><span class="aiux-status aiux-status-warning"></span>Preview mode — changes not recorded</span><span class="lux-caption">Shown while viewing as another user; the session stays read-only.</span></div></div>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start">
+    <div class="flex flex-col gap-3">
+      <h2 class="lux-h2">7 · Overlays</h2>
+      <div class="aiux-card" style="box-shadow: var(--shadow-lg)"><div class="aiux-card-body"><span class="lux-eyebrow">Confirm dialog · aiux-modal</span><h3 class="lux-h3">Delete this widget?</h3><p class="text-[13px] text-text-secondary">It will be removed for everyone. This can't be undone.</p><div class="flex justify-end gap-2"><button type="button" class="aiux-btn aiux-btn-sm">Cancel</button><button type="button" class="aiux-btn aiux-btn-sm aiux-btn-error-solid">Delete</button></div></div></div>
+      <div class="flex items-center gap-3" style="padding: 12px 14px; border-radius: 12px; background: var(--color-background-inverse); color: var(--color-text-inverse); box-shadow: var(--shadow-lg)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.checkc}}"></path></svg><span class="flex-1 text-[13px]">Widget updated.</span><button type="button" class="aiux-btn aiux-btn-xs" style="background: transparent; color: inherit; border-color: currentColor">Undo</button></div>
+      <span class="lux-caption">Toast · aiux-toast-notification. Use it for transient results only; errors stay inline.</span>
+      <div class="flex items-start gap-3"><button type="button" class="aiux-btn aiux-btn-sm">Help</button><div class="lux-popover" style="position: static; width: 240px"><div class="text-[13px] font-semibold">Resolved rate</div><p class="lux-caption" style="margin-top: 4px">Resolved clicks ÷ answered questions. Excludes conversations without an answer.</p><button type="button" class="aiux-btn aiux-btn-link aiux-btn-xs" style="padding: 0; align-self: flex-start">Open the glossary</button></div></div>
+    </div>
+    <div class="flex flex-col gap-3">
+      <h2 class="lux-h2">8 · Packaged AIUX components to reuse</h2>
+      <div class="aiux-card overflow-hidden">
+        <table class="aiux-table aiux-table-sm">
+          <thead><tr><th>Component</th><th>Used for</th><th>Pages</th></tr></thead>
+          <tbody><sc-for list="{{packaged}}" as="p" hint-placeholder-count="12"><tr><td class="font-mono">{{p.c}}</td><td class="text-text-secondary">{{p.u}}</td><td class="text-text-secondary">{{p.p}}</td></tr></sc-for></tbody>
+        </table>
+      </div>
+      <p class="lux-caption">No packaged chart covers line, bar or funnel charts (only a honeycomb tilemap exists), so charts are small token-styled SVG components inside the app. That gap is listed in tmp/QUESTIONS.md.</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":3500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      refresh:'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4', search:'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8',
+      alert:'M12 3 2 20h20zM12 10v4M12 17h.01', clock:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2', lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+      checkc:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.5 2.5L16 9.5'
+    };
+    const T = (n, v, cls) => ({ n, v, cls });
+    const tokens = [
+      T('primary','var(--color-primary)','bg-primary'), T('primary soft','var(--color-primary-soft)','bg-primary/10'), T('base-100','var(--color-base-100)','bg-base-100'), T('base-200','var(--color-base-200)','bg-base-200'),
+      T('base-300','var(--color-base-300)','bg-base-300'), T('text primary','var(--color-text-primary)','text-text-primary'), T('text secondary','var(--color-text-secondary)','text-text-secondary'), T('text tertiary','var(--color-text-tertiary)','text-text-tertiary'),
+      T('border subtle','var(--color-border-subtle)','border-border-subtle'), T('border default','var(--color-border-default)','border-border-default'), T('success','var(--color-success)','text-success'), T('success soft','var(--color-success-soft)','aiux-badge-success'),
+      T('warning','var(--color-warning)','text-warning'), T('warning soft','var(--color-warning-soft)','aiux-badge-warning'), T('error','var(--color-error)','text-error'), T('error soft','var(--color-error-soft)','aiux-badge-error')
+    ];
+    const series = ['blue','orange','aqua','yellow','magenta','green','violet','red'].map((n, i) => ({ n: `series-${i + 1} · ${n}`, v: `var(--series-${i + 1})` }));
+    const runs = [72,81,88,79,64,41,38,77,92,95,86,90,52,47,83,97,101,94,88,55,49,91,104,99,110,96,61,58];
+    const mx = 110, mn = 38;
+    const spark = 'M' + runs.map((v, i) => `${(i / 27 * 120).toFixed(1)},${(30 - (v - mn) / (mx - mn) * 26).toFixed(1)}`).join(' L');
+    const tracker = Array.from({ length: 30 }, (_, i) => i === 11 ? 'var(--status-critical)' : (i === 4 || i === 22) ? 'var(--status-warning)' : 'var(--status-good)');
+    const hi = this.state.bar;
+    const data = Array.from({ length: 14 }, (_, i) => { const a = 30 + (i * 7) % 25, b = 20 + (i * 5) % 18, c = 6 + (i * 3) % 9; return { a, b, c }; });
+    const stacks = data.map((d, i) => ({ a: `${d.a}%`, b: `${d.b}%`, c: `${d.c}%`, op: hi === undefined || hi === null || hi === i ? 1 : 0.45, enter: () => this.setState({ bar: i }) }));
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const heat = days.map((d, r) => ({ day: d, cells: Array.from({ length: 12 }, (_, c) => {
+      const v = Math.max(0, Math.round((Math.sin((c - 2) / 3.2) + 1) * (r > 4 ? 22 : 48) + ((r * 7 + c * 3) % 9)));
+      return { t: `${d} ${String(c * 2).padStart(2, '0')}:00 — ${v} runs`, bg: `color-mix(in oklab, var(--seq-650) ${Math.min(100, v)}%, var(--color-base-300))` };
+    }) }));
+    const hv = [38, 24, 14, 9, 6, 4, 3, 2, 1];
+    return {
+      theme: this.props.theme ?? 'light', ic, tokens, series, spark, tracker, stacks, heat,
+      hours: Array.from({ length: 12 }, (_, c) => String(c * 2).padStart(2, '0')),
+      clearBar: () => this.setState({ bar: null }),
+      barTip: hi === undefined || hi === null ? 'Hover a bar for exact values.' : `Dec ${5 + hi}: CX ${data[hi].a} · Retriever ${data[hi].b} · Other ${data[hi].c}`,
+      hist: hv.map((v, i) => ({ h: `${v / 38 * 100}%`, l: i < 8 ? String(i + 1) : '9+', t: `Position ${i + 1}: ${v}%` })),
+      funnel: [['Received','40,420','100%','var(--seq-650)'],['Shown','31,988','79%','var(--seq-550)'],['Engaged','5,806','14%','var(--seq-450)'],['Completed','3,342','8%','var(--seq-350)']].map(f => ({ l: f[0], v: f[1], p: f[2], c: f[3] })),
+      barlist: [['CX Agent','1,129',100],['Retriever','693',61],['Summarizer','214',19],['Knowledge','156',14],['Survey','88',8]].map(b => ({ l: b[0], v: b[1], w: `${b[2]}%` })),
+      packaged: [
+        { c: 'aiux-nav-layout', u: 'App shell: sidebar, user menu, search, notifications, theme', p: 'All' },
+        { c: 'aiux-tab-group', u: 'Page and section tabs', p: 'Analytics, Detail, Admin' },
+        { c: 'aiux-date-range-picker', u: 'Presets + custom period', p: 'Overview, Analytics' },
+        { c: 'aiux-condition-builder', u: 'Field filters (simple mode)', p: 'Admin' },
+        { c: 'cb-filter-overview', u: 'Applied filter pills', p: 'Records, Admin' },
+        { c: 'openSidePanel', u: 'Row detail and refine panel', p: 'Leaderboard, Records' },
+        { c: 'aiux-modal / aiux-dialog', u: 'Confirmations, help guide', p: 'Admin, Analytics' },
+        { c: 'aiux-node-map', u: 'Execution graph with pan, zoom and keyboard access', p: 'Record detail' },
+        { c: 'aiux-resizable-pane-group', u: 'Tree / inspector split', p: 'Record detail' },
+        { c: 'aiux-empty-state-content', u: 'Empty and no-access states', p: 'All lists' },
+        { c: 'aiux-alert-message', u: 'Inline notices', p: 'All' },
+        { c: 'aiux-toast-notification', u: 'Save / delete results', p: 'Admin' },
+        { c: 'aiux-sn-popover', u: 'Metric help, multi-select menus', p: 'Overview, Leaderboard' },
+        { c: 'aiux-loader', u: 'First-load state', p: 'Analytics' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

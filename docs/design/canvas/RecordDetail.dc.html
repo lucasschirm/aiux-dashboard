@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Conversation details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.node-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.node-btn:hover{background:var(--color-base-200)}
+.node-btn[aria-pressed="true"]{background:var(--color-primary-soft);border-color:var(--color-primary)}
+.kind{font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 5px;border-radius:4px;flex:none}
+.gnode{position:absolute;width:190px;height:40px;border-radius:8px;border:1px solid var(--color-border-default);background:var(--color-base-100);padding:4px 8px;font-size:11px;line-height:14px;text-align:left;cursor:pointer;color:inherit;font-family:inherit;overflow:hidden}
+.gnode b{display:block;font-size:9.5px;letter-spacing:.06em}
+.gnode[aria-pressed="true"]{box-shadow:0 0 0 2px var(--color-primary)}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 100%; min-height: 100%">
+<div class="lux-shell">
+  <dc-import name="Sidebar" active="records" embedded="{{ true }}" hint-size="248px,100%"></dc-import>
+  <div class="lux-main">
+    <dc-import name="Topbar" hint-size="100%,60px"></dc-import>
+    <main class="lux-content">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <nav class="aiux-breadcrumbs" aria-label="Breadcrumb"><span>Explore</span><span class="sep">/</span><a href="Records.dc.html">Records</a><span class="sep">/</span><span aria-current="page">Conversation details</span></nav>
+        <a href="Records.dc.html" class="aiux-btn aiux-btn-sm"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.back}}"></path></svg>Back to results</a>
+      </div>
+
+      <form class="flex items-center gap-2" aria-label="Trace a conversation" style="background: var(--color-base-100); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-field); padding: 6px 6px 6px 12px">
+        <span class="aiux-badge aiux-badge-neutral aiux-badge-sm">ID</span>
+        <label class="sr-only" for="trace-id">Conversation sys_id</label>
+        <input id="trace-id" class="flex-1 min-w-0" style="border: 0; outline: 0; background: transparent; color: inherit; font-family: var(--font-mono); font-size: 13px; height: 32px" value="{{traceId}}" onChange="{{onTrace}}">
+        <button type="button" class="aiux-btn aiux-btn-primary aiux-btn-sm">Trace</button>
+      </form>
+
+      <section class="aiux-card"><div class="aiux-card-body">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div class="min-w-0">
+            <h1 class="lux-h1" style="font-size: 24px; line-height: 30px">vpn access issue</h1>
+            <p class="text-[13px] text-text-secondary" style="margin-top: 4px">onecx_user018@example.com · Dec 18, 2026, 6:40 AM – 6:41 AM</p>
+          </div>
+          <button type="button" class="aiux-btn aiux-btn-sm font-mono" title="Copy conversation sys_id" style="font-size: 12px"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.copy}}"></path></svg>98354e68…dc1d</button>
+        </div>
+        <div class="flex flex-wrap gap-2"><span class="aiux-badge aiux-badge-info">State: open</span><span class="aiux-badge">Type: interactive</span><span class="aiux-badge">Device: mobile web</span><span class="aiux-badge">Topic: system</span></div>
+        <div class="cq-6" style="border-top: 1px solid var(--color-border-subtle); padding-top: 14px">
+          <sc-for list="{{stats}}" as="s" hint-placeholder-count="6"><div><div class="aiux-stat-desc">{{s.label}}</div><div class="text-lg font-semibold tabular-nums {{s.cls}}">{{s.value}}</div></div></sc-for>
+        </div>
+      </div></section>
+
+      <div class="aiux-alert aiux-alert-warning"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.alert}}"></path></svg><span>1 tool execution failed (GSDR AI search tool, timeout). The failed path is highlighted in the tree and graph.</span></div>
+
+      <div class="aiux-tabs aiux-tabs-border" role="tablist" aria-label="Trace views">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" id="{{t.id}}" aria-controls="{{t.panel}}" class="aiux-tab {{t.cls}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.icon}}"></path></svg>{{t.label}}</button></sc-for>
+      </div>
+
+      <sc-if value="{{isTurns}}" hint-placeholder-val="{{ true }}"><div role="tabpanel" id="panel-turns" aria-labelledby="tab-turns" class="flex flex-col" style="gap: inherit">
+        <sc-for list="{{turns}}" as="tn" hint-placeholder-count="2">
+          <section class="aiux-card"><div class="aiux-card-body">
+            <div class="flex items-center justify-between"><h2 class="lux-h3">Turn {{tn.n}}</h2><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs" onClick="{{tn.graph}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.graph}}"></path></svg>View in graph</button></div>
+            <div class="cq-4">
+              <div class="flex flex-col gap-2"><span class="lux-eyebrow">Input</span><div class="rounded-field text-[13px]" style="background: var(--color-primary-soft); padding: 10px 12px">{{tn.input}}</div><span class="lux-caption">User · {{tn.time}}</span></div>
+              <div class="flex flex-col gap-2"><span class="lux-eyebrow">Execution</span>
+                <details class="rounded-field" style="border: 1px solid var(--color-border-subtle); padding: 8px 10px" open="{{tn.open}}"><summary class="text-[13px] font-semibold" style="cursor: pointer">{{tn.agent}} <span class="lux-caption font-normal">· {{tn.steps}}</span></summary>
+                  <ol style="margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px">
+                    <sc-for list="{{tn.list}}" as="st" hint-placeholder-count="4"><li><span>{{st.label}}</span> <span class="aiux-badge aiux-badge-sm {{st.cls}}">{{st.status}}</span> <span class="lux-caption">{{st.ms}}</span></li></sc-for>
+                  </ol>
+                </details>
+              </div>
+              <div class="flex flex-col gap-2"><span class="lux-eyebrow">Output</span><div class="rounded-field text-[13px]" style="background: var(--color-base-200); padding: 10px 12px">{{tn.output}}</div><div class="flex flex-wrap gap-1"><sc-for list="{{tn.options}}" as="o" hint-placeholder-count="2"><span class="aiux-badge aiux-badge-sm">{{o}}</span></sc-for></div></div>
+              <div class="flex flex-col gap-2"><span class="lux-eyebrow">Scores</span><div class="flex flex-wrap gap-1"><sc-for list="{{tn.scores}}" as="sc" hint-placeholder-count="2"><span class="aiux-badge {{sc.cls}}">{{sc.label}}</span></sc-for></div></div>
+            </div>
+          </div></section>
+        </sc-for>
+      </div></sc-if>
+
+      <sc-if value="{{isTree}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" class="flex flex-col" style="gap: inherit">
+        <section class="cq-split" style="align-items: start">
+          <div class="aiux-card"><div class="aiux-card-body">
+            <div class="flex items-center gap-2 flex-wrap">
+              <select class="aiux-select aiux-select-sm" style="width: 170px" aria-label="Presentation"><option>By turn</option><option>Execution tree</option><option>Recorded timing</option></select>
+              <label class="aiux-input aiux-input-sm" style="flex: 1 1 180px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input type="search" placeholder="Find execution" aria-label="Find execution"></label>
+            </div>
+            <p class="lux-caption">18 recorded nodes · est. $0.14 generation cost (not billed)</p>
+            <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px">
+              <sc-for list="{{treeNodes}}" as="nd" hint-placeholder-count="12">
+                <li style="padding-left: {{nd.indent}}">
+                  <button type="button" class="node-btn" aria-pressed="{{nd.pressed}}" onClick="{{nd.pick}}">
+                    <span class="kind" style="background: {{nd.kindBg}}; color: {{nd.kindFg}}">{{nd.kind}}</span>
+                    <span class="flex-1 truncate {{nd.failCls}}">{{nd.label}}</span>
+                    <span class="lux-caption tabular-nums">{{nd.ms}}</span>
+                    <sc-if value="{{nd.isFail}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge aiux-badge-sm aiux-badge-error">Failed</span></sc-if>
+                    <span class="aiux-status {{nd.dot}}" aria-hidden="true"></span>
+                  </button>
+                </li>
+              </sc-for>
+            </ul>
+          </div></div>
+          <div class="aiux-card" aria-live="polite" aria-label="Selected execution"><div class="aiux-card-body">
+            <div class="flex items-start justify-between gap-2"><div><span class="kind" style="background: {{sel.kindBg}}; color: {{sel.kindFg}}">{{sel.kind}}</span><h2 class="lux-h2" style="margin-top: 6px">{{sel.label}}</h2><p class="lux-caption">Started {{sel.start}}</p></div><span class="aiux-badge {{sel.statusCls}}">{{sel.status}}</span></div>
+            <div class="flex flex-wrap gap-2"><span class="aiux-badge">Latency: {{sel.ms}}</span><sc-if value="{{sel.isLlm}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge">18,402 → 611 tokens</span><span class="aiux-badge">Large model · v2</span><span class="aiux-badge aiux-badge-neutral">≈ $0.04</span></sc-if></div>
+            <div class="aiux-tabs aiux-tabs-box" role="group" aria-label="Observation detail"><button type="button" class="aiux-tab {{obsPrevCls}}" aria-pressed="{{obsPrev}}" onClick="{{showPrev}}">Preview</button><button type="button" class="aiux-tab {{obsScoreCls}}" aria-pressed="{{obsScore}}" onClick="{{showScore}}">Scores</button></div>
+            <sc-if value="{{obsIsScore}}" hint-placeholder-val="{{ false }}"><div class="flex flex-col gap-2"><div class="flex flex-wrap gap-2"><span class="aiux-badge {{sel.statusCls}}">Outcome: {{sel.status}}</span><span class="aiux-badge aiux-badge-neutral">Relevance: not scored</span><span class="aiux-badge aiux-badge-neutral">Groundedness: not scored</span></div><p class="lux-caption">Human scores are added with the rubric in the graph view inspector. Executions inherit their turn's score.</p></div></sc-if>
+            <sc-if value="{{obsIsPrev}}" hint-placeholder-val="{{ true }}"><div class="flex flex-col gap-3">
+            <dl style="margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 13px">
+              <dt class="text-text-tertiary">Type</dt><dd style="margin: 0">{{sel.type}}</dd>
+              <dt class="text-text-tertiary">Source ID</dt><dd style="margin: 0" class="font-mono">{{sel.src}}</dd>
+              <dt class="text-text-tertiary">Recorded</dt><dd style="margin: 0">{{sel.start}} → {{sel.end}}</dd>
+            </dl>
+            <sc-if value="{{sel.hasError}}" hint-placeholder-val="{{ false }}"><div><div class="lux-eyebrow" style="margin-bottom: 6px">Recorded error</div><pre class="font-mono" style="margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-error-soft); color: var(--color-error); white-space: pre-wrap">Timeout after 5000 ms calling https://search-host/v2/query</pre></div></sc-if>
+            <div><div class="lux-eyebrow" style="margin-bottom: 6px">{{sel.reqTitle}}</div><pre class="font-mono" style="margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-base-200); white-space: pre-wrap; max-height: 120px; overflow: auto">{{sel.req}}</pre></div>
+            <div><div class="lux-eyebrow" style="margin-bottom: 6px">{{sel.outTitle}}</div><pre class="font-mono" style="margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-base-200); white-space: pre-wrap; max-height: 120px; overflow: auto">{{sel.out}}</pre></div>
+            <p class="lux-caption">Payloads are bounded previews. Prompt and response bodies are not collected.</p>
+            </div></sc-if>
+          </div></div>
+        </section>
+      </div></sc-if>
+
+      <sc-if value="{{isWaterfall}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-waterfall" aria-labelledby="tab-waterfall" class="flex flex-col" style="gap: inherit">
+        <section class="aiux-card"><div class="aiux-card-body">
+          <p class="lux-caption">Shared recorded time axis, not a critical path. Span 64.2 s. 1 node (Generation logs) has no recorded interval and is not charted.</p>
+          <div class="viz-legend"><span><i class="sw" style="background: var(--series-1)"></i>Plan / run / step</span><span><i class="sw" style="background: var(--series-4)"></i>Tool</span><span><i class="sw" style="background: var(--series-7)"></i>LLM calls</span><span><i class="sw" style="background: var(--status-critical)"></i>Failed (labelled “· failed”)</span></div>
+          <div class="overflow-x-auto"><div style="min-width: 640px; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px" class="text-[11px] text-text-tertiary tabular-nums"><span></span><span class="flex justify-between"><span>0 s</span><span>16 s</span><span>32 s</span><span>48 s</span><span>64 s</span></span></div>
+            <sc-for list="{{wf}}" as="w" hint-placeholder-count="12">
+              <div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; align-items: center">
+                <span class="flex items-center gap-2 text-xs min-w-0" style="padding-left: {{w.indent}}"><span class="kind" style="background: {{w.kindBg}}; color: {{w.kindFg}}">{{w.kind}}</span><span class="truncate">{{w.label}}</span></span>
+                <div style="position: relative; height: 18px; background: var(--color-base-200); border-radius: 4px"><div title="{{w.title}}" style="position: absolute; top: 3px; bottom: 3px; left: {{w.left}}; width: {{w.width}}; min-width: 3px; border-radius: 3px; background: {{w.color}}"></div></div>
+              </div>
+            </sc-for>
+          </div></div>
+        </div></section>
+      </div></sc-if>
+
+      <sc-if value="{{isGraph}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-graph" aria-labelledby="tab-graph" class="flex flex-col" style="gap: inherit">
+        <section class="cq-split" style="align-items: start">
+          <div class="aiux-card" style="min-width: 0"><div class="aiux-card-body">
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter graph by turn">
+              <sc-for list="{{turnChips}}" as="tc" hint-placeholder-count="4"><button type="button" class="aiux-pill" aria-pressed="{{tc.pressed}}" onClick="{{tc.pick}}">{{tc.label}}</button></sc-for>
+            </div>
+            <p class="lux-caption">{{graphCaption}}</p>
+            <div class="overflow-x-auto" style="border: 1px solid var(--color-border-subtle); border-radius: var(--radius-field); background: var(--viz-surface)">
+              <div style="position: relative; width: 672px; height: 500px">
+                <svg width="672" height="500" style="position: absolute; inset: 0" aria-hidden="true">
+                  <sc-for list="{{edges}}" as="e" hint-placeholder-count="16"><path d="{{e.d}}" style="fill: none; stroke: {{e.color}}; stroke-width: {{e.w}}; opacity: {{e.op}}"></path></sc-for>
+                </svg>
+                <sc-for list="{{gnodes}}" as="g" hint-placeholder-count="17">
+                  <button type="button" class="gnode" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}" style="left: {{g.x}}px; top: {{g.y}}px; border-color: {{g.border}}; opacity: {{g.op}}; border-style: {{g.style}}"><b style="color: {{g.kindFg}}">{{g.kind}}</b><span class="truncate" style="display: block">{{g.label}}</span></button>
+                </sc-for>
+              </div>
+            </div>
+            <p class="lux-caption">Rendered with packaged <code class="font-mono">aiux-node-map</code> in the build (pan, zoom, keyboard selection, minimap). At most 10 children per parent; use the tree or search for the rest.</p>
+          </div></div>
+          <div class="aiux-card"><div class="aiux-card-body">
+            <span class="kind" style="background: {{sel.kindBg}}; color: {{sel.kindFg}}; align-self: flex-start">{{sel.kind}}</span>
+            <h2 class="lux-h2">{{sel.label}}</h2>
+            <div class="flex flex-wrap gap-2"><span class="aiux-badge {{sel.statusCls}}">{{sel.status}}</span><span class="aiux-badge">Latency: {{sel.ms}}</span></div>
+            <p class="lux-caption">Same inspector as the tree view. Selecting a node in either view keeps the selection when you switch.</p>
+            <div class="aiux-divider"></div>
+            <h3 class="lux-h3">Human score · rubric v1</h3>
+            <div class="flex gap-2 items-end flex-wrap"><div style="flex: 1 1 160px"><label class="aiux-label" for="score">Assessment</label><select id="score" class="aiux-select aiux-select-sm"><option>Helpful</option><option selected>Needs work</option><option>Incorrect</option></select></div><button type="button" class="aiux-btn aiux-btn-sm aiux-btn-primary">Save score</button></div>
+          </div></div>
+        </section>
+      </div></sc-if>
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"view":{"editor":"enum","options":["turns","tree","waterfall","graph"],"default":"turns"},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      back:'M19 12H5M11 6l-6 6 6 6', copy:'M8 8h12v12H8zM16 8V4H4v12h4', alert:'M12 3 2 20h20zM12 10v4M12 17h.01',
+      search:'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8', msg:'M4 5h16v11H9l-5 4z', list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      graph:'M3 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 7v10M5 12h12', bars:'M4 6h10M4 12h16M4 18h7'
+    };
+    const K = {
+      PLAN: ['var(--color-primary-soft)', 'var(--color-primary)'], RUN: ['var(--color-success-soft)', 'var(--color-success)'],
+      STEP: ['var(--color-neutral-soft)', 'var(--color-text-secondary)'], TOOL: ['var(--color-warning-soft)', 'var(--color-warning)'],
+      LLM: ['var(--color-info-soft)', 'var(--color-info)'], GROUP: ['var(--color-neutral-soft)', 'var(--color-text-tertiary)']
+    };
+    const steps = [
+      ['Check if current user is from support', 'success', 210, 0, 0], ['AI Agent', 'success', 3400, 210, 0], ['GSDR AI search tool', 'error', 5000, 3610, 0],
+      ['AI Agent', 'success', 4100, 8610, 0], ['Show response to user', 'success', 120, 12710, 0], ['Present resolution choice', 'success', 95, 12830, 0],
+      ['Wait for user widget interaction', 'success', 38000, 12925, 1], ['AI Agent', 'success', 2900, 50925, 1], ['CES survey', 'success', 120, 53825, 1], ['Show response to user', 'success', 110, 53945, 1]
+    ];
+    const nodes = [
+      { id: 'plan', kind: 'PLAN', label: 'Default VA Workflow', status: 'error', ms: 64200, start: 0, depth: 0, turn: -1 },
+      { id: 'run', kind: 'RUN', label: 'Resolution Retriever', status: 'success', ms: 54055, start: 0, depth: 1, turn: -1 },
+      ...steps.map((s, i) => ({ id: 's' + i, kind: 'STEP', label: s[0], status: s[1], ms: s[2], start: s[3], depth: 2, turn: s[4] })),
+      { id: 't0', kind: 'TOOL', label: 'Check if current user is from support', status: 'success', ms: 210, start: 0, depth: 1, turn: 0 },
+      { id: 'gsdr', kind: 'TOOL', label: 'GSDR AI search tool', status: 'error', ms: 5000, start: 3610, depth: 1, turn: 0 },
+      { id: 't2', kind: 'TOOL', label: 'Present resolution choice', status: 'success', ms: 95, start: 12830, depth: 1, turn: 0 },
+      { id: 't3', kind: 'TOOL', label: 'CES survey', status: 'success', ms: 120, start: 53825, depth: 1, turn: 1 },
+      { id: 'grp', kind: 'GROUP', label: 'Generation logs', status: 'success', ms: null, start: null, depth: 0, turn: -1 },
+      { id: 'llm', kind: 'LLM', label: '9 calls · 204,158 tokens · 26.1 s', status: 'success', ms: 26100, start: 210, depth: 1, turn: -1 }
+    ];
+    const fmtMs = v => v === null ? '' : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`;
+    const selId = this.state.node ?? 'gsdr';
+    const view = this.state.view ?? (this.props.view ?? 'turns');
+    const turnSel = this.state.turn ?? -1;
+    const obs = this.state.obs ?? 'preview';
+    const pick = id => () => this.setState({ node: id });
+    const failed = s => s === 'error';
+    const treeNodes = nodes.map(n => ({ ...n, kindBg: K[n.kind][0], kindFg: K[n.kind][1], indent: `${n.depth * 18}px`, ms: fmtMs(n.ms),
+      pressed: n.id === selId ? 'true' : 'false', pick: pick(n.id), dot: failed(n.status) ? 'aiux-status-error' : 'aiux-status-success',
+      isFail: failed(n.status), failCls: failed(n.status) ? 'text-error font-semibold' : '' }));
+    const s = nodes.find(n => n.id === selId) || nodes[0];
+    const t0 = 'Dec 18, 6:40:12 AM';
+    const sel = { ...s, kindBg: K[s.kind][0], kindFg: K[s.kind][1], ms: fmtMs(s.ms) || '—', status: failed(s.status) ? 'Failed' : 'Completed',
+      statusCls: failed(s.status) ? 'aiux-badge-error' : 'aiux-badge-success', start: s.start === null ? 'not recorded' : `+${fmtMs(s.start)} (${t0})`,
+      end: s.ms ? `+${fmtMs((s.start || 0) + s.ms)}` : '—', type: s.kind === 'LLM' ? 'Generation' : s.kind === 'TOOL' ? 'Tool execution' : s.kind.charAt(0) + s.kind.slice(1).toLowerCase(),
+      src: s.id === 'gsdr' ? 'tool:3f9c1a7e…b20d' : `${s.kind.toLowerCase()}:${s.id}…`, hasError: s.status === 'error' && s.kind !== 'PLAN', isLlm: s.kind === 'LLM',
+      reqTitle: s.kind === 'LLM' ? 'User · linked message' : 'Request', outTitle: s.kind === 'LLM' ? 'Assistant · linked reply' : 'Output',
+      req: s.id === 'gsdr' ? '{ "query": "vpn access issue", "top_k": 5, "filters": { "product": "any" } }' : s.kind === 'LLM' ? 'vpn access issue' : '{ "input": "…" }',
+      out: s.id === 'gsdr' ? 'No output payload (the call timed out).' : s.kind === 'LLM' ? 'Here are a few things to check for VPN access…' : '{ "status": "ok" }' };
+    const tabDefs = [['turns', 'Session turns', ic.msg], ['tree', 'Execution tree', ic.list], ['waterfall', 'Waterfall', ic.bars], ['graph', 'Graph', ic.graph]];
+    const tabs = tabDefs.map(t => ({ id: `tab-${t[0]}`, panel: `panel-${t[0]}`, label: t[1], icon: t[2], cls: t[0] === view ? 'aiux-tab-active' : '', sel: t[0] === view ? 'true' : 'false', pick: () => this.setState({ view: t[0] }) }));
+    const SPAN = 64200;
+    const wf = nodes.filter(n => n.start !== null).sort((a, b) => a.start - b.start).map(n => ({
+      kind: n.kind, label: failed(n.status) ? n.label + ' · failed' : n.label, kindBg: K[n.kind][0], kindFg: K[n.kind][1], indent: `${Math.min(n.depth, 2) * 10}px`,
+      left: `${n.start / SPAN * 100}%`, width: `${Math.max(0.5, n.ms / SPAN * 100)}%`,
+      color: failed(n.status) ? 'var(--status-critical)' : n.kind === 'LLM' ? 'var(--series-7)' : n.kind === 'TOOL' ? 'var(--series-4)' : 'var(--series-1)',
+      title: `${n.label}: +${fmtMs(n.start)}, ${fmtMs(n.ms)}`
+    }));
+    const pos = { plan: [16, 230], run: [256, 110], grp: [16, 440], llm: [256, 440], t0: [256, 250], gsdr: [256, 296], t2: [256, 342], t3: [256, 388] };
+    steps.forEach((_, i) => { pos['s' + i] = [468, 6 + i * 46]; });
+    const lit = n => turnSel === -1 || n.turn === -1 || n.turn === turnSel;
+    const failPath = { plan: 1, gsdr: 1 };
+    const gnodes = nodes.map(n => ({ kind: failed(n.status) ? n.kind + ' · FAILED' : n.kind, label: n.label, x: pos[n.id][0], y: pos[n.id][1], kindFg: K[n.kind][1],
+      border: failPath[n.id] ? 'var(--status-critical)' : 'var(--color-border-default)', style: n.kind === 'GROUP' ? 'dashed' : 'solid',
+      op: lit(n) ? 1 : 0.35, pressed: n.id === selId ? 'true' : 'false', pick: pick(n.id) }));
+    const edge = (a, b, f) => {
+      const [x1, y1] = [pos[a][0] + 190, pos[a][1] + 20], [x2, y2] = [pos[b][0], pos[b][1] + 20];
+      const mx = (x1 + x2) / 2;
+      return { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, color: f ? 'var(--status-critical)' : 'var(--viz-axis)', w: f ? 2 : 1.25, op: 1 };
+    };
+    const edges = [edge('plan', 'run'), edge('plan', 't0'), edge('plan', 'gsdr', true), edge('plan', 't2'), edge('plan', 't3'), edge('grp', 'llm'),
+      ...steps.map((_, i) => ({ ...edge('run', 's' + i), op: lit({ turn: steps[i][4] }) ? 1 : 0.35 }))];
+    const turnChips = [[-1, 'All turns'], [0, 'Turn 1'], [1, 'Turn 2'], [-2, 'Outside turns']].map(t => ({ label: t[1], pressed: t[0] === turnSel ? 'true' : 'false', pick: () => this.setState({ turn: t[0] }) }));
+    const litCount = nodes.filter(lit).length;
+    const mkList = idx => idx.map(i => ({ label: steps[i][0], status: steps[i][1] === 'error' ? 'error' : 'success', cls: steps[i][1] === 'error' ? 'aiux-badge-error' : 'aiux-badge-success', ms: fmtMs(steps[i][2]) }));
+    return {
+      traceId: this.state.traceId ?? '98354e68fbdd5750959ffda8beefdc1d', onTrace: e => this.setState({ traceId: e.target.value }),
+      obsIsPrev: obs === 'preview', obsIsScore: obs === 'scores',
+      obsPrev: obs === 'preview' ? 'true' : 'false', obsScore: obs === 'scores' ? 'true' : 'false',
+      obsPrevCls: obs === 'preview' ? 'aiux-tab-active' : '', obsScoreCls: obs === 'scores' ? 'aiux-tab-active' : '',
+      showPrev: () => this.setState({ obs: 'preview' }), showScore: () => this.setState({ obs: 'scores' }),
+      theme: this.props.theme ?? 'light', ic, tabs, sel, treeNodes, wf, gnodes, edges, turnChips,
+      graphCaption: turnSel === -1 ? `${nodes.length} nodes · failed path highlighted` : `${litCount} executions lit; the rest are dimmed.`,
+      isTurns: view === 'turns', isTree: view === 'tree', isWaterfall: view === 'waterfall', isGraph: view === 'graph',
+      stats: [
+        { label: 'Messages', value: '17 (2 user)', cls: '' }, { label: 'Agent runs', value: '1', cls: '' }, { label: 'Steps', value: '10', cls: '' },
+        { label: 'Generations', value: '9', cls: '' }, { label: 'Tool executions', value: '4 · 1 error', cls: 'text-warning' }, { label: 'Duration', value: '1m 04s', cls: '' }
+      ],
+      turns: [
+        { n: 1, input: 'vpn access issue', time: '6:40:12 AM', agent: 'Resolution Retriever', steps: '6 steps · 12.9 s', open: true, list: mkList([0, 1, 2, 3, 4, 5]),
+          output: 'Here are a few things to check for VPN access. Did this resolve your issue?', options: ['This resolved my issue', 'Create a case'], scores: [{ label: 'No action · typed', cls: 'aiux-badge-neutral' }],
+          graph: () => this.setState({ view: 'graph', turn: 0 }) },
+        { n: 2, input: 'reset the client and it connects now, thanks', time: '6:40:51 AM', agent: 'Resolution Retriever', steps: '4 steps · 41.1 s', open: false, list: mkList([6, 7, 8, 9]),
+          output: 'Thanks. How easy was it to get help today?', options: ['1–5 rating'], scores: [{ label: 'Resolved', cls: 'aiux-badge-success' }, { label: 'CES 4/5', cls: 'aiux-badge-info' }],
+          graph: () => this.setState({ view: 'graph', turn: 1 }) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

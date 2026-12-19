@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Administration</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.cond-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.4fr) 32px;gap:8px;align-items:center}
+@container page (max-width: 639px){ .cond-row{grid-template-columns:minmax(0,1fr) 44px;} .cond-row > .op, .cond-row > .val{grid-column:1} }
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 100%; min-height: {{minH}}; display: flex; flex-direction: column">
+<div class="lux-shell" style="flex: 1">
+  <dc-import name="Sidebar" active="admin" embedded="{{ true }}" hint-size="248px,100%"></dc-import>
+  <div class="lux-main">
+    <dc-import name="Topbar" hint-size="100%,60px"></dc-import>
+    <main class="lux-content">
+      <section class="flex flex-col gap-2">
+        <span class="lux-eyebrow">Admin</span>
+        <h1 class="lux-h1">Administration</h1>
+        <p class="lux-lead">Manage card configuration and taxonomy, review exposures and tune scoring rules.</p>
+      </section>
+
+      <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+        <div class="aiux-alert aiux-alert-success" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.checkc}}"></path></svg><span class="flex-1">{{toastText}}</span><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" aria-label="Dismiss" onClick="{{dismiss}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></div>
+      </sc-if>
+
+      <div class="aiux-tabs aiux-tabs-border" role="tablist" aria-label="Admin sections">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" class="aiux-tab {{t.cls}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.icon}}"></path></svg>{{t.label}}</button></sc-for>
+      </div>
+
+      <section class="aiux-card">
+        <div class="aiux-card-body">
+          <div class="aiux-card-header">
+            <div><h2 class="aiux-card-title">{{cfg.title}}</h2><p class="aiux-stat-desc">{{cfg.desc}}</p></div>
+            <div class="flex items-center gap-2">
+              <span class="lux-caption hide-mobile" role="status">{{countText}}</span>
+              <button type="button" class="aiux-btn aiux-btn-sm aiux-btn-square" aria-label="Refresh"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.refresh}}"></path></svg></button>
+              <button type="button" class="aiux-btn aiux-btn-sm aiux-btn-primary" onClick="{{newRec}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg>New {{cfg.entity}}</button>
+            </div>
+          </div>
+
+          <details class="rounded-field" style="border: 1px solid var(--color-border-subtle); background: var(--color-base-200)" open="{{filtersOpen}}">
+            <summary class="flex items-center gap-2 text-[13px] font-semibold" style="padding: 10px 12px; cursor: pointer; list-style: none"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.filter}}"></path></svg>Field filters ({{condCount}} applied)<span class="lux-caption font-normal ml-auto hide-mobile">All conditions must match · applied before paging</span></summary>
+            <div class="flex flex-col gap-2" style="padding: 4px 12px 12px">
+              <sc-for list="{{conds}}" as="c" hint-placeholder-count="2">
+                <div class="cond-row">
+                  <select class="aiux-select aiux-select-sm" aria-label="{{c.fieldLabel}}" value="{{c.fv}}" onChange="{{c.setF}}"><sc-for list="{{c.fields}}" as="f" hint-placeholder-count="4"><option value="{{f.v}}">{{f.label}}</option></sc-for></select>
+                  <select class="aiux-select aiux-select-sm op" aria-label="{{c.opLabel}}" value="{{c.ov}}" onChange="{{c.setO}}"><sc-for list="{{c.ops}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.label}}</option></sc-for></select>
+                  <label class="aiux-input aiux-input-sm val {{c.errCls}}"><input value="{{c.value}}" onChange="{{c.setV}}" placeholder="Value" aria-label="{{c.valLabel}}" aria-invalid="{{c.invalid}}"></label>
+                  <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-sm aiux-btn-square" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button>
+                </div>
+              </sc-for>
+              <sc-if value="{{hasCondError}}" hint-placeholder-val="{{ false }}"><p class="aiux-validator-hint" role="alert">Enter a value for each filter, or choose “Is empty”.</p></sc-if>
+              <div class="flex items-center gap-2 flex-wrap" style="margin-top: 4px">
+                <button type="button" class="aiux-btn aiux-btn-sm" onClick="{{addCond}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg>Add filter</button>
+                <span class="lux-caption">{{condsLeft}}</span>
+                <span class="ml-auto flex gap-2"><button type="button" class="aiux-btn aiux-btn-sm aiux-btn-ghost" onClick="{{clearConds}}">Clear filters</button><button type="button" class="aiux-btn aiux-btn-sm aiux-btn-primary" onClick="{{applyConds}}">Apply filters</button><sc-if value="{{condsDirty}}" hint-placeholder-val="{{ false }}"><span class="lux-caption" role="status" style="align-self: center">Not applied yet</span></sc-if></span>
+              </div>
+            </div>
+          </details>
+          <sc-if value="{{hasApplied}}" hint-placeholder-val="{{ true }}">
+            <div class="flex items-center gap-2 flex-wrap"><span class="lux-caption">Applied:</span><sc-for list="{{appliedPills}}" as="c" hint-placeholder-count="2"><span class="aiux-pill aiux-pill-dismiss" style="height: 28px">{{c.summary}}<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" style="width: 20px; height: 20px; color: inherit" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span></sc-for></div>
+          </sc-if>
+        </div>
+
+        <div class="lux-table-wrap hide-mobile" style="border-top: 1px solid var(--color-border-subtle)">
+          <table class="aiux-table" style="min-width: 860px" aria-label="{{cfg.tableLabel}}">
+            <thead><tr>
+              <sc-for list="{{cols}}" as="h" hint-placeholder-count="6"><th aria-sort="{{h.aria}}" class="{{h.cls}}"><button type="button" class="lux-sort" onClick="{{h.pick}}" aria-label="{{h.ariaLabel}}">{{h.label}}<span class="sort-ind">{{h.ind}}</span></button></th></sc-for>
+              <th class="text-right">Actions</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                <tr>
+                  <sc-for list="{{r.cells}}" as="cell" hint-placeholder-count="6"><td class="{{cell.cls}}" title="{{cell.title}}"><sc-if value="{{cell.isBadge}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge aiux-badge-sm {{cell.badgeCls}}">{{cell.text}}</span></sc-if><sc-if value="{{cell.isText}}" hint-placeholder-val="{{ true }}">{{cell.text}}</sc-if></td></sc-for>
+                  <td class="text-right whitespace-nowrap"><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs" aria-label="{{r.editLabel}}" onClick="{{r.edit}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.edit}}"></path></svg>Edit</button><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-error" aria-label="{{r.delLabel}}" onClick="{{r.del}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.trash}}"></path></svg>Delete</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <ul class="show-mobile flex-col" style="margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border-subtle)">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+            <li class="flex items-center gap-3" style="padding: 12px 16px; border-bottom: 1px solid var(--color-border-subtle)">
+              <div class="flex-1 min-w-0"><div class="font-semibold text-[13px] truncate">{{r.name}}</div><div class="lux-caption truncate">{{r.meta}}</div></div>
+              <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" aria-label="{{r.editLabel}}" onClick="{{r.edit}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.edit}}"></path></svg></button>
+            </li>
+          </sc-for>
+        </ul>
+        <nav class="flex items-center justify-between gap-3" aria-label="Pagination" style="padding: 12px 16px; border-top: 1px solid var(--color-border-subtle)">
+          <span class="lux-caption">Page 1 of 1 · 25 per page</span>
+          <div class="aiux-join"><button type="button" class="aiux-btn aiux-btn-sm" disabled>First</button><button type="button" class="aiux-btn aiux-btn-sm" disabled>Previous</button><button type="button" class="aiux-btn aiux-btn-sm" disabled>Next</button></div>
+        </nav>
+      </section>
+      <p class="lux-caption">In the build: field filters use the packaged <code class="font-mono">aiux-condition-builder</code> (simple filter-panel mode) and the applied pills use <code class="font-mono">cb-filter-overview</code>; both read and write an encoded query, which is kept in the URL.</p>
+    </main>
+  </div>
+</div>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+  <div class="lux-scrim" onClick="{{closeEdit}}"></div>
+  <form class="lux-drawer" role="dialog" aria-modal="true" aria-labelledby="ed-title" noValidate>
+    <div class="lux-drawer-head">
+      <div class="flex-1"><h2 id="ed-title" class="lux-h2">{{editTitle}}</h2><p class="lux-caption">Fields marked * are required. Changes apply only when you save.</p></div>
+      <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" aria-label="Close form" onClick="{{closeEdit}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button>
+    </div>
+    <div class="lux-drawer-body" style="gap: 16px">
+      <div class="aiux-alert aiux-alert-error" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.alert}}"></path></svg><span>1 field needs attention before you can save.</span></div>
+      <div class="cq-2">
+        <div><label class="aiux-label" for="w-key">Widget key *</label><label class="aiux-input"><input id="w-key" required aria-required="true" value="{{ed.key}}" onChange="{{setKey}}"></label></div>
+        <div><label class="aiux-label" for="w-title">Title *</label><label class="aiux-input"><input id="w-title" required aria-required="true" value="{{ed.name}}" onChange="{{setName}}"></label></div>
+      </div>
+      <div><label class="aiux-label" for="w-desc">Short description *</label><textarea id="w-desc" class="aiux-textarea aiux-input-error" required aria-required="true" aria-invalid="true" aria-describedby="w-desc-err" placeholder="What the card tells the user"></textarea><p id="w-desc-err" class="aiux-validator-hint">Short description is required.</p></div>
+      <div class="cq-2">
+        <div><label class="aiux-label" for="w-type">Type *</label><select id="w-type" class="aiux-select" required aria-required="true"><option>action</option><option>awareness</option></select></div>
+        <div><label class="aiux-label" for="w-ct">Content type *</label><select id="w-ct" class="aiux-select" required aria-required="true"><option>learning</option><option>case</option><option>incident</option><option>billing</option><option>campaign</option></select><p class="aiux-field-hint">How per-user content is fetched for importance and time sensitivity.</p></div>
+      </div>
+      <div class="cq-2">
+        <div><label class="aiux-label" for="w-src">Source system</label><label class="aiux-input"><input id="w-src" value="{{ed.source}}" onChange="{{setSrc}}"></label></div>
+        <div><label class="aiux-label" for="w-boost">Boost tier</label><select id="w-boost" class="aiux-select"><option>No strategic boost</option><option selected>Tier 2</option><option>Tier 1</option><option>Tier 3</option></select></div>
+      </div>
+      <fieldset style="border: 1px solid var(--color-border-subtle); border-radius: var(--radius-field); padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 12px">
+        <legend class="text-[13px] font-semibold" style="padding: 0 6px">Intent targeting</legend>
+        <div class="cq-2">
+          <div><label class="aiux-label" for="w-jtbd">JTBD</label><select id="w-jtbd" class="aiux-select" value="{{jtbd}}" onChange="{{onJtbd}}"><option value="">No intent targeting</option><option value="learn">Learn and certify</option><option value="support">Get support</option></select></div>
+          <div><label class="aiux-label" for="w-cat">Intent category</label><select id="w-cat" class="aiux-select" disabled="{{catDisabled}}" value="{{cat}}" onChange="{{onCat}}"><option value="">Any category</option><sc-for list="{{catOpts}}" as="o" hint-placeholder-count="2"><option value="{{o}}">{{o}}</option></sc-for></select></div>
+        </div>
+        <div><label class="aiux-label" for="w-sub">Intent sub-category</label><select id="w-sub" class="aiux-select" disabled="{{subDisabled}}" value="{{sub}}" onChange="{{onSub}}"><option value="">Any sub-category</option><sc-for list="{{subOpts}}" as="o" hint-placeholder-count="2"><option value="{{o}}">{{o}}</option></sc-for></select><p class="aiux-field-hint">Each level is disabled until its parent is chosen; changing a parent clears its children.</p></div>
+        <div><label class="aiux-label" for="w-intents">Intents</label><div class="aiux-input" style="height: auto; min-height: 40px; flex-wrap: wrap; padding: 6px 8px; gap: 6px"><sc-for list="{{intents}}" as="it" hint-placeholder-count="2"><span class="aiux-badge aiux-badge-primary">{{it.name}}<button type="button" style="border: 0; background: transparent; color: inherit; padding: 0 0 0 4px; cursor: pointer; font: inherit; min-width: 24px; min-height: 24px" aria-label="{{it.label}}" onClick="{{it.remove}}">×</button></span></sc-for><input id="w-intents" placeholder="{{intentHint}}" style="flex: 1 1 100px; min-width: 80px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit"></div></div>
+      </fieldset>
+      <div><label class="aiux-label" for="w-elig">Eligibility</label><textarea id="w-elig" class="aiux-textarea font-mono">all</textarea><p class="aiux-field-hint">"all" or a JSON array of user sys_ids.</p></div>
+      <label class="flex items-center justify-between gap-3 text-[13px] font-medium"><span>Active</span><input type="checkbox" class="aiux-toggle" role="switch" checked></label>
+    </div>
+    <div class="lux-drawer-foot">
+      <span class="lux-caption flex items-center gap-1" style="margin-right: auto"><span class="aiux-status aiux-status-warning"></span>Unsaved changes</span>
+      <button type="button" class="aiux-btn" onClick="{{closeEdit}}">Cancel</button>
+      <button type="button" class="aiux-btn aiux-btn-primary" onClick="{{save}}">Save {{cfg.entity}}</button>
+    </div>
+  </form>
+</sc-if>
+
+<sc-if value="{{deleting}}" hint-placeholder-val="{{ false }}">
+  <div class="lux-scrim" onClick="{{closeDel}}"></div>
+  <div role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc" class="aiux-card" style="position: absolute; z-index: 22; top: 220px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 32px)); box-shadow: var(--shadow-lg)">
+    <div class="aiux-card-body">
+      <h2 id="del-title" class="lux-h2">Delete this {{cfg.entity}}?</h2>
+      <p id="del-desc" class="text-[13px] text-text-secondary">“{{delName}}” will be removed for everyone. Cards already shown are not affected. This can't be undone.</p>
+      <div class="flex justify-end gap-2" style="margin-top: 8px"><button type="button" class="aiux-btn" onClick="{{closeDel}}">Cancel</button><button type="button" class="aiux-btn aiux-btn-error-solid" onClick="{{confirmDel}}">Delete</button></div>
+    </div>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"openEditor":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      checkc:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.5 2.5L16 9.5', x:'M6 6l12 12M18 6 6 18', refresh:'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4',
+      plus:'M12 5v14M5 12h14', filter:'M3 5h18l-7 8v6l-4 2v-8z', edit:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+      alert:'M12 3 2 20h20zM12 10v4M12 17h.01',
+      sparkles:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z',
+      graph:'M3 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 7v10M5 12h12',
+      sliders:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', gauge:'M12 14l4-4M3.5 17a9 9 0 1 1 17 0'
+    };
+    const CFG = {
+      widgets: { title: 'Manage widgets', desc: 'Configure card templates, intent targeting, eligibility and strategic boosts.', entity: 'widget', tableLabel: 'Widget records',
+        cols: [['name','Name'],['key','Widget key'],['type','Type'],['ct','Content type'],['source','Source system'],['boost','Boost tier'],['active','Active']],
+        rows: [
+          ['Learning credits about to expire','learning_credits','action','learning','Now Learning','2','Yes'],['Resume learning','resume_learning','action','learning','Now Learning','1','Yes'],
+          ['Case awaiting your info','case_awaiting','action','case','Customer Service','—','Yes'],['Upgrade available','upgrade_avail','awareness','upgrade_alert','Store','2','Yes'],
+          ['Instance alert','instance_alert','action','instance_alert','Instance Ops','3','Yes'],['Billing overdue','billing_overdue','action','billing','Billing','—','Yes'],
+          ['Knowledge 26 campaign','campaign_k26','awareness','campaign','Marketing','1','Yes'],['Welcome tour','welcome_tour','awareness','manual','Onboarding','—','No']] },
+      taxonomy: { title: 'Manage intent taxonomy', desc: 'Maintain the JTBD, category, sub-category and intent hierarchy used for matching.', entity: 'taxonomy entry', tableLabel: 'Taxonomy records',
+        cols: [['name','Intent'],['id','Taxonomy ID'],['jtbd','JTBD tag'],['cat','Intent category'],['sub','Intent sub-category']],
+        rows: [['resume_course','TX-0001','Learn and certify','Training','Course progress'],['credits_expiry','TX-0002','Learn and certify','Training','Credits'],['case_update','TX-0101','Get support','Cases','Case status'],['vpn_access','TX-0140','Get support','Access','Network'],['upgrade_plan','TX-0201','Manage instance','Upgrades','Planning']] },
+      config: { title: 'Manage scoring rules', desc: 'Review and tune the configuration that controls ranking weights and penalties.', entity: 'config rule', tableLabel: 'Config records',
+        cols: [['name','Rule key'],['value','Value'],['type','Type'],['desc','Description']],
+        rows: [['weight.importance','5','number','Weight applied to importance'],['weight.intent','2','number','Weight applied to the intent sub-score'],['weight.timeSensitivity','3','number','Weight applied to time sensitivity'],['fatigue.tiers','[{"min":3,"max":4,"penalty":5},…]','json','Penalty per exposure tier'],['insights.traces.enabled','true','boolean','Show the Records page (rollout flag)']] },
+      exposures: { title: 'Manage exposures', desc: 'Inspect per-user exposure counters and the latest engagement timestamps.', entity: 'exposure', tableLabel: 'Exposure records',
+        cols: [['name','Name'],['widget','Widget'],['task','Task ID'],['count','Exposure count'],['seen','Last exposed'],['eng','Last engaged']],
+        rows: [['OneCX User018 — Learning credits','Learning credits about to expire','LCA0362188','3','Dec 18, 6:40 AM','—'],['OneCX User001 — Case awaiting','Case awaiting your info','CS9775757','1','Dec 17, 2:36 PM','Dec 17, 2:37 PM'],['OneCX User014 — Upgrade','Upgrade available','—','7','Dec 14, 5:37 PM','—'],['OneCX User003 — Billing','Billing overdue','INV-20931','5','Dec 15, 7:26 AM','—']] }
+    };
+    const tab = this.state.tab ?? 'widgets';
+    const cfg = CFG[tab];
+    const tabDefs = [['widgets','Widgets',ic.sparkles],['taxonomy','Taxonomy',ic.graph],['config','Config',ic.sliders],['exposures','Exposures',ic.gauge]];
+    const tabs = tabDefs.map(t => ({ label: t[1], icon: t[2], cls: t[0] === tab ? 'aiux-tab-active' : '', sel: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0], sort: null, edit: null }) }));
+    const sort = this.state.sort ?? { i: 0, dir: 'asc' };
+    const cols = cfg.cols.map((c, i) => {
+      const active = sort.i === i;
+      return { label: c[1], cls: c[0] === 'count' || c[0] === 'boost' ? 'num' : '', ind: active ? (sort.dir === 'asc' ? '↑' : '↓') : '↕',
+        aria: active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined, ariaLabel: `Sort by ${c[1]}`,
+        pick: () => this.setState({ sort: { i, dir: active && sort.dir === 'asc' ? 'desc' : 'asc' } }) };
+    });
+    const deleted = this.state.deleted ?? [];
+    const opsFor = fi => ['active', 'boost', 'count'].includes(cfg.cols[fi][0]) ? ['Equals', 'Greater than', 'Is empty'] : ['Contains', 'Equals', 'Starts with', 'Is empty', 'Is not empty'];
+    const defaultConds = tab === 'widgets' ? [{ f: 6, o: 0, v: 'Yes' }, { f: 4, o: 0, v: 'Learn' }] : [];
+    const applied = (this.state.applied && this.state.appliedTab === tab) ? this.state.applied : defaultConds;
+    const blank = v => !v || v === '—';
+    const test = (r, c) => {
+      const op = opsFor(c.f)[c.o], v = String(r[c.f] ?? ''), q = (c.v || '').trim().toLowerCase(), lv = v.toLowerCase();
+      if (op === 'Is empty') return blank(v);
+      if (op === 'Is not empty') return !blank(v);
+      if (!q) return true;
+      if (op === 'Contains') return lv.includes(q);
+      if (op === 'Equals') return lv === q;
+      if (op === 'Starts with') return lv.startsWith(q);
+      if (op === 'Greater than') return parseFloat(v) > parseFloat(q);
+      return true;
+    };
+    const rowsRaw = cfg.rows.filter(r => !deleted.includes(r[0]) && applied.every(c => test(r, c))).slice().sort((a, b) => {
+      const av = a[sort.i], bv = b[sort.i];
+      const na = parseFloat(av), nb = parseFloat(bv);
+      const cmp = !isNaN(na) && !isNaN(nb) ? na - nb : String(av).localeCompare(String(bv));
+      return sort.dir === 'asc' ? cmp : -cmp;
+    });
+    const rows = rowsRaw.map((r, ri) => ({
+      name: r[0], meta: r.slice(1, 3).join(' · '), editLabel: `Edit ${r[0]}`, delLabel: `Delete ${r[0]}`,
+      cells: r.map((v, i) => {
+        const k = cfg.cols[i][0];
+        const isBadge = k === 'active' || k === 'type' && tab === 'config';
+        return { text: v, title: v.length > 40 ? v : '', isBadge, isText: !isBadge,
+          badgeCls: v === 'Yes' ? 'aiux-badge-success' : v === 'No' ? 'aiux-badge-neutral' : 'aiux-badge-neutral',
+          cls: (i === 0 ? 'font-medium ' : 'text-text-secondary ') + (k === 'count' || k === 'boost' ? 'num' : '') + (v.length > 40 ? ' truncate' : '') };
+      }),
+      edit: () => this.setState({ edit: { name: r[0], key: r[1], source: r[4] || '' } }),
+      del: () => this.setState({ del: r[0] })
+    }));
+    const fieldOpts = cfg.cols.map(c => c[1]);
+    const condsState = (this.state.conds && this.state.condsTab === tab) ? this.state.conds : (applied.length ? applied : [{ f: 0, o: 0, v: '' }]);
+    const setCond = (i, patch) => this.setState({ conds: condsState.map((c, j) => j === i ? { ...c, ...patch, touched: true } : c), condsTab: tab });
+    const summarize = c => { const op = opsFor(c.f)[c.o]; return `${fieldOpts[c.f]} ${op.toLowerCase()}${op.startsWith('Is') ? '' : ' ' + (c.v || '…')}`; };
+    const conds = condsState.map((c, i) => {
+      const ops = opsFor(c.f);
+      const invalid = !!c.touched && !c.v && !ops[c.o].startsWith('Is');
+      return { fields: fieldOpts.map((f, j) => ({ label: f, v: String(j) })), ops: ops.map((o, j) => ({ label: o, v: String(j) })), value: c.v, fv: String(c.f), ov: String(c.o),
+        setF: e => setCond(i, { f: Number(e.target.value), o: 0 }), setO: e => setCond(i, { o: Number(e.target.value) }), setV: e => setCond(i, { v: e.target.value }),
+        fieldLabel: `Filter ${i + 1} field`, opLabel: `Filter ${i + 1} operator`, valLabel: `Filter ${i + 1} value`, removeLabel: `Remove filter ${i + 1}`,
+        invalid: invalid ? 'true' : 'false', errCls: invalid ? 'aiux-input-error' : '',
+        summary: summarize(c),
+        remove: () => this.setState({ conds: condsState.filter((_, j) => j !== i), condsTab: tab }) };
+    });
+    const edit = this.state.edit !== undefined ? this.state.edit : (this.props.openEditor ? { name: 'Learning credits about to expire', key: 'learning_credits', source: 'Now Learning' } : null);
+    const jtbd = this.state.jtbd ?? 'learn';
+    const TAX = { learn: { Training: ['Course progress', 'Credits'], Certification: ['Exam booking'] }, support: { Cases: ['Case status'], Access: ['Network'] } };
+    const cat = this.state.cat !== undefined ? this.state.cat : (jtbd === 'learn' ? 'Training' : '');
+    const sub = this.state.sub !== undefined ? this.state.sub : (cat === 'Training' ? 'Course progress' : '');
+    const intentList = this.state.intents ?? ['resume_course', 'credits_expiry'];
+    const validConds = condsState.filter(c => opsFor(c.f)[c.o].startsWith('Is') || (c.v || '').trim()).map(c => ({ f: c.f, o: c.o, v: c.v }));
+    const appliedPills = applied.map((c, i) => ({ summary: summarize(c), removeLabel: `Remove filter: ${summarize(c)}`,
+      remove: () => { const n = applied.filter((_, j) => j !== i); this.setState({ applied: n, appliedTab: tab, conds: n.length ? n : [{ f: 0, o: 0, v: '' }], condsTab: tab }); } }));
+    return {
+      theme: this.props.theme ?? 'light', ic, cfg, tabs, cols, rows, conds, hasConds: conds.length > 0, condCount: applied.length,
+      appliedPills, hasApplied: applied.length > 0,
+      condsDirty: JSON.stringify(validConds) !== JSON.stringify(applied),
+      applyConds: () => this.setState({ applied: validConds, appliedTab: tab, conds: validConds.length ? validConds : [{ f: 0, o: 0, v: '' }], condsTab: tab }),
+      countText: `${rows.length} records found`,
+      hasCondError: conds.some(c => c.invalid === 'true'), condsLeft: `${conds.length} of 12 conditions`,
+      filtersOpen: true,
+      addCond: () => this.setState({ conds: [...condsState, { f: 0, o: 0, v: '' }].slice(0, 12), condsTab: tab }),
+      clearConds: () => this.setState({ conds: [{ f: 0, o: 0, v: '' }], condsTab: tab, applied: [], appliedTab: tab }),
+      editing: !!edit, ed: edit || {}, editTitle: edit && !edit.isNew ? `Edit ${cfg.entity}` : `New ${cfg.entity}`, minH: this.props.minH ?? '100%',
+      newRec: () => this.setState({ edit: { name: '', key: '', source: '', isNew: true } }), closeEdit: () => this.setState({ edit: null }),
+      save: () => this.setState({ edit: null, toast: `${cfg.entity.charAt(0).toUpperCase() + cfg.entity.slice(1)} updated.` }),
+      toast: !!this.state.toast, toastText: this.state.toast || '', dismiss: () => this.setState({ toast: null }),
+      deleting: !!this.state.del, delName: this.state.del || '', closeDel: () => this.setState({ del: null }),
+      confirmDel: () => this.setState({ deleted: [...deleted, this.state.del], del: null, toast: `${cfg.entity.charAt(0).toUpperCase() + cfg.entity.slice(1)} deleted.` }),
+      jtbd, cat, sub, catDisabled: !jtbd, subDisabled: !cat,
+      catOpts: jtbd ? Object.keys(TAX[jtbd]) : [], subOpts: jtbd && cat && TAX[jtbd][cat] ? TAX[jtbd][cat] : [],
+      onJtbd: e => this.setState({ jtbd: e.target.value, cat: '', sub: '' }),
+      onCat: e => this.setState({ cat: e.target.value, sub: '' }), onSub: e => this.setState({ sub: e.target.value }),
+      intents: intentList.map(n => ({ name: n, label: `Remove intent ${n}`, remove: () => this.setState({ intents: intentList.filter(x => x !== n) }) })),
+      intentHint: `${intentList.length} selected · Search intents…`,
+      setKey: e => this.setState({ edit: { ...edit, key: e.target.value } }), setName: e => this.setState({ edit: { ...edit, name: e.target.value } }),
+      setSrc: e => this.setState({ edit: { ...edit, source: e.target.value } })
+    };
+  }
+}
+</script>
+</body>
+</html>

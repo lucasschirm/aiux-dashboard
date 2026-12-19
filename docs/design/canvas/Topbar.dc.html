@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topbar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*,*::before,*::after{box-sizing:border-box}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: var(--font-sans); color: var(--color-text-primary); font-size: 14px">
+<header class="lux-topbar">
+  <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square show-mobile" aria-label="Open navigation" aria-expanded="{{navExpanded}}" onClick="{{openNav}}">
+    <svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+  </button>
+  <span class="show-mobile items-center gap-2" style="font-weight: 650; font-size: 15px">
+    <span class="lux-brand-mark" style="width: 26px; height: 26px; border-radius: 8px"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"></path></svg></span>
+    Boilerplate
+  </span>
+  <button type="button" class="lux-search hide-mobile" style="cursor: pointer; text-align: left" aria-label="Search pages, records and metrics">
+    <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8"></path></svg>
+    <span class="flex-1">Search pages, records, metrics…</span>
+    <span class="aiux-kbd">⌘K</span>
+  </button>
+  <div class="ml-auto flex items-center gap-1">
+    <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square show-mobile" aria-label="Search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8"></path></svg></button>
+    <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square relative" aria-label="Notifications, 3 unread">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"></path></svg>
+      <span class="aiux-status aiux-status-error" style="position: absolute; top: 9px; right: 10px; box-shadow: 0 0 0 2px var(--color-base-100)"></span>
+    </button>
+    <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square hide-mobile" aria-label="Switch to dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></button>
+    <button type="button" class="aiux-btn aiux-btn-ghost" style="padding: 0 8px 0 4px; gap: 10px" aria-label="Account menu for Avery Morgan">
+      <span class="aiux-avatar">AM</span>
+      <span class="hide-tablet-down" style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15"><span class="text-[13px] font-semibold">Avery Morgan</span><span class="text-[11px] text-text-tertiary">Admin</span></span>
+      <svg class="ic ic-sm hide-tablet-down text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+  </div>
+</header>
+<sc-if value="{{navOpen}}" hint-placeholder-val="{{ false }}">
+  <div class="lux-scrim" onClick="{{closeNav}}"></div>
+  <div role="dialog" aria-modal="true" aria-label="Navigation" style="position: absolute; top: 0; left: 0; bottom: 0; width: 300px; max-width: 86%; background: var(--color-base-100); z-index: 22; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; padding: 12px; gap: 2px">
+    <div class="flex items-center justify-between" style="height: 44px; margin-bottom: 8px">
+      <span class="flex items-center gap-2 font-semibold"><span class="lux-brand-mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"></path></svg></span>Dashboard Boilerplate</span>
+      <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" aria-label="Close menu" onClick="{{closeNav}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    </div>
+    <sc-for list="{{links}}" as="l" hint-placeholder-count="7">
+      <sc-if value="{{l.group}}" hint-placeholder-val="{{ false }}"><div class="lux-nav-group">{{l.group}}</div></sc-if>
+      <a class="lux-nav-item" href="{{l.href}}" style="height: 44px">{{l.label}}</a>
+    </sc-for>
+    <div class="lux-sidebar-foot">
+      <label class="lux-nav-item" style="height: 44px; justify-content: space-between">Dark theme <input type="checkbox" class="aiux-toggle" role="switch"></label>
+    </div>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1192,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const open = !!this.state.navOpen;
+    const links = [
+      {group:'Home', label:'Overview', href:'Overview.dc.html'},
+      {group:'Insights', label:'Analytics', href:'Analytics.dc.html'},
+      {group:'', label:'Leaderboard', href:'Leaderboard.dc.html'},
+      {group:'', label:'Feed', href:'Feed.dc.html'},
+      {group:'Explore', label:'Records', href:'Records.dc.html'},
+      {group:'Admin', label:'Manage', href:'Admin.dc.html'},
+      {group:'', label:'Logs', href:'Logs.dc.html'}
+    ];
+    return {
+      navOpen: open, navExpanded: open ? 'true' : 'false', links,
+      openNav: () => this.setState({ navOpen: true }),
+      closeNav: () => this.setState({ navOpen: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

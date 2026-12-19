@@ -17,3 +17,6 @@ test-results/
 playwright-report/
 .storybook/.generated/
 .storybook/storybook.lock
+visual-results/
+
+tmp/

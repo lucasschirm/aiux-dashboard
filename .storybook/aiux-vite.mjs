@@ -142,9 +142,10 @@ export async function aiuxViteConfig({projectRoot}) {
       regenerateOnChange
     ],
     resolve: {
-      alias: {
-        '@playbook/mocks': path.join(projectRoot, '.storybook', 'aiux-mocks.mjs')
-      }
+      alias: [
+        {find: '@playbook/mocks', replacement: path.join(projectRoot, '.storybook', 'aiux-mocks.mjs')},
+        {find: '@playbook/story', replacement: path.join(projectRoot, '.storybook', 'story-helpers.mjs')}
+      ]
     },
     optimizeDeps: {
       // Finding 4: the runtime itself uses top-level await and dynamic imports.
