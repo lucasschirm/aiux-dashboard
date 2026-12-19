@@ -3,8 +3,8 @@ import './segmented-control.js';
 
 const TAG = 'x-2350307-dashboar-dashboard-boilerplate-segmented-control';
 
-const control = ({label, options, value, look, size, iconOnly}) =>
-  `<${TAG} label="${attr(label)}" options="${json(options)}" value="${attr(value)}" look="${attr(look)}" size="${attr(size)}"${iconOnly ? ' icon-only' : ''}></${TAG}>`;
+const control = ({label, options, value, look, size, iconOnly, stretch}) =>
+  `<${TAG} label="${attr(label)}" options="${json(options)}" value="${attr(value)}" look="${attr(look)}" size="${attr(size)}"${iconOnly ? ' icon-only' : ''}${stretch ? ' stretch' : ''}></${TAG}>`;
 
 const DENSITY = [
   {value: 'comfy', label: 'Comfy'},
@@ -21,6 +21,8 @@ export default {
 };
 
 export const Default = {};
+
+export const Stretch = {args: {label: 'Density', options: DENSITY, value: 'cozy', look: 'box', stretch: true}};
 
 export const Box = {args: {label: 'Density', options: DENSITY, value: 'normal', look: 'box'}};
 

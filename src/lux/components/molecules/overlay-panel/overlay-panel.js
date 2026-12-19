@@ -311,6 +311,11 @@ export default class OverlayPanel extends AIUXElement {
       overflow: auto;
       overscroll-behavior: contain;
       padding: 20px;
+      /* Matches the padding above: slotted content can pull sticky actions out to the body edge. */
+      --dbp-overlay-pad: 20px;
+      /* Lets slotted sticky actions stay in view; focus scrolling keeps controls clear of that bar. */
+      --dbp-overlay-sticky: sticky;
+      scroll-padding-block-end: 5rem;
       display: flex;
       flex-direction: column;
       gap: 20px;

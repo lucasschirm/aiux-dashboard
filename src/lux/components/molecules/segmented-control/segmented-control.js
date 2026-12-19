@@ -39,6 +39,9 @@ export default class SegmentedControl extends AIUXElement {
   @property({type: Boolean, attribute: 'icon-only', description: i18n.getMessage('Show only the icons; each option keeps its label as name and tooltip')})
   iconOnly = false;
 
+  @property({type: Boolean, description: i18n.getMessage('Full width: the options share the row equally')})
+  stretch = false;
+
   static styles = css`
     :host {
       display: block;
@@ -96,7 +99,7 @@ export default class SegmentedControl extends AIUXElement {
     const square = this.iconOnly && join ? 'aiux-btn-square' : '';
     return html`<button
       type="button"
-      class="option ${base} ${state} ${square} ${FOCUS_RING} min-w-0 max-w-full inline-flex items-center gap-1 @max-[40rem]:min-h-11"
+      class="option ${base} ${state} ${square} ${this.stretch ? 'flex-1' : ''} ${FOCUS_RING} min-w-0 max-w-full inline-flex items-center gap-1 @max-[40rem]:min-h-11"
       aria-pressed=${pressed ? 'true' : 'false'}
       aria-label=${this.iconOnly ? label : nothing}
       title=${this.iconOnly ? label : nothing}
@@ -120,7 +123,8 @@ export default class SegmentedControl extends AIUXElement {
     const groupClass = join
       ? 'aiux-join group flex-wrap'
       : `aiux-tabs aiux-tabs-box ${TABS_SIZE[size]} group flex-wrap`;
-    return html`<div role="group" aria-label=${this.label || nothing} class=${groupClass}>
+    const groupClassFull = this.stretch ? `${groupClass} w-full` : groupClass;
+    return html`<div role="group" aria-label=${this.label || nothing} class=${groupClassFull}>
       ${options.map((option) => this._option(option, join, size, pressedValue))}
     </div>`;
   }

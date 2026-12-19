@@ -143,3 +143,15 @@ test('Join buttons are joined items', async ({page}) => {
   await openStory(page, 'components-molecules-segmented-control--join');
   await expect(group(page, 'Feed presentation').getByRole('button').first()).toHaveClass(/aiux-join-item/);
 });
+
+test('Stretch fills the row with equal-width options on a phone', async ({page}) => {
+  await openStory(page, 'components-molecules-segmented-control--stretch', {width: 390});
+  const groupBox = await group(page).boundingBox();
+  const hostBox = await control(page).boundingBox();
+  expect(Math.abs(groupBox.width - hostBox.width)).toBeLessThanOrEqual(1);
+  const widths = await group(page)
+    .getByRole('button')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  expect(widths).toHaveLength(3);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+});
