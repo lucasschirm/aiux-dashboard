@@ -34,9 +34,11 @@ examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
 | `.storybook/aiux-mocks.mjs` | no | Pure mock router and builders |
 | `.storybook/` (`aiux-vite.mjs`, `main.js`, `preview.js`) | no | Harness; see references |
 
-Stories and tests never ship: `aiux.json#build.exclude` (`**/*.test.js`,
-`**/*.stories.js`), `.nowpackignore` and `.gitignore` already cover them. Name
-files with those suffixes so the exclusions match.
+Stories and tests never ship from the runtime bundle: `aiux.json#build.exclude`
+(`**/*.test.js`, `**/*.stories.js`) keeps them out of the bundle, and
+`.nowpackignore` keeps them out of the packaged source. `.gitignore` does not
+ignore them on purpose, because they are committed. Name files with those
+suffixes so the exclusions match.
 
 ## Story template
 

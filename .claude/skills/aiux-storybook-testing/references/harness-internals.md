@@ -51,16 +51,13 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
 - **Smoke content check reads `firstElementChild`.** It does not walk into
   wrappers. A Lit-template story therefore fails loudly (no content), which is the
   intended safety net, but the fix is to render a string, not to relax the check.
-- **Unmocked calls made before the first loader are cleared, not reported.**
-  Runtime boot calls happen before `setStoryMocks` runs, and `setStoryMocks`
-  clears the log. Only `DEFAULT_MOCKS` covers boot today. Add a default mock if a
-  new boot call appears.
-
-  This is the gap `bootUnmocked` closes: `preview.js` copies the router's log into
+- **Runtime boot calls are reported, not cleared.** Boot calls happen before
+  `setStoryMocks` runs. `preview.js` copies the router's log into
   `window.__aiuxMocks.bootUnmocked` at the first loader call, and the smoke test
   asserts it is empty. `bootUnmocked` is captured once per page load (only the
   first loader call copies it), so an unmocked boot call from a future
-  `@servicenow/aiux` upgrade fails the smoke test instead of disappearing.
+  `@servicenow/aiux` upgrade fails the smoke test. Add a default mock for a new
+  boot call.
 - **`analytics-query-contract` stub exports `{}` for its schemas,** not zod
   `z.any()` as the dev server does. `.parse()` on them would throw. Only matters
   once a visualisation story exists; fix the stub then.
