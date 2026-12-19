@@ -101,3 +101,15 @@ test('LongText stays inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-atoms-removable-pill--long-text', {width: 320});
   await expectNoOverflow(page, '.pill');
 });
+
+test('focus() moves focus to the remove button', async ({page}) => {
+  await openStory(page, 'components-atoms-removable-pill--default');
+  await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.focus());
+  await expect(host(page).getByRole('button', {name: 'Remove filter State: Open'})).toBeFocused();
+});
+
+test('focus() on a locked pill focuses the pill itself', async ({page}) => {
+  await openStory(page, 'components-atoms-removable-pill--locked');
+  await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.focus());
+  await expect(host(page).locator('.pill')).toBeFocused();
+});

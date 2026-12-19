@@ -29,6 +29,9 @@ export default class TogglePill extends AIUXElement {
   @property({type: String, attribute: 'role-mode', description: i18n.getMessage('Semantics: toggle (aria-pressed) or radio (aria-checked)')})
   roleMode = 'toggle';
 
+  @property({type: Boolean, attribute: false, description: i18n.getMessage('Set by the parent group as a property: false takes the chip out of the Tab order')})
+  tabStop = true;
+
   static styles = css`
     :host {
       display: inline-flex;
@@ -70,6 +73,11 @@ export default class TogglePill extends AIUXElement {
     }
   `;
 
+  // Focuses the chip's button, so a group can move focus to a chip without reaching into its shadow root.
+  focus(options) {
+    this.renderRoot.querySelector('button')?.focus(options);
+  }
+
   handleClick() {
     // A radio never unchecks itself: a click on a checked radio requests the same state.
     const pressed = this.roleMode === 'radio' ? true : !this.pressed;
@@ -93,6 +101,7 @@ export default class TogglePill extends AIUXElement {
       role=${isRadio ? 'radio' : nothing}
       aria-checked=${isRadio ? String(this.pressed) : nothing}
       aria-pressed=${isRadio ? nothing : String(this.pressed)}
+      tabindex=${this.tabStop ? nothing : '-1'}
       @click=${this.handleClick}
     >
       <span class="truncate min-w-0" title=${this.label || nothing}>${this.label}</span>

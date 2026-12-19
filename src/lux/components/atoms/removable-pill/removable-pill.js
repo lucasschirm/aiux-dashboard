@@ -54,13 +54,18 @@ export default class RemovablePill extends AIUXElement {
     }
   `;
 
+  // Focuses the remove button, or the pill itself when it is locked, so a group can move focus without reaching into the shadow root.
+  focus(options) {
+    (this.renderRoot.querySelector('.remove') ?? this.renderRoot.querySelector('.pill'))?.focus(options);
+  }
+
   handleRemove() {
     emit(this, 'dbp-removable-pill:remove', {value: this.value});
   }
 
   render() {
     const removeLabel = i18n.getMessage('Remove filter {0}', [this.label]);
-    return html`<span class="aiux-pill pill min-w-0 max-w-full">
+    return html`<span class="aiux-pill pill min-w-0 max-w-full" tabindex=${this.locked ? '-1' : nothing}>
       ${this.locked
         ? html`<span class="shrink-0" aria-hidden="true">${icon({name: 'lock', size: 'xs'})}</span>
             <span class="sr-only">${i18n.getMessage('Locked filter')}</span>`

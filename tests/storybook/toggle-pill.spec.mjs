@@ -155,3 +155,22 @@ test('LongText stays inside a 320px viewport and is at least 44px tall', async (
   const box = await host(page).locator('button').boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
+
+test('tab-stop false takes the chip out of the tab order; focus() still focuses it', async ({page}) => {
+  await openStory(page, 'components-atoms-toggle-pill--radio');
+  const pill = host(page).getByRole('radio').first();
+  await expect(pill).not.toHaveAttribute('tabindex');
+  await setProps(page, {tabStop: false});
+  await expect(pill).toHaveAttribute('tabindex', '-1');
+  await page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.focus();
+  });
+  await expect(pill).toBeFocused();
+});
+
+test('tab-stop is property-only: the attribute does not change the tab order', async ({page}) => {
+  await openStory(page, 'components-atoms-toggle-pill--radio');
+  const pill = host(page).getByRole('radio').first();
+  await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.setAttribute('tab-stop', 'false'));
+  await expect(pill).not.toHaveAttribute('tabindex');
+});
