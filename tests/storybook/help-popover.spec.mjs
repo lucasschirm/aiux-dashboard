@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
-import {openStory} from './support/story.mjs';
+import {gotoStory, openStory} from './support/story.mjs';
 import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-help-popover';
@@ -96,8 +96,7 @@ test('The Open story renders the popover opened', async ({page}) => {
 });
 
 test('An opened popover has no axe violations in dark mode', async ({page}) => {
-  await page.goto('/iframe.html?id=components-molecules-help-popover--default&viewMode=story&globals=theme:dark');
-  await page.waitForSelector('body.sb-show-main');
+  await gotoStory(page, 'components-molecules-help-popover--default', {globals: {theme: 'dark'}});
   await tabTo(page, trigger(page));
   await page.keyboard.press('Enter');
   await expect(panel(page)).toBeVisible();

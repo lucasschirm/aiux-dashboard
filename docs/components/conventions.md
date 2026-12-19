@@ -54,6 +54,7 @@ helpers with `node:test` tests.
 
 - `tests/storybook/<name>.spec.mjs`, one `test` per behaviour, story ids `components-<level>-<name>--<export-in-kebab>`.
 - Helpers: `openStory` (`./support/story.mjs`); `setProps`, `expectNoOverflow`, `expectFiniteSvg`, `tabTo`, `captureEvents` (`./support/components.mjs`).
+- Speed: never `page.goto` a story or wait for `networkidle`/fixed timeouts; `openStory` (or `gotoStory(page, id, {globals: {theme: 'dark'}})` for globals) waits for Storybook's own "finished" render phase and keeps the shared dev server's load low. Change props in place with `setProps` instead of opening a second story. Tests over 20 s are listed at the end of every run.
 - Locators pierce shadow roots: `page.locator(HOST).getByRole(…)`. Assert roles, names and text first; classes only for pinned mappings.
 - Cover: each state story; keyboard (Tab/Enter/Space/Arrows/Escape, then `toBeFocused()`); events (`captureEvents` then assert detail and count); empty data; degenerate numbers (`expectFiniteSvg`); 320px reflow (`openStory(…, {width: 320})` + `expectNoOverflow`).
 
