@@ -92,10 +92,14 @@ export default class Pagination extends AIUXElement {
       opacity: 0.45;
       cursor: not-allowed;
     }
+    /* Narrow containers drop the wide layout (layout only, so it stays a container query). */
     @container (max-width: 39.99rem) {
       .wide {
         display: none;
       }
+    }
+    /* Touch targets follow the viewport, never the container: a narrow desktop column keeps desktop heights. */
+    @media (max-width: 39.99rem) {
       .btn,
       .size-select {
         min-height: 44px;

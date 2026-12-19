@@ -145,3 +145,18 @@ test('A long value at 320px does not overflow the page', async ({page}) => {
   await setProps(page, {items: [{label: 'Runs', value: 12345678, valueText: '12,345,678 runs'}]});
   await expectNoOverflow(page);
 });
+
+test('A 240px column at 1280px keeps the link at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-bar-list--with-links', {width: 1280});
+  await list(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  const height = (await list(page).locator('.link').first().boundingBox()).height;
+  expect(height).toBeGreaterThanOrEqual(24);
+  expect(height).toBeLessThan(44);
+});
+
+test('The link is at least 44px tall at 320px', async ({page}) => {
+  await openStory(page, 'components-molecules-bar-list--with-links', {width: 320});
+  expect((await list(page).locator('.link').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

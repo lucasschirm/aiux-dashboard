@@ -76,3 +76,14 @@ test('The input is at least 44px tall at 320px', async ({page}) => {
   const box = await input(page).boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
+
+test('A 240px column at 1280px keeps the input at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-search-field--default', {width: 1280});
+  await field(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  for (const target of await field(page).locator('.target').all()) {
+    expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(20);
+    expect((await target.boundingBox()).height).toBeLessThan(44);
+  }
+});

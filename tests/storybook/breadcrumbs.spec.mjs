@@ -74,3 +74,12 @@ test('An unsafe href from data renders no link and no href attribute', async ({p
   await expect(crumbs(page).locator('a')).toHaveCount(0);
   expect(await crumbs(page).locator('[href]').count()).toBe(0);
 });
+
+test('A 240px column at 1280px keeps the links at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-breadcrumbs--default', {width: 1280});
+  await crumbs(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await crumbs(page).locator('.crumb').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await crumbs(page).locator('.crumb').first().boundingBox()).height).toBeLessThan(44);
+});

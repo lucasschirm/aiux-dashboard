@@ -84,8 +84,8 @@ export default class Breadcrumbs extends AIUXElement {
       color: var(--color-text-primary);
       font-weight: 600;
     }
-    /* Below the 40rem tablet breakpoint the links are 44px tall targets. */
-    @container (max-width: 39.99rem) {
+    /* Below the 40rem viewport breakpoint the links are 44px tall targets (the device, never the container). */
+    @media (max-width: 39.99rem) {
       a.crumb,
       button.crumb {
         min-height: 44px;

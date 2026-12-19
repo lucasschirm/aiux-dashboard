@@ -97,15 +97,21 @@ export default class BarList extends AIUXElement {
         white-space: nowrap;
       }
 
-      /* Link hit area: 44px tall below a 40rem container, 24px above it. */
+      /* Link hit area: 24px tall; 44px below the 40rem viewport breakpoint (the device, never the container). */
       .link {
         display: flex;
         align-items: center;
         min-width: 0;
-        min-height: 2.75rem;
+        min-height: 1.5rem;
         color: var(--color-text-primary);
         text-decoration: underline;
         text-underline-offset: 2px;
+      }
+
+      @media (max-width: 39.99rem) {
+        .link {
+          min-height: 44px;
+        }
       }
 
       .link:focus-visible {
@@ -186,9 +192,6 @@ export default class BarList extends AIUXElement {
           grid-row: 1;
         }
 
-        .link {
-          min-height: 1.5rem;
-        }
       }
 
       @media (forced-colors: active) {

@@ -148,7 +148,7 @@ export default class ActivityList extends AIUXElement {
       align-self: center;
       margin-inline-start: auto;
     }
-    @container (max-width: 39.99rem) {
+    @media (max-width: 39.99rem) {
       .action {
         min-height: 44px;
       }

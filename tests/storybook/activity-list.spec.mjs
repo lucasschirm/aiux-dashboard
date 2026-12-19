@@ -109,3 +109,12 @@ test('Forced colours give the attention action a visible border', async ({page})
     .evaluate((el) => getComputedStyle(el).borderTopStyle);
   expect(style).toBe('solid');
 });
+
+test('A 240px column at 1280px keeps the attention action at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-activity-list--attention', {width: 1280});
+  await list(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await list(page).locator('.action').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await list(page).locator('.action').first().boundingBox()).height).toBeLessThan(44);
+});

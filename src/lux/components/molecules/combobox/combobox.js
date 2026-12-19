@@ -151,8 +151,8 @@ export default class Combobox extends AIUXElement {
       color: var(--color-text-secondary);
       overflow-wrap: anywhere;
     }
-    /* Touch targets: 44px rows and input in a container narrower than 40rem. */
-    @container (max-width: 39.99rem) {
+    /* Touch targets: 44px rows and input below the 40rem viewport breakpoint (never the container). */
+    @media (max-width: 39.99rem) {
       .cb-field {
         min-height: 44px;
       }

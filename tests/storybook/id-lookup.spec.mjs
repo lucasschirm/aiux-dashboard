@@ -80,3 +80,14 @@ test('The form landmark has its own name, distinct from the input label', async 
   await expect(lookup(page).getByRole('form', {name: 'Trace a conversation'})).toBeVisible();
   await expect(input(page)).toHaveAccessibleName('Conversation sys_id');
 });
+
+test('A 240px column at 1280px keeps the input and button at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-id-lookup--default', {width: 1280});
+  await lookup(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  for (const target of await lookup(page).locator('.target').all()) {
+    expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(20);
+    expect((await target.boundingBox()).height).toBeLessThan(44);
+  }
+});

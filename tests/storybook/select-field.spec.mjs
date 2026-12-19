@@ -94,3 +94,12 @@ test('The select is at least 44px tall at 320px', async ({page}) => {
   const box = await field(page).getByLabel('Date range').boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
+
+test('A 240px column at 1280px keeps the select at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-select-field--default', {width: 1280});
+  await field(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await field(page).locator('.target').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await field(page).locator('.target').boundingBox()).height).toBeLessThan(44);
+});

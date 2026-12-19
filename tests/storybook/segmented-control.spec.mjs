@@ -155,3 +155,25 @@ test('Stretch fills the row with equal-width options on a phone', async ({page})
   expect(widths).toHaveLength(3);
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
 });
+
+test('A 240px column at 1280px keeps the options at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-segmented-control--default', {width: 1280});
+  await control(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await control(page).locator('.option').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await control(page).locator('.option').first().boundingBox()).height).toBeLessThan(44);
+});
+
+test('Inside an inline-flex parent the control keeps a non-zero width', async ({page}) => {
+  await openStory(page, 'components-molecules-segmented-control--default', {width: 1280});
+  await expect(control(page).getByRole('group', {name: 'Density'})).toBeVisible();
+  const width = await control(page).evaluate((el) => {
+    const parent = document.createElement('div');
+    parent.style.display = 'inline-flex';
+    el.replaceWith(parent);
+    parent.appendChild(el);
+    return el.getBoundingClientRect().width;
+  });
+  expect(width).toBeGreaterThan(0);
+});

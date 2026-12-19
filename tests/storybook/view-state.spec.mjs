@@ -83,3 +83,12 @@ test('LongText wraps inside a 320px viewport with a 44px Retry target', async ({
   const retry = await view(page).getByRole('button', {name: 'Retry'}).boundingBox();
   expect(retry.height).toBeGreaterThanOrEqual(44);
 });
+
+test('A 240px column at 1280px keeps the action at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-view-state--empty', {width: 1280});
+  await view(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await view(page).locator('.action').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await view(page).locator('.action').boundingBox()).height).toBeLessThan(44);
+});

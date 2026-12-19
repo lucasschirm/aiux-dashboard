@@ -201,7 +201,7 @@ export default class RecordList extends AIUXElement {
       position: relative;
       z-index: 1;
     }
-    @container (max-width: 39.99rem) {
+    @media (max-width: 39.99rem) {
       .action {
         min-height: 44px;
       }

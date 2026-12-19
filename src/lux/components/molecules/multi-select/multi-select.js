@@ -139,13 +139,13 @@ export default class MultiSelect extends AIUXElement {
       margin-inline-start: auto;
       color: var(--color-text-secondary);
     }
-    /* Touch target: 44px tall in a container narrower than 40rem. */
-    @container (max-width: 39.99rem) {
+    /* Touch target: 44px tall below the 40rem viewport breakpoint (the device, never the container). */
+    @media (max-width: 39.99rem) {
       .ms-trigger {
         min-height: 44px;
       }
     }
-    /* Sheet buttons sit in the overlay's footer, outside this container query. */
+    /* Sheet buttons sit in the overlay's footer, outside the viewport media query. */
     .ms-footer-touch {
       min-height: 44px;
     }

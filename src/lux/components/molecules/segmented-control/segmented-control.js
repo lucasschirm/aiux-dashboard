@@ -43,14 +43,20 @@ export default class SegmentedControl extends AIUXElement {
   stretch = false;
 
   static styles = css`
+    /* No container-type here: it gave the host zero intrinsic width in flex and shrink-to-fit parents. */
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       max-width: 100%;
     }
     .group {
       max-width: 100%;
+    }
+    /* 44px options below the 40rem viewport breakpoint; the device sets it, not the host's width. */
+    @media (max-width: 39.99rem) {
+      .option {
+        min-height: 44px;
+      }
     }
     /* Pressed join button: the inverse surface, as icon-button uses for pressed. */
     .aiux-join > .option.join-pressed {
@@ -99,7 +105,7 @@ export default class SegmentedControl extends AIUXElement {
     const square = this.iconOnly && join ? 'aiux-btn-square' : '';
     return html`<button
       type="button"
-      class="option ${base} ${state} ${square} ${this.stretch ? 'flex-1' : ''} ${FOCUS_RING} min-w-0 max-w-full inline-flex items-center gap-1 @max-[40rem]:min-h-11"
+      class="option ${base} ${state} ${square} ${this.stretch ? 'flex-1' : ''} ${FOCUS_RING} min-w-0 max-w-full inline-flex items-center gap-1"
       aria-pressed=${pressed ? 'true' : 'false'}
       aria-label=${this.iconOnly ? label : nothing}
       title=${this.iconOnly ? label : nothing}

@@ -54,6 +54,12 @@ export default class FilterBar extends AIUXElement {
       min-width: 0;
       max-width: 100%;
     }
+    /* 44px targets below the 40rem viewport breakpoint; the device sets them, not the bar's container width. */
+    @media (max-width: 39.99rem) {
+      .target {
+        min-height: 44px;
+      }
+    }
     /* Focus rings: outline-style must be set explicitly inside shadow roots. */
     .fb-switch:focus-visible {
       outline-style: solid;
@@ -134,7 +140,7 @@ export default class FilterBar extends AIUXElement {
             </div>`
           )}
           ${hasCompare
-            ? html`<label class="flex items-center gap-2 min-h-11 min-w-0 max-w-full text-sm">
+            ? html`<label class="flex items-center gap-2 min-w-0 max-w-full text-sm">
                 <input
                   type="checkbox"
                   role="switch"
@@ -150,7 +156,7 @@ export default class FilterBar extends AIUXElement {
         ${selects.length > 0 || hasCompare
           ? html`<button
               type="button"
-              class="fb-focus fb-button aiux-btn aiux-btn-sm @min-[40rem]:hidden min-h-11 shrink-0"
+              class="fb-focus fb-button target aiux-btn aiux-btn-sm @min-[40rem]:hidden shrink-0"
               @click=${() => emit(this, 'dbp-filter-bar:open-filters', {})}
             >
               ${icon({name: 'filter', size: 'sm'})}

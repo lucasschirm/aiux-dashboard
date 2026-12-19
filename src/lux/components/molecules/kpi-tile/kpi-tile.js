@@ -234,8 +234,8 @@ export default class KpiTile extends AIUXElement {
     .link:hover {
       text-decoration: underline;
     }
-    /* 44px hit area in a narrow tile; molecules use the container width. */
-    @container (max-width: 39.99rem) {
+    /* 44px hit area below the 40rem viewport breakpoint (the device, never the tile width). */
+    @media (max-width: 39.99rem) {
       .link {
         min-height: 44px;
       }

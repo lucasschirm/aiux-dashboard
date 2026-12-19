@@ -98,3 +98,12 @@ test('Setting an error later marks the field invalid', async ({page}) => {
   await setProps(page, {error: 'Enter a title.'});
   await expect(field(page).getByLabel('Short description')).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('A 240px column at 1280px keeps the control at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-text-field--default', {width: 1280});
+  await field(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await field(page).locator('.target').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await field(page).locator('.target').boundingBox()).height).toBeLessThan(44);
+});

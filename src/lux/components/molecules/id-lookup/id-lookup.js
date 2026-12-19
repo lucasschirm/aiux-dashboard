@@ -47,6 +47,12 @@ export default class IdLookup extends AIUXElement {
       border: 1px solid var(--color-border-default);
       border-radius: var(--radius-field);
     }
+    /* 44px below the 40rem viewport breakpoint; the device sets it, not this lookup's column width. */
+    @media (max-width: 39.99rem) {
+      .target {
+        min-height: 44px;
+      }
+    }
     @media (forced-colors: active) {
       input:focus-visible {
         outline-color: Highlight;
@@ -78,7 +84,7 @@ export default class IdLookup extends AIUXElement {
         <input
           id=${id}
           type="text"
-          class="flex-1 min-w-0 h-8 bg-transparent border-0 p-0 font-mono text-[13px] ${FOCUS_RING} @max-[40rem]:min-h-11"
+          class="target flex-1 min-w-0 h-8 bg-transparent border-0 p-0 font-mono text-[13px] ${FOCUS_RING}"
           autocomplete="off"
           spellcheck="false"
           .value=${this.value}
@@ -86,7 +92,7 @@ export default class IdLookup extends AIUXElement {
         />
         <button
           type="submit"
-          class="aiux-btn aiux-btn-primary aiux-btn-sm shrink-0 ${FOCUS_RING} @max-[40rem]:min-h-11"
+          class="target aiux-btn aiux-btn-primary aiux-btn-sm shrink-0 ${FOCUS_RING}"
         >${this.submitLabel || i18n.getMessage('Trace')}</button>
       </form>
     `;

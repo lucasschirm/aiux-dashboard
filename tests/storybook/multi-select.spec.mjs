@@ -199,3 +199,17 @@ test('Long text stays inside a 320px viewport', async ({page}) => {
   const box = await trigger(page).boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(320);
 });
+
+test('A 240px column at 1280px keeps the trigger at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-multi-select--default', {width: 1280});
+  await host(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await trigger(page).boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await trigger(page).boundingBox()).height).toBeLessThan(44);
+});
+
+test('The trigger is at least 44px tall at 320px', async ({page}) => {
+  await openStory(page, 'components-molecules-multi-select--default', {width: 320});
+  expect((await trigger(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

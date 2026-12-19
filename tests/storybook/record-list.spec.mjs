@@ -151,6 +151,12 @@ test('Each row is at least 44px tall below the 40rem breakpoint', async ({page})
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
 
+test('The row action is at least 44px tall at 320px', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--with-action', {width: 320});
+  const box = await list(page).locator('.action').first().boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
 test('Forced colours give the action button a visible border', async ({page}) => {
   await page.emulateMedia({forcedColors: 'active'});
   await openStory(page, 'components-molecules-record-list--with-action');
@@ -158,4 +164,13 @@ test('Forced colours give the action button a visible border', async ({page}) =>
     .getByRole('button', {name: 'Edit: vpn access issue', exact: true})
     .evaluate((el) => getComputedStyle(el).borderTopStyle);
   expect(style).toBe('solid');
+});
+
+test('A 240px column at 1280px keeps the action at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--with-action', {width: 1280});
+  await list(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await list(page).locator('.action').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await list(page).locator('.action').first().boundingBox()).height).toBeLessThan(44);
 });

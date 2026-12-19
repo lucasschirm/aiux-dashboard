@@ -203,3 +203,12 @@ test('Edge data for every visual keeps SVG finite and shows no undefined or NaN'
     expect(text, JSON.stringify(values)).not.toMatch(/undefined|NaN/);
   }
 });
+
+test('A 240px tile at 1280px keeps the footer link at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--plain', {width: 1280});
+  await tile(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await tile(page).locator('.link').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await tile(page).locator('.link').boundingBox()).height).toBeLessThan(44);
+});

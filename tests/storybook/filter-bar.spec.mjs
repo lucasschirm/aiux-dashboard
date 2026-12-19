@@ -122,3 +122,17 @@ test('Empty has no status text and no refresh button', async ({page}) => {
   await expect(host(page).getByRole('status')).toHaveText('');
   await expect(host(page).getByRole('button', {name: 'Refresh'})).toHaveCount(0);
 });
+
+test('A 240px column at 1280px keeps the Filters button at desktop height', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-bar--default', {width: 1280});
+  await host(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await host(page).locator('.fb-button').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await host(page).locator('.fb-button').boundingBox()).height).toBeLessThan(44);
+});
+
+test('The Filters button is at least 44px tall at 320px', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-bar--mobile', {width: 320});
+  expect((await host(page).getByRole('button', {name: 'Filters (2)'}).boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

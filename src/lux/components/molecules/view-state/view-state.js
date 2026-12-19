@@ -172,8 +172,8 @@ export default class ViewState extends AIUXElement {
       outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
-    /* Below the 40rem tablet breakpoint the action is a 44px target. */
-    @container (max-width: 39.99rem) {
+    /* Below the 40rem viewport breakpoint the action is a 44px target (the device, never the container). */
+    @media (max-width: 39.99rem) {
       .action {
         min-height: 44px;
       }

@@ -67,6 +67,12 @@ export default class TextField extends AIUXElement {
       min-width: 0;
       max-width: 100%;
     }
+    /* 44px below the 40rem viewport breakpoint; the device sets it, not this field's column width. */
+    @media (max-width: 39.99rem) {
+      .target {
+        min-height: 44px;
+      }
+    }
     @media (forced-colors: active) {
       .control:focus-visible {
         outline-color: Highlight;
@@ -93,7 +99,7 @@ export default class TextField extends AIUXElement {
     const placeholder = this.placeholder || nothing;
     const name = this.name || nothing;
     const invalidClass = this.error ? (this.multiline ? 'aiux-textarea-error' : 'aiux-input-error') : '';
-    const state = [invalidClass, this.mono ? 'font-mono' : '', 'control w-full min-w-0 @max-[40rem]:min-h-11', FOCUS_RING]
+    const state = [invalidClass, this.mono ? 'font-mono' : '', 'control target w-full min-w-0', FOCUS_RING]
       .filter(Boolean)
       .join(' ');
     const control = this.multiline

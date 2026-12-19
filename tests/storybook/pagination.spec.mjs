@@ -177,3 +177,12 @@ test('LongText wraps inside 320px without horizontal overflow', async ({page}) =
   await openStory(page, 'components-molecules-pagination--long-text', {width: 320});
   await expectNoOverflow(page, '.bar');
 });
+
+test('A 240px column at 1280px keeps the controls at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-pagination--default', {width: 1280});
+  await nav(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await nav(page).locator('.btn:visible').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await nav(page).locator('.btn:visible').first().boundingBox()).height).toBeLessThan(44);
+});

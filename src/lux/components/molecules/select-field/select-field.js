@@ -66,6 +66,12 @@ export default class SelectField extends AIUXElement {
       appearance: auto;
       background-image: none;
     }
+    /* 44px below the 40rem viewport breakpoint; the device sets it, not this field's column width. */
+    @media (max-width: 39.99rem) {
+      .target {
+        min-height: 44px;
+      }
+    }
     @media (forced-colors: active) {
       select:focus-visible {
         outline-color: Highlight;
@@ -107,7 +113,7 @@ export default class SelectField extends AIUXElement {
         <select
           id=${id}
           name=${this.name || nothing}
-          class="aiux-select ${sizeClass} ${errorClass} ${FOCUS_RING} w-full min-w-0 max-w-full pe-10 overflow-hidden text-ellipsis whitespace-nowrap @max-[40rem]:min-h-11"
+          class="aiux-select ${sizeClass} ${errorClass} ${FOCUS_RING} w-full min-w-0 max-w-full pe-10 overflow-hidden text-ellipsis whitespace-nowrap target"
           ?disabled=${this.disabled}
           aria-required=${this.required ? 'true' : nothing}
           aria-invalid=${this.error ? 'true' : nothing}

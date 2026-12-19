@@ -79,3 +79,12 @@ test('LongText stays inside 320px, keeps the full email in title and has a 44px 
   const box = await tile(page).getByRole('button', {name: 'Open the feed for this person', exact: false}).boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
+
+test('A 240px column at 1280px keeps the action at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-user-tile--default', {width: 1280});
+  await tile(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await tile(page).locator('.action').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await tile(page).locator('.action').boundingBox()).height).toBeLessThan(44);
+});

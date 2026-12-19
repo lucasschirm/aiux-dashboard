@@ -56,6 +56,12 @@ export default class SearchField extends AIUXElement {
       -webkit-appearance: none;
       display: none;
     }
+    /* 44px below the 40rem viewport breakpoint; the device sets it, not this field's column width. */
+    @media (max-width: 39.99rem) {
+      .target {
+        min-height: 44px;
+      }
+    }
     @media (forced-colors: active) {
       input:focus-visible {
         outline-color: Highlight;
@@ -110,12 +116,12 @@ export default class SearchField extends AIUXElement {
         <label for=${id} class=${this.labelHidden ? 'sr-only' : 'aiux-label min-w-0 max-w-full whitespace-normal break-words'} title=${this.label || nothing}
           >${this.label}</label
         >
-        <div class="aiux-input ${sizeClass} flex items-center gap-2 w-full min-w-0 max-w-full @max-[40rem]:min-h-11">
+        <div class="aiux-input ${sizeClass} target flex items-center gap-2 w-full min-w-0 max-w-full">
           <span class="shrink-0 text-text-tertiary flex">${icon({name: 'magnifying-glass', size: 'sm'})}</span>
           <input
             id=${id}
             type="search"
-            class="flex-1 min-w-0 h-full bg-transparent border-0 p-0 ${FOCUS_RING} @max-[40rem]:min-h-11"
+            class="target flex-1 min-w-0 h-full bg-transparent border-0 p-0 ${FOCUS_RING}"
             .value=${this.value}
             placeholder=${this.placeholder || nothing}
             maxlength=${this.maxlength}

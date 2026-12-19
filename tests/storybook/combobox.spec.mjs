@@ -149,3 +149,17 @@ test('Long text stays inside a 320px viewport', async ({page}) => {
   await expect(input(page)).toHaveValue('Alexandra Konstantinopoulou-Richardson from the regional operations team');
   await expectNoOverflow(page, '.cb-field');
 });
+
+test('A 240px column at 1280px keeps the field at desktop height', async ({page}) => {
+  await openStory(page, 'components-molecules-combobox--default', {width: 1280});
+  await host(page).evaluate((el) => {
+    el.style.width = '240px';
+  });
+  expect((await host(page).locator('.cb-field').boundingBox()).height).toBeGreaterThanOrEqual(20);
+  expect((await host(page).locator('.cb-field').boundingBox()).height).toBeLessThan(44);
+});
+
+test('The field is at least 44px tall at 320px', async ({page}) => {
+  await openStory(page, 'components-molecules-combobox--default', {width: 320});
+  expect((await host(page).locator('.cb-field').boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

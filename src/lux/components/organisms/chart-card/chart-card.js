@@ -44,10 +44,8 @@ export default class ChartCard extends AIUXElement {
       max-width: 100%;
     }
 
-    /* The switch sits in a flex header: its size must come from its content, not from
-       the container-type it sets for its own responsive rules (that would collapse it to 0 wide). */
+    /* The switch sits in a flex header: it keeps its content width. */
     x-2350307-dashboar-dashboard-boilerplate-segmented-control {
-      container-type: normal;
       flex: none;
     }
 
