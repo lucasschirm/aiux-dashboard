@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 import {openStory} from './support/story.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-overview-template';
@@ -170,4 +170,103 @@ test('Mobile at 390 lays out two KPIs and one column everywhere, with no horizon
   expect(await summaryColumns(page)).toBe(1);
   expect(await splitColumns(page)).toBe(1);
   await expectNoOverflow(page);
+});
+
+test('Desktop at 1024 lays out the same four KPIs, side-by-side trend and health, and three summaries', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1024});
+  await expect(template(page).getByRole('heading', {name: 'Health score'})).toBeVisible();
+  expect(await kpiColumns(page)).toBe(4);
+  expect(await trendColumns(page)).toBe(2);
+  expect(await summaryColumns(page)).toBe(3);
+  expect(await splitColumns(page)).toBe(2);
+});
+
+test('At 1366 the Filters button and the inline panel are hidden, and the bar shows its own controls', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1366});
+  await expect(template(page).getByRole('button', {name: /^Filters/})).toBeHidden();
+  await expect(template(page).locator('.filter-panel')).toBeHidden();
+  await expect(template(page).getByRole('combobox', {name: 'Users'})).toBeVisible();
+});
+
+test('At 390 the Filters button opens the inline panel and aria-expanded flips between false and true', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const toggle = template(page).getByRole('button', {name: /^Filters/});
+  const users = template(page).getByRole('combobox', {name: 'Users'});
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(users).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(users).toBeVisible();
+  await expect(template(page).getByRole('switch', {name: 'Compare to previous period'})).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(users).toBeHidden();
+});
+
+test('At 390 the panel select and compare switch emit the same filter-change details as the desktop bar', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const events = await captureEvents(page, 'dbp-overview:filter-change');
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  await template(page).getByRole('combobox', {name: 'Users'}).selectOption('internal');
+  await template(page).getByRole('switch', {name: 'Compare to previous period'}).click();
+  expect(await events()).toEqual([{id: 'cohort', value: 'internal'}, {compare: false}]);
+});
+
+// Sets filters.compare on the story's data, as the host would after a change.
+async function hostCompare(page, compare) {
+  await setProps(page, {
+    data: await page.evaluate((value) => {
+      const next = JSON.parse(JSON.stringify(document.querySelector('#storybook-root').firstElementChild.data));
+      next.filters.compare = value;
+      return next;
+    }, compare)
+  });
+}
+// The native checked state and aria-checked describe the same value.
+const switchAgrees = (locator) => locator.evaluate((el) => el.checked === (el.getAttribute('aria-checked') === 'true'));
+
+test('The panel switch resyncs to the host value after a click, with and without a host update', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const events = await captureEvents(page, 'dbp-overview:filter-change');
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  const compare = template(page).getByRole('switch', {name: 'Compare to previous period'});
+  await expect(compare).toBeChecked();
+  // No host update: the native state flips, then the template resyncs to the host value (true).
+  await compare.click();
+  expect(await events()).toEqual([{compare: false}]);
+  await expect(compare).toBeChecked();
+  expect(await switchAgrees(compare)).toBe(true);
+  // Host update: the host sets compare to false, and the switch shows it.
+  await hostCompare(page, false);
+  await expect(compare).not.toBeChecked();
+  await expect(compare).toHaveAttribute('aria-checked', 'false');
+  expect(await switchAgrees(compare)).toBe(true);
+  // Click with a host update to true: the switch shows the new value.
+  await compare.click();
+  expect(await events()).toEqual([{compare: false}, {compare: true}]);
+  await hostCompare(page, true);
+  await expect(compare).toBeChecked();
+  expect(await switchAgrees(compare)).toBe(true);
+});
+
+test('At 390 the panel switch and select are 44px tall and take keyboard focus', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  const compare = template(page).getByRole('switch', {name: 'Compare to previous period'});
+  const box = await template(page).locator('.panel-switch').boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const select = await template(page).getByRole('combobox', {name: 'Users'}).boundingBox();
+  expect(select.height).toBeGreaterThanOrEqual(44);
+  await tabTo(page, compare);
+  await expect(compare).toBeFocused();
+  expect(await compare.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+});
+
+test('The host has no container type; the inner root is the size container', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1366});
+  const types = await template(page).evaluate((el) => ({
+    host: getComputedStyle(el).containerType,
+    root: getComputedStyle(el.shadowRoot.querySelector('.page-root')).containerType
+  }));
+  expect(types).toEqual({host: 'normal', root: 'inline-size'});
 });

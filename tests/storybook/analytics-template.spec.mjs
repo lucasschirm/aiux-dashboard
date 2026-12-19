@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 import {openStory} from './support/story.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-analytics-template';
@@ -263,4 +263,138 @@ test('Mobile at 390 brings the selected topic card into view on first render', a
   const cardBox = await card.boundingBox();
   expect(cardBox.x).toBeGreaterThanOrEqual(rowBox.x - 1);
   expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
+});
+
+// Two frames: the template reveals the selected topic in a requestAnimationFrame after each render.
+const settle = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const windowScrollY = (page) => page.evaluate(() => window.scrollY);
+
+// Loads the default story at a width, checks the window stays at the top, then sets new data that keeps
+// the selected topic. The page must be taller than the viewport, or the check proves nothing.
+async function expectWindowStaysAtTop(page, width) {
+  await openStory(page, STORY('default'), {width});
+  await expect(template(page).getByRole('heading', {name: 'Flow 2 · Manage my case'})).toBeVisible();
+  await settle(page);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+  expect(await windowScrollY(page)).toBe(0);
+  await setProps(page, {
+    data: await page.evaluate(() => {
+      const next = JSON.parse(JSON.stringify(document.querySelector('#storybook-root').firstElementChild.data));
+      next.overview.flow2.topics = next.overview.flow2.topics.map((topic) => ({...topic, count: (topic.count ?? 0) + 1}));
+      return next;
+    })
+  });
+  await settle(page);
+  expect(await windowScrollY(page)).toBe(0);
+}
+
+test('The window does not scroll on load or on new data at 1366', async ({page}) => {
+  await expectWindowStaysAtTop(page, 1366);
+});
+
+test('The window does not scroll on load or on new data at 390', async ({page}) => {
+  await expectWindowStaysAtTop(page, 390);
+});
+
+test('New data with the same selected topic leaves the topic row where the user scrolled it', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const row = template(page).getByRole('group', {name: 'Case topics'});
+  await expect(row).toBeVisible();
+  // Scroll to the end and read back the position: the row snaps, so the value is not necessarily the one set.
+  const before = await row.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+    return el.scrollLeft;
+  });
+  expect(before).toBeGreaterThan(0);
+  await setProps(page, {
+    data: await page.evaluate(() => {
+      const next = JSON.parse(JSON.stringify(document.querySelector('#storybook-root').firstElementChild.data));
+      next.overview.flow2.topics = next.overview.flow2.topics.map((topic) => ({...topic, count: (topic.count ?? 0) + 1}));
+      return next;
+    })
+  });
+  await settle(page);
+  expect(await row.evaluate((el) => el.scrollLeft)).toBe(before);
+});
+
+test('Desktop at 1024 lays out the same engagement and flow tiles as 1366', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1024});
+  await expect(template(page).getByRole('heading', {name: 'Flow 1 · Resolve an issue'})).toBeVisible();
+  expect(await columnsOf(template(page).getByRole('group', {name: 'Engagement'}))).toBe(4);
+  expect(await columnsOf(template(page).getByRole('region', {name: 'Resolve flow metrics'}))).toBe(5);
+});
+
+test('Refresh in the filter bar re-emits dbp-analytics:refresh once and keeps focus on the button', async ({page}) => {
+  await openStory(page, STORY('default'));
+  const events = await captureEvents(page, 'dbp-analytics:refresh');
+  const refresh = template(page).getByRole('button', {name: 'Refresh', exact: true});
+  await tabTo(page, refresh);
+  await page.keyboard.press('Enter');
+  await expect(refresh).toBeFocused();
+  expect(await events()).toEqual([{}]);
+});
+
+test('At 1366 the Filters button and the inline panel are hidden, and the bar shows its own select', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1366});
+  await expect(template(page).getByRole('button', {name: /^Filters/})).toBeHidden();
+  await expect(template(page).locator('.filter-panel')).toBeHidden();
+  await expect(template(page).getByRole('combobox', {name: 'Users'})).toBeVisible();
+});
+
+test('At 390 the Filters button opens the inline panel and aria-expanded flips between false and true', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const toggle = template(page).getByRole('button', {name: /^Filters/});
+  const users = template(page).getByRole('combobox', {name: 'Users'});
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(users).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(users).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(users).toBeHidden();
+});
+
+test('At 390 the panel select emits the same filter-change detail as the desktop bar', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  const events = await captureEvents(page, 'dbp-analytics:filter-change');
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  await template(page).getByRole('combobox', {name: 'Users'}).selectOption('internal');
+  expect(await events()).toEqual([{id: 'cohort', value: 'internal'}]);
+});
+
+test('The host has no container type; the inner root is the size container', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1366});
+  const types = await template(page).evaluate((el) => ({
+    host: getComputedStyle(el).containerType,
+    root: getComputedStyle(el.shadowRoot.querySelector('.page-root')).containerType
+  }));
+  expect(types).toEqual({host: 'normal', root: 'inline-size'});
+});
+
+// Sets filters.compare on the story's data, as the host would after a change.
+async function hostCompare(page, compare) {
+  await setProps(page, {
+    data: await page.evaluate((value) => {
+      const next = JSON.parse(JSON.stringify(document.querySelector('#storybook-root').firstElementChild.data));
+      next.filters.compare = value;
+      return next;
+    }, compare)
+  });
+}
+
+test('At 390 the compare switch is absent while compare is null, and a click emits {compare} once the host sets it', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 390});
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  await expect(template(page).getByRole('switch', {name: 'Compare to previous period'})).toHaveCount(0);
+  await expect(template(page).locator('.panel-switch')).toHaveCount(0);
+  await hostCompare(page, true);
+  const compare = template(page).getByRole('switch', {name: 'Compare to previous period'});
+  await expect(compare).toBeChecked();
+  const events = await captureEvents(page, 'dbp-analytics:filter-change');
+  await compare.click();
+  expect(await events()).toEqual([{compare: false}]);
+  // The host did not update, so the switch resyncs to its value (true) with aria-checked matching.
+  await expect(compare).toBeChecked();
+  expect(await compare.evaluate((el) => el.checked === (el.getAttribute('aria-checked') === 'true'))).toBe(true);
 });

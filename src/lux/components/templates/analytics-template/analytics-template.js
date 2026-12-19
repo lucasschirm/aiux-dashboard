@@ -1,4 +1,5 @@
 import {html, css, nothing} from 'lit';
+import {live} from 'lit/directives/live.js';
 import {customElement, property, state} from 'lit/decorators.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
@@ -54,16 +55,22 @@ const SORT_KEYS = {runs: 'runs', failed: 'failed', median: 'median'};
 /**
  * Analytics page: breadcrumbs and badges, the report filter bar, and five tabs
  * (Overview, Agents, Tools, Conversations, Quality). The template owns the active
- * tab, the selected case topic and the Agents and Tools toolbar state. It re-emits
- * `dbp-analytics:tab-change`, `dbp-analytics:topic-change`, `dbp-analytics:filter-change`,
- * `dbp-analytics:empty-action` (topic panel) and `dbp-analytics:refresh` (a section's
- * Retry). Flow tiles scroll horizontally below 40rem.
+ * tab, the selected case topic, the Agents and Tools toolbar state and the inline
+ * filter panel. It re-emits `dbp-analytics:tab-change`, `dbp-analytics:topic-change`,
+ * `dbp-analytics:filter-change`, `dbp-analytics:empty-action` (topic panel) and
+ * `dbp-analytics:refresh` (a section's Retry, and the filter bar's refresh button).
+ * Below 40rem the filter bar's Filters button toggles a panel with the same selects
+ * and compare switch; the panel emits the bar's filter-change details (`{id, value}`
+ * or `{compare}`). Flow tiles scroll horizontally below 40rem.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-analytics-template')
 export default class AnalyticsTemplate extends AIUXElement {
   /** Page data, see AnalyticsData. */
   @property({type: Object, description: i18n.getMessage('Analytics page data, as documented in the template')})
   data = {};
+
+  /** Whether the inline filter panel is open below 40rem. */
+  @state() _filtersOpen = false;
 
   /** Active tab chosen by the user; null until the first switch. */
   @state() _tab = null;
@@ -80,12 +87,21 @@ export default class AnalyticsTemplate extends AIUXElement {
   @state() _toolQuery = null;
   @state() _toolErrorsOnly = null;
 
+  // Last topic card revealed, with the row it sits in; see revealSelectedTopic().
+  _revealed = null;
+
   static styles = css`
     :host {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    /* The inner root is the size container; the page's @container rule and the Tailwind @min- variants measure it. */
+    .page-root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .page {
       min-width: 0;
@@ -107,6 +123,50 @@ export default class AnalyticsTemplate extends AIUXElement {
       flex-direction: column;
       gap: 12px;
       min-width: 0;
+    }
+    /* The filter column measures the filter bar's own width, so the panel and the bar switch at the same 40rem. */
+    .filters {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+    }
+    /* Below 40rem the bar shows one Filters button; this panel holds the same controls. From 40rem the bar
+       shows them, so the panel stays hidden there. */
+    .filter-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      min-width: 0;
+      border-radius: var(--radius-box, 12px);
+      background: var(--color-base-100);
+      box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+    }
+    .filter-panel.is-open {
+      display: flex;
+    }
+    @container (min-width: 40rem) {
+      .filter-panel,
+      .filter-panel.is-open {
+        display: none;
+      }
+    }
+    .panel-field {
+      display: block;
+      min-width: 0;
+    }
+    .panel-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 13px;
+      color: var(--color-text-primary);
+    }
+    .panel-switch input:focus-visible {
+      outline-style: solid;
+      outline-width: 2px;
+      outline-offset: 2px;
+      outline-color: var(--color-primary);
     }
     .heading-row {
       display: flex;
@@ -168,8 +228,14 @@ export default class AnalyticsTemplate extends AIUXElement {
       color: var(--color-text-primary);
     }
     @media (max-width: 39.99rem) {
-      .check {
+      .check,
+      .panel-switch {
         min-height: 44px;
+      }
+    }
+    @media (forced-colors: active) {
+      .filter-panel {
+        border: 1px solid CanvasText;
       }
     }
     .link {
@@ -215,18 +281,25 @@ export default class AnalyticsTemplate extends AIUXElement {
     emit(this, 'dbp-analytics:topic-change', {topic: id});
   }
 
-  // On a narrow screen the topic row scrolls; bring the selected card into view.
-  scrollSelectedTopic() {
+  // Brings the selected topic card into view by scrolling its row sideways (below 40rem the row scrolls).
+  // Only the row's scrollLeft changes, so the window never scrolls. It runs once per (row, topic) pair:
+  // a data change that keeps the same topic leaves the row where it is, and a new row element (a tab
+  // switch back to Overview) or a new selected topic reveals again.
+  revealSelectedTopic() {
+    const row = this.renderRoot.querySelector('.topic-row');
     const id = this.currentTopic();
-    this.renderRoot.querySelector(`[data-topic="${CSS.escape(id)}"]`)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    const card = row?.querySelector(`[data-topic="${CSS.escape(id)}"]`);
+    if (!row || !card || (this._revealed?.row === row && this._revealed?.id === id)) return;
+    this._revealed = {row, id};
+    const rowBox = row.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    if (cardBox.left < rowBox.left) row.scrollLeft -= rowBox.left - cardBox.left;
+    else if (cardBox.right > rowBox.right) row.scrollLeft += cardBox.right - rowBox.right;
   }
 
-  // First render and every new `data` bring the selected topic into view; clicks do it in onTopic's wake.
-  updated(changed) {
-    if (changed.has('data') || changed.has('_topic')) {
-      // Wait a frame: the cards take their final width only after this render is laid out.
-      requestAnimationFrame(() => this.scrollSelectedTopic());
-    }
+  updated() {
+    // Wait a frame: the cards take their final width only after this render is laid out.
+    requestAnimationFrame(() => this.revealSelectedTopic());
   }
 
   // Stale and partial data: a warning badge above the share bar, which has no state of its own.
@@ -285,7 +358,7 @@ export default class AnalyticsTemplate extends AIUXElement {
   }
 
   renderFilters(filters) {
-    return html`<div class="stack">
+    return html`<div class="stack filters">
       <x-2350307-dashboar-dashboard-boilerplate-filter-bar
         .range=${filters.range ?? {}}
         .presets=${filters.presets ?? []}
@@ -293,9 +366,53 @@ export default class AnalyticsTemplate extends AIUXElement {
         .compare=${filters.compare ?? null}
         refresh-label=${filters.refreshLabel ?? ''}
         .appliedCount=${filters.appliedCount ?? 0}
+        .filtersExpanded=${this._filtersOpen}
         @dbp-filter-bar:change=${(event) => emit(this, 'dbp-analytics:filter-change', event.detail)}
+        @dbp-filter-bar:refresh=${() => emit(this, 'dbp-analytics:refresh', {})}
+        @dbp-filter-bar:open-filters=${() => {
+          this._filtersOpen = !this._filtersOpen;
+        }}
       ></x-2350307-dashboar-dashboard-boilerplate-filter-bar>
+      ${this.renderFilterPanel(filters)}
       ${filters.periodText ? html`<p class="period">${filters.periodText}</p>` : nothing}
+    </div>`;
+  }
+
+  // Below 40rem the bar's Filters button opens this inline panel, which holds the bar's selects and compare
+  // switch. It emits the same details the bar does, so the page sees one filter-change either way.
+  renderFilterPanel(filters) {
+    const selects = Array.isArray(filters.selects) ? filters.selects : [];
+    const hasCompare = filters.compare !== null && filters.compare !== undefined;
+    if (selects.length === 0 && !hasCompare) return nothing;
+    return html`<div class="filter-panel ${this._filtersOpen ? 'is-open' : ''}" role="group" aria-label=${i18n.getMessage('Filter options')}>
+      ${selects.map(
+        (select) => html`<x-2350307-dashboar-dashboard-boilerplate-select-field
+          class="panel-field"
+          name=${select.id}
+          label=${select.label}
+          size="sm"
+          .options=${select.options ?? []}
+          .value=${select.value ?? ''}
+          @dbp-select-field:change=${(event) => emit(this, 'dbp-analytics:filter-change', {id: select.id, value: event.detail.value})}
+        ></x-2350307-dashboar-dashboard-boilerplate-select-field>`
+      )}
+      ${hasCompare
+        ? html`<label class="panel-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              class="aiux-toggle"
+              aria-checked=${filters.compare ? 'true' : 'false'}
+              .checked=${live(Boolean(filters.compare))}
+              @change=${(event) => {
+                emit(this, 'dbp-analytics:filter-change', {compare: event.target.checked});
+                // Resync the switch to the host's value now: live() puts the native state back if the host did not update.
+                this.requestUpdate();
+              }}
+            />
+            <span>${filters.compareLabel || i18n.getMessage('Compare to previous period')}</span>
+          </label>`
+        : nothing}
     </div>`;
   }
 
@@ -442,7 +559,7 @@ export default class AnalyticsTemplate extends AIUXElement {
         <h2 id="flow2-heading" class="h2">${flow2.heading}</h2>
         ${flow2.link ? html`<a class="link" href=${safeHref(flow2.link.href)}>${flow2.link.label}</a>` : nothing}
       </div>
-      <div class="flex gap-3 min-w-0 overflow-x-auto snap-x snap-mandatory @min-[40rem]:grid @min-[40rem]:grid-cols-3 @min-[40rem]:overflow-visible @min-[40rem]:snap-none @min-[64rem]:grid-cols-5" role="group" aria-label=${i18n.getMessage('Case topics')}>
+      <div class="topic-row flex gap-3 min-w-0 overflow-x-auto snap-x snap-mandatory @min-[40rem]:grid @min-[40rem]:grid-cols-3 @min-[40rem]:overflow-visible @min-[40rem]:snap-none @min-[64rem]:grid-cols-5" role="group" aria-label=${i18n.getMessage('Case topics')}>
         ${(flow2.topics ?? []).map(
           (item) => html`<x-2350307-dashboar-dashboard-boilerplate-toggle-card
             class="shrink-0 basis-[72%] snap-start min-w-0 @min-[40rem]:basis-auto"
@@ -621,18 +738,20 @@ export default class AnalyticsTemplate extends AIUXElement {
       label: item.count === undefined ? item.label : i18n.getMessage('{0} ({1})', [item.label, item.count])
     }));
     const activeLabel = (data.tabs ?? []).find((item) => item.id === tab)?.label ?? '';
-    return html`<div class="page bg-base-200">
-      ${this.renderHeader(data.header ?? {heading: ''})}
-      ${this.renderFilters(data.filters ?? {})}
-      <aiux-tab-group
-        variant="bordered"
-        tablist-label=${i18n.getMessage('Analytics views')}
-        .activeTab=${tab}
-        .tabs=${tabs}
-        @aiux-tab-group:tab-change=${(event) => this.onTab(event)}
-      ></aiux-tab-group>
-      <div role="tabpanel" class="stack" aria-label=${activeLabel}>
-        ${this.renderPanel(tab, data)}
+    return html`<div class="page-root">
+      <div class="page bg-base-200">
+        ${this.renderHeader(data.header ?? {heading: ''})}
+        ${this.renderFilters(data.filters ?? {})}
+        <aiux-tab-group
+          variant="bordered"
+          tablist-label=${i18n.getMessage('Analytics views')}
+          .activeTab=${tab}
+          .tabs=${tabs}
+          @aiux-tab-group:tab-change=${(event) => this.onTab(event)}
+        ></aiux-tab-group>
+        <div role="tabpanel" class="stack" aria-label=${activeLabel}>
+          ${this.renderPanel(tab, data)}
+        </div>
       </div>
     </div>`;
   }

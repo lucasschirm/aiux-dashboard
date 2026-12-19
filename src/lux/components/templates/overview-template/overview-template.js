@@ -1,5 +1,6 @@
 import {html, css, nothing} from 'lit';
-import {customElement, property} from 'lit/decorators.js';
+import {live} from 'lit/directives/live.js';
+import {customElement, property, state} from 'lit/decorators.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import '../../atoms/status-badge/status-badge.js';
@@ -46,9 +47,12 @@ const showsContent = (state) => SHOWS_CONTENT.has(state ?? 'ready');
  * Overview page: header with freshness and filters, KPI tiles, the agent-runs
  * chart card, a health score, three summaries and the activity lists. Each
  * section reads its own `state`, so one section can show an error while the
- * others render. The template holds no state; it re-emits the filter bar's
- * change and refresh as `dbp-overview:filter-change` and `dbp-overview:refresh`.
- * Layout breakpoints come from the template's own width (container query).
+ * others render. The filter bar's change and refresh are re-emitted as
+ * `dbp-overview:filter-change` and `dbp-overview:refresh`. Below 40rem the bar's
+ * Filters button toggles an inline panel with the same controls; the panel emits
+ * the same `filter-change` details as the bar: `{id, value}` for a select and
+ * `{compare}` for the compare switch. The template owns only `_filtersOpen`.
+ * Layout breakpoints come from the template's inner root (container query).
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-overview-template')
 export default class OverviewTemplate extends AIUXElement {
@@ -56,12 +60,21 @@ export default class OverviewTemplate extends AIUXElement {
   @property({type: Object, description: i18n.getMessage('Overview page data, as documented in the template')})
   data = {};
 
+  /** Whether the inline filter panel is open below 40rem. */
+  @state() _filtersOpen = false;
+
   static styles = css`
     :host {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    /* The inner root is the size container; the page's @container rule and the Tailwind @min- variants measure it. */
+    .page-root {
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     .page {
       min-width: 0;
@@ -97,12 +110,54 @@ export default class OverviewTemplate extends AIUXElement {
       color: var(--color-text-tertiary);
       overflow-wrap: anywhere;
     }
+    /* The filter column is a container of the filter bar's own width, so the panel and the bar switch at the same 40rem. */
     .filters {
       display: flex;
       flex-direction: column;
       gap: 8px;
       min-width: 0;
       max-width: 100%;
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+    }
+    /* Below 40rem the bar shows one Filters button; this panel holds the same controls. From 40rem the bar
+       shows them, so the panel stays hidden there. */
+    .filter-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      min-width: 0;
+      border-radius: var(--radius-box, 12px);
+      background: var(--color-base-100);
+      box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+    }
+    .filter-panel.is-open {
+      display: flex;
+    }
+    @container (min-width: 40rem) {
+      .filter-panel,
+      .filter-panel.is-open {
+        display: none;
+      }
+    }
+    .panel-field {
+      display: block;
+      min-width: 0;
+    }
+    .panel-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 13px;
+      color: var(--color-text-primary);
+    }
+    .panel-switch input:focus-visible {
+      outline-style: solid;
+      outline-width: 2px;
+      outline-offset: 2px;
+      outline-color: var(--color-primary);
     }
     .footer-link {
       font-size: 13px;
@@ -121,6 +176,14 @@ export default class OverviewTemplate extends AIUXElement {
         min-height: 44px;
         display: inline-flex;
         align-items: center;
+      }
+      .panel-switch {
+        min-height: 44px;
+      }
+    }
+    @media (forced-colors: active) {
+      .filter-panel {
+        border: 1px solid CanvasText;
       }
     }
   `;
@@ -206,10 +269,53 @@ export default class OverviewTemplate extends AIUXElement {
         refresh-label=${filters.refreshLabel ?? ''}
         status=${filters.status ?? ''}
         .appliedCount=${filters.appliedCount ?? 0}
+        .filtersExpanded=${this._filtersOpen}
         @dbp-filter-bar:change=${(event) => emit(this, 'dbp-overview:filter-change', event.detail)}
         @dbp-filter-bar:refresh=${() => emit(this, 'dbp-overview:refresh', {})}
+        @dbp-filter-bar:open-filters=${() => {
+          this._filtersOpen = !this._filtersOpen;
+        }}
       ></x-2350307-dashboar-dashboard-boilerplate-filter-bar>
+      ${this.renderFilterPanel(filters)}
       ${filters.periodText ? html`<p class="period">${filters.periodText}</p>` : nothing}
+    </div>`;
+  }
+
+  // Below 40rem the bar's Filters button opens this inline panel, which holds the bar's selects and compare
+  // switch. It emits the same details the bar does, so the page sees one filter-change either way.
+  renderFilterPanel(filters) {
+    const selects = Array.isArray(filters.selects) ? filters.selects : [];
+    const hasCompare = filters.compare !== null && filters.compare !== undefined;
+    if (selects.length === 0 && !hasCompare) return nothing;
+    return html`<div class="filter-panel ${this._filtersOpen ? 'is-open' : ''}" role="group" aria-label=${i18n.getMessage('Filter options')}>
+      ${selects.map(
+        (select) => html`<x-2350307-dashboar-dashboard-boilerplate-select-field
+          class="panel-field"
+          name=${select.id}
+          label=${select.label}
+          size="sm"
+          .options=${select.options ?? []}
+          .value=${select.value ?? ''}
+          @dbp-select-field:change=${(event) => emit(this, 'dbp-overview:filter-change', {id: select.id, value: event.detail.value})}
+        ></x-2350307-dashboar-dashboard-boilerplate-select-field>`
+      )}
+      ${hasCompare
+        ? html`<label class="panel-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              class="aiux-toggle"
+              aria-checked=${filters.compare ? 'true' : 'false'}
+              .checked=${live(Boolean(filters.compare))}
+              @change=${(event) => {
+                emit(this, 'dbp-overview:filter-change', {compare: event.target.checked});
+                // Resync the switch to the host's value now: live() puts the native state back if the host did not update.
+                this.requestUpdate();
+              }}
+            />
+            <span>${filters.compareLabel || i18n.getMessage('Compare to previous period')}</span>
+          </label>`
+        : nothing}
     </div>`;
   }
 
@@ -341,18 +447,20 @@ export default class OverviewTemplate extends AIUXElement {
 
   render() {
     const data = this.data ?? {};
-    return html`<div class="page bg-base-200">
-      ${this.renderHeader(data.header ?? {})}
-      ${this.renderFilters(data.filters ?? {})}
-      ${this.renderKpis(data.kpis ?? {})}
-      <div class="grid grid-cols-1 gap-4 @min-[64rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        ${this.renderTrend(data.trend ?? {})}
-        ${this.renderHealth(data.health ?? {})}
-      </div>
-      ${this.renderSummaries(data.summaries ?? {})}
-      <div class="grid grid-cols-1 gap-4 @min-[64rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        ${this.renderActivity(data.attention ?? {}, 'attention')}
-        ${this.renderActivity(data.recent ?? {}, 'recent', {link: data.recent?.link})}
+    return html`<div class="page-root">
+      <div class="page bg-base-200">
+        ${this.renderHeader(data.header ?? {})}
+        ${this.renderFilters(data.filters ?? {})}
+        ${this.renderKpis(data.kpis ?? {})}
+        <div class="grid grid-cols-1 gap-4 @min-[64rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          ${this.renderTrend(data.trend ?? {})}
+          ${this.renderHealth(data.health ?? {})}
+        </div>
+        ${this.renderSummaries(data.summaries ?? {})}
+        <div class="grid grid-cols-1 gap-4 @min-[64rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          ${this.renderActivity(data.attention ?? {}, 'attention')}
+          ${this.renderActivity(data.recent ?? {}, 'recent', {link: data.recent?.link})}
+        </div>
       </div>
     </div>`;
   }
