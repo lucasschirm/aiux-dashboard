@@ -332,9 +332,12 @@ export default class OverlayPanel extends AIUXElement {
     }
     /* Header and footer actions come from the page: a plain button style that the
        page's own styles override (outer styles win over ::slotted). */
-    ::slotted(button) {
+    ::slotted(:is(button, a)) {
+      display: inline-flex;
+      align-items: center;
       min-height: 2.25rem;
       padding: 0 12px;
+      text-decoration: none;
       border: 1px solid var(--color-border-default);
       border-radius: 8px;
       background: var(--color-base-100);
@@ -348,12 +351,12 @@ export default class OverlayPanel extends AIUXElement {
       border-color: var(--color-primary);
       color: var(--color-base-100);
     }
-    ::slotted(button:focus-visible) {
+    ::slotted(:is(button, a):focus-visible) {
       outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
     @media (max-width: 39.99rem) {
-      ::slotted(button) {
+      ::slotted(:is(button, a)) {
         min-height: 44px;
       }
     }

@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
-import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-tag-input';
 const host = (page) => page.locator(HOST);
@@ -127,4 +127,59 @@ test('Long tags stay inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-molecules-tag-input--long-text', {width: 320});
   await expect(host(page).getByText('resume_course_after_a_long_break', {exact: false})).toBeVisible();
   await expectNoOverflow(page, '.ti-box');
+});
+
+test('Required marks the label with a visible asterisk and sets aria-required', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--default');
+  await setProps(page, {required: true});
+  await expect(host(page).locator('.ti-label')).toContainText('*');
+  await expect(input(page)).toHaveAttribute('aria-required', 'true');
+});
+
+test('An error sets aria-invalid, describes the input with the error and is announced', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--default');
+  await setProps(page, {required: true, error: 'Intents is required'});
+  await expect(input(page)).toHaveAttribute('aria-invalid', 'true');
+  const errorId = await input(page).getAttribute('aria-describedby');
+  await expect(host(page).locator(`[id="${errorId.split(' ')[0]}"]`)).toHaveText('Intents is required');
+  await expect(host(page).getByRole('alert').filter({hasText: 'Intents is required'})).toHaveCount(1);
+});
+
+test('A hint is shown and described by the input', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--default');
+  await setProps(page, {hint: 'Pick one or more intents.'});
+  await expect(input(page)).toHaveAccessibleDescription('Pick one or more intents.');
+});
+
+test('Desktop height is kept inside a narrow wrapper at 1280px', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--default', {width: 1280});
+  await page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.style.width = '240px';
+  });
+  expect((await input(page).boundingBox()).height).toBeLessThan(44);
+});
+
+test('Required story marks the label, sets aria-required and describes the input with its hint', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--required');
+  await expect(host(page).locator('.ti-label')).toContainText('*');
+  await expect(input(page)).toHaveAttribute('aria-required', 'true');
+  await expect(input(page)).toHaveAccessibleDescription('Pick one or more intents.');
+});
+
+test('WithError story is aria-invalid and announces the error', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--with-error');
+  await expect(input(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(host(page).getByRole('alert').filter({hasText: 'Intents is required'})).toHaveCount(1);
+});
+
+test('The tag label matches the text-field label type', async ({page}) => {
+  const labelType = (locator) =>
+    locator.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {size: s.fontSize, weight: s.fontWeight};
+    });
+  await openStory(page, 'components-molecules-text-field--default');
+  const text = await labelType(page.locator('x-2350307-dashboar-dashboard-boilerplate-text-field').locator('label').first());
+  await openStory(page, 'components-molecules-tag-input--default');
+  expect(await labelType(host(page).locator('.ti-label'))).toEqual(text);
 });

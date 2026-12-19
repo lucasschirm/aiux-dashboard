@@ -37,6 +37,10 @@ const CONTENT =
 const FOOTER =
   '<button slot="footer" type="button" class="aiux-btn aiux-btn-sm">Cancel</button><button slot="footer" type="button" class="aiux-btn aiux-btn-sm aiux-btn-primary">Save</button>';
 
+// A link in the footer: the page supplies the link and the panel styles it like the buttons.
+const FOOTER_LINK =
+  '<button slot="footer" type="button" class="aiux-btn aiux-btn-sm">Close</button><a slot="footer" class="aiux-btn aiux-btn-sm aiux-btn-primary" href="admin">Edit widget in Admin</a>';
+
 const EXTRA = '<button slot="header-extra" type="button" class="aiux-btn aiux-btn-sm">Edit</button>';
 
 const LONG_BODY = Array.from(
@@ -73,6 +77,8 @@ export const Sheet = {args: {placement: 'bottom', heading: 'Filters', descriptio
 export const Center = {args: {placement: 'center', heading: 'Delete this widget?', description: ''}};
 
 export const WithFooter = {args: {placement: 'end', footer: FOOTER}};
+
+export const WithFooterLink = {args: {placement: 'end', heading: 'Widget detail', description: '', footer: FOOTER_LINK}};
 
 export const WithHeaderExtra = {args: {placement: 'end', extra: EXTRA}};
 

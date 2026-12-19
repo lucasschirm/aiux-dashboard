@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
-import {captureEvents, expectNoOverflow} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, setProps} from './support/components.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-cascade-select';
 const host = (page) => page.locator(HOST);
@@ -68,4 +68,31 @@ test('Long text stays inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-molecules-cascade-select--long-text', {width: 320});
   await expect(host(page).getByText('Job to be done for the learner', {exact: false})).toBeVisible();
   await expectNoOverflow(page, '.cs');
+});
+
+test('Required marks every level and sets aria-required on each select', async ({page}) => {
+  await openStory(page, 'components-molecules-cascade-select--default');
+  await setProps(page, {required: true});
+  await expect(jtbd(page)).toHaveAttribute('aria-required', 'true');
+});
+
+test('An error marks the first empty level invalid and is announced', async ({page}) => {
+  await openStory(page, 'components-molecules-cascade-select--partial');
+  await setProps(page, {required: true, error: 'Intent sub-category is required'});
+  await expect(subcategory(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(jtbd(page)).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(host(page).getByRole('alert').filter({hasText: 'Intent sub-category is required'})).toHaveCount(1);
+});
+
+test('Required story marks every level as required', async ({page}) => {
+  await openStory(page, 'components-molecules-cascade-select--required');
+  for (const name of ['JTBD', 'Intent category', 'Intent sub-category']) {
+    await expect(page.locator('x-2350307-dashboar-dashboard-boilerplate-cascade-select').getByRole('combobox', {name})).toHaveAttribute('aria-required', 'true');
+  }
+});
+
+test('WithError story marks the empty sub-category invalid and announces it', async ({page}) => {
+  await openStory(page, 'components-molecules-cascade-select--with-error');
+  await expect(subcategory(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(host(page).getByRole('alert').filter({hasText: 'Intent sub-category is required'})).toHaveCount(1);
 });

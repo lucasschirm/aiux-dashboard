@@ -202,6 +202,20 @@ test('Footer buttons are slotted: 8px apart and 44px tall at 320px', async ({pag
   expect(save.height).toBeGreaterThanOrEqual(44);
 });
 
+test('A slotted footer link is styled as a button: no underline, inline flex, 44px at 320px', async ({page}) => {
+  await openStory(page, 'components-molecules-overlay-panel--with-footer-link', {width: 320});
+  const link = host(page).getByRole('link', {name: 'Edit widget in Admin'});
+  await expect(link).toBeVisible();
+  const style = await link.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {decoration: s.textDecorationLine, display: s.display, align: s.alignItems};
+  });
+  // The page's own aiux-btn class may set display: flex; the panel supplies none, underline or alignment.
+  expect(['flex', 'inline-flex']).toContain(style.display);
+  expect(style).toMatchObject({decoration: 'none', align: 'center'});
+  expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
 test('The body is a focusable region only while its content overflows', async ({page}) => {
   await openStory(page, 'components-molecules-overlay-panel--default', {width: 1280});
   const body = host(page).locator('.body');

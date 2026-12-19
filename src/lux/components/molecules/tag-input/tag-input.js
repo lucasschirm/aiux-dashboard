@@ -31,6 +31,15 @@ export default class TagInput extends AIUXElement {
   @property({type: Number, description: i18n.getMessage('Maximum number of tags; 0 means unlimited')})
   max = 0;
 
+  @property({type: Boolean, description: i18n.getMessage('Mark the field as required')})
+  required = false;
+
+  @property({type: String, description: i18n.getMessage('Error message; marks the field invalid')})
+  error = '';
+
+  @property({type: String, description: i18n.getMessage('Help text shown below the field')})
+  hint = '';
+
   @state() _query = '';
 
   @state() _open = false;
@@ -53,13 +62,30 @@ export default class TagInput extends AIUXElement {
       outline-offset: 2px;
       outline-color: var(--color-primary);
     }
+    /* Same label type as text-field and select-field (the packaged aiux-label). */
     .ti-label {
       display: block;
+      min-width: 0;
+      max-width: 100%;
       margin-bottom: 4px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: var(--color-base-content);
+      white-space: normal;
       overflow-wrap: anywhere;
+    }
+    .ti-label.is-error,
+    .ti-error {
+      color: var(--color-error);
+    }
+    .ti-error,
+    .ti-hint {
+      margin: 4px 0 0;
+      font-size: 0.75rem;
+      overflow-wrap: anywhere;
+    }
+    .ti-hint {
+      color: var(--color-text-tertiary);
+    }
+    .ti-box.is-error {
+      border-color: var(--color-error);
     }
     .ti-box {
       position: relative;
@@ -145,8 +171,8 @@ export default class TagInput extends AIUXElement {
       color: var(--color-text-secondary);
       overflow-wrap: anywhere;
     }
-    /* Touch targets: 44px input and suggestion rows in a container narrower than 40rem. */
-    @container (max-width: 39.99rem) {
+    /* Touch targets follow the viewport (device size), never the component width. */
+    @media (max-width: 39.99rem) {
       .ti-input {
         min-height: 44px;
       }
@@ -246,9 +272,16 @@ export default class TagInput extends AIUXElement {
     const showList = this._open && !this._atMax() && available.length > 0;
     const active = showList ? Math.min(this._active, available.length - 1) : -1;
     const tags = Array.isArray(this.value) ? this.value : [];
+    const errorId = `${this._uid}-error`;
+    const hintId = `${this._uid}-hint`;
+    const describedBy = [this.error ? errorId : '', this.hint ? hintId : ''].filter(Boolean).join(' ') || nothing;
     return html`
-      <label class="ti-label" for=${inputId}>${this.label}</label>
-      <div class="ti-box">
+      <label class="aiux-label ti-label ${this.error ? 'is-error' : ''}" for=${inputId}
+        >${this.label}${this.required
+          ? html`<span aria-hidden="true" title=${i18n.getMessage('Required')}> *</span>`
+          : nothing}</label
+      >
+      <div class="ti-box ${this.error ? 'is-error' : ''}">
         ${tags.map(
           (tag, index) => html`<span class="ti-chip">
             <x-2350307-dashboar-dashboard-boilerplate-status-badge tone="primary" label=${tag}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
@@ -273,6 +306,9 @@ export default class TagInput extends AIUXElement {
           aria-controls=${listId}
           aria-activedescendant=${active >= 0 ? `${this._uid}-opt-${active}` : nothing}
           placeholder=${this._atMax() ? nothing : this.placeholder || nothing}
+          aria-required=${this.required ? 'true' : nothing}
+          aria-invalid=${this.error ? 'true' : nothing}
+          aria-describedby=${describedBy}
           .value=${this._query}
           @input=${this._onInput}
           @keydown=${this._onKeydown}
@@ -298,6 +334,8 @@ export default class TagInput extends AIUXElement {
           )}
         </ul>
       </div>
+      ${this.error ? html`<p id=${errorId} role="alert" class="ti-error">${this.error}</p>` : nothing}
+      ${this.hint ? html`<p id=${hintId} class="ti-hint">${this.hint}</p>` : nothing}
       ${this._atMax()
         ? html`<p class="ti-limit" role="status">${i18n.getMessage('Maximum of {0} tags reached', [String(this.max)])}</p>`
         : nothing}

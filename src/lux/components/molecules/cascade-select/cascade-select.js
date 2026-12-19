@@ -26,6 +26,12 @@ export default class CascadeSelect extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Help text shown under the levels')})
   hint = '';
 
+  @property({type: Boolean, description: i18n.getMessage('Mark every level as required')})
+  required = false;
+
+  @property({type: String, description: i18n.getMessage('Error message; wired to the first level that has no value')})
+  error = '';
+
   static styles = css`
     :host {
       display: block;
@@ -78,6 +84,9 @@ export default class CascadeSelect extends AIUXElement {
 
   render() {
     const levels = Array.isArray(this.levels) ? this.levels : [];
+    // The error belongs to the first level with no value (or the last level when all are chosen).
+    const firstEmpty = levels.findIndex((_, index) => !this.value[index]);
+    const errorLevel = firstEmpty >= 0 ? firstEmpty : levels.length - 1;
     return html`
       <div class="cs">
         ${levels.map((level, index) => html`<x-2350307-dashboar-dashboard-boilerplate-select-field
@@ -87,6 +96,8 @@ export default class CascadeSelect extends AIUXElement {
           placeholder=${level.placeholder || i18n.getMessage('Choose…')}
           .options=${this._optionsAt(index)}
           ?disabled=${index > 0 && !this.value[index - 1]}
+          ?required=${this.required}
+          error=${this.error && index === errorLevel ? this.error : nothing}
           hint=${index === levels.length - 1 && this.hint ? this.hint : nothing}
           @dbp-select-field:change=${(event) => {
             event.stopPropagation();

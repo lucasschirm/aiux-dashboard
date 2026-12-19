@@ -3,8 +3,9 @@ import './cascade-select.js';
 
 const TAG = 'x-2350307-dashboar-dashboard-boilerplate-cascade-select';
 
-const cascade = ({levels, tree, value, hint}) =>
-  `<${TAG} levels="${json(levels)}" tree="${json(tree)}" value="${json(value)}" hint="${attr(hint)}"></${TAG}>`;
+const cascade = ({levels, tree, value, hint, required, error}) =>
+  `<${TAG} levels="${json(levels)}" tree="${json(tree)}" value="${json(value)}" hint="${attr(hint)}"` +
+  `${required ? ' required' : ''}${error ? ` error="${attr(error)}"` : ''}></${TAG}>`;
 
 // Admin board TAX: JTBD → intent category → intent sub-category.
 const TAX = {
@@ -36,6 +37,14 @@ export const Default = {};
 export const Partial = {args: {value: ['learn', 'Training']}};
 
 export const Complete = {args: {value: ['learn', 'Training', 'Course progress']}};
+
+// Required: every level is marked and announced as required.
+export const Required = {args: {value: ['learn', 'Training'], required: true}};
+
+// Required with the sub-category missing: the error sits on the first empty level.
+export const WithError = {
+  args: {value: ['learn', 'Training'], required: true, error: 'Intent sub-category is required'}
+};
 
 export const Empty = {args: {tree: {}, value: [], hint: ''}};
 

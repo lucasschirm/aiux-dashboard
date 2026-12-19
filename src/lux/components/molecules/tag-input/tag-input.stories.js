@@ -3,8 +3,9 @@ import './tag-input.js';
 
 const TAG = 'x-2350307-dashboar-dashboard-boilerplate-tag-input';
 
-const tags = ({label, value, suggestions, placeholder, max}) =>
-  `<${TAG} label="${attr(label)}" value="${json(value)}" suggestions="${json(suggestions)}" placeholder="${attr(placeholder)}" max="${attr(max)}"></${TAG}>`;
+const tags = ({label, value, suggestions, placeholder, max, required, error, hint}) =>
+  `<${TAG} label="${attr(label)}" value="${json(value)}" suggestions="${json(suggestions)}" placeholder="${attr(placeholder)}" max="${attr(max)}"` +
+  `${required ? ' required' : ''}${error ? ` error="${attr(error)}"` : ''}${hint ? ` hint="${attr(hint)}"` : ''}></${TAG}>`;
 
 const INTENTS = ['resume_course', 'credits_expiry', 'exam_booking', 'case_status', 'network_access'];
 
@@ -38,6 +39,12 @@ export const WithSuggestions = {
 };
 
 export const Empty = {args: {value: [], placeholder: 'Search intents…'}};
+
+// Required: the label shows the asterisk and the input is aria-required. The hint is described by the input.
+export const Required = {args: {required: true, hint: 'Pick one or more intents.'}};
+
+// Required and empty after a submit attempt: the error is announced and the input is aria-invalid.
+export const WithError = {args: {value: [], required: true, error: 'Intents is required', hint: 'Pick one or more intents.'}};
 
 export const AtMax = {args: {value: ['resume_course', 'credits_expiry'], max: 2}};
 

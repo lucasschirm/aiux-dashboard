@@ -427,6 +427,7 @@ Templates own transient UI state (active tab, open drawer, flipped card, selecte
 
 ## Known gaps (packaged components)
 
+- `aiux-alert-message` in dark mode renders `success` olive and `info` green (platform dark tokens); meaning stays in the text, so not colour-only, but the tones read oddly.
 - `aiux-date-range-picker` trigger is 38px tall below 40rem (rule: 44px) and exposes no part/size hook to raise it; recorded for the platform owner, not worked around.
 
 ---
