@@ -311,17 +311,18 @@ export default class OverlayPanel extends AIUXElement {
       overflow: auto;
       overscroll-behavior: contain;
       padding: 20px;
-      /* Matches the padding above: slotted content can pull sticky actions out to the body edge. */
+      /* Matches the padding above: slotted content can bleed out to the body edge with negative margins. */
       --dbp-overlay-pad: 20px;
-      /* Lets slotted sticky actions stay in view; focus scrolling keeps controls clear of that bar. */
-      --dbp-overlay-sticky: sticky;
-      scroll-padding-block-end: 5rem;
+      /* Slotted content that scrolls its own groups: a scroll container, and the inset that keeps its focus rings whole. */
+      --dbp-overlay-region-overflow: auto;
+      --dbp-overlay-region-ring: 4px;
       display: flex;
       flex-direction: column;
       gap: 20px;
     }
+    /* Slotted content keeps its height by default; content that fills the body sets --dbp-overlay-item-shrink: 1. */
     ::slotted(:not([slot])) {
-      flex-shrink: 0;
+      flex-shrink: var(--dbp-overlay-item-shrink, 0);
     }
     .foot {
       display: flex;

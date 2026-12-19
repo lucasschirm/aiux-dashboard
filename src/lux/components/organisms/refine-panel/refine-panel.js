@@ -47,17 +47,42 @@ export default class RefinePanel extends AIUXElement {
   _sourceKey = null;
 
   static styles = css`
+    /* Inside overlay-panel the host fills the body's remaining height and bleeds to the body edges
+       through its negative margins, so nothing overflows. Standalone, all of this is inert and the
+       panel sizes to its content. --dbp-overlay-pad is set by overlay-panel (0 when standalone). */
     :host {
-      display: block;
-      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
       min-width: 0;
-      max-width: 100%;
+      min-height: 0;
+      --dbp-overlay-item-shrink: 1;
+      --_inset: var(--dbp-overlay-pad, 0px);
+      margin-inline: calc(-1 * var(--dbp-overlay-pad, 0px));
+      margin-bottom: calc(-1 * var(--dbp-overlay-pad, 0px));
     }
     .panel {
       display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+    /* Inside an overlay the groups scroll and the action bar below sits clear of them; the ring
+       inset keeps focus rings from being clipped by that scroll container. Standalone nothing
+       scrolls or clips, so the region adds no inset. */
+    .region {
+      display: flex;
+      flex: 1 1 auto;
       flex-direction: column;
       gap: 16px;
+      min-height: 0;
       min-width: 0;
+      overflow: var(--dbp-overlay-region-overflow, visible);
+      overscroll-behavior: contain;
+      /* Focus scrolling keeps the focused control clear of the action bar below. */
+      scroll-padding-block: 8px;
+      padding: var(--dbp-overlay-region-ring, 0px) var(--_inset) 28px;
     }
     fieldset {
       min-width: 0;
@@ -111,25 +136,20 @@ export default class RefinePanel extends AIUXElement {
       font-size: 13px;
       color: var(--color-text-tertiary);
     }
-    /* Sticky actions: in a sheet or drawer the bar stays at the bottom of the scrolling body. The
-       --dbp-overlay-pad variable is set by overlay-panel to its body padding (0 when standalone). */
     .foot {
       display: flex;
+      flex-shrink: 0;
       flex-wrap: wrap;
       gap: 8px;
       min-width: 0;
-      /* Sticky only inside an overlay (overlay-panel sets --dbp-overlay-sticky); standalone it stays in flow. */
-      position: var(--dbp-overlay-sticky, static);
-      bottom: calc(-1 * var(--dbp-overlay-pad, 0px));
-      margin-inline: calc(-1 * var(--dbp-overlay-pad, 0px));
-      margin-bottom: calc(-1 * var(--dbp-overlay-pad, 0px));
-      padding: 12px var(--dbp-overlay-pad, 0px);
+      padding: 12px var(--_inset);
       background: var(--color-base-100);
-      z-index: 1;
       border-top: 1px solid var(--color-border-subtle);
     }
     .reset {
       flex: 1 1 6rem;
+      min-height: 24px;
+      min-width: 24px;
     }
     .apply {
       flex: 2 1 8rem;
@@ -288,7 +308,7 @@ export default class RefinePanel extends AIUXElement {
     const groups = this._groupList();
     return html`
       <div class="panel">
-        ${groups.map((group) => this._group(group))}
+        <div class="region">${groups.map((group) => this._group(group))}</div>
         <div class="foot">
           <button type="button" class="reset aiux-btn aiux-btn-sm ${FOCUS_RING}" @click=${this._reset}>
             ${i18n.getMessage('Reset')}

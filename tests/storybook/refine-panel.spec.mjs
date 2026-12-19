@@ -261,3 +261,43 @@ test('Standalone at 320 the actions are not sticky', async ({page}) => {
   const position = await host(page).evaluate((el) => getComputedStyle(el.shadowRoot.querySelector('.foot')).position);
   expect(position).toBe('static');
 });
+
+test('The drawer body does not scroll horizontally at 320px', async ({page}) => {
+  await openStory(page, 'components-organisms-refine-panel--in-drawer', {width: 320});
+  const overflow = await host(page).locator('.panel').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const bodyOverflow = await page
+    .locator('x-2350307-dashboar-dashboard-boilerplate-overlay-panel')
+    .evaluate((el) => {
+      const body = el.shadowRoot.querySelector('.body');
+      return body.scrollWidth - body.clientWidth;
+    });
+  expect(bodyOverflow).toBeLessThanOrEqual(0);
+  // The action bar bleeds to both body edges (within 1px), so its divider spans the full body width.
+  const bleed = await page
+    .locator('x-2350307-dashboar-dashboard-boilerplate-overlay-panel')
+    .evaluate((el, tag) => {
+      const body = el.shadowRoot.querySelector('.body');
+      const foot = el.querySelector(tag).shadowRoot.querySelector('.foot');
+      const b = body.getBoundingClientRect();
+      const f = foot.getBoundingClientRect();
+      return {left: f.left - b.left, right: b.right - f.right};
+    }, HOST);
+  expect(Math.abs(bleed.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(bleed.right)).toBeLessThanOrEqual(1);
+});
+
+test('Default at 1280 aligns the first label with the panel and keeps space above the divider', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1280});
+  const m = await host(page).evaluate((el) => {
+    const root = el.shadowRoot;
+    const panel = root.querySelector('.panel').getBoundingClientRect();
+    const label = root.querySelector('.check').getBoundingClientRect();
+    const fieldsets = root.querySelectorAll('.region fieldset');
+    const lastRow = fieldsets[fieldsets.length - 1].getBoundingClientRect();
+    const divider = root.querySelector('.foot').getBoundingClientRect().top;
+    return {labelOffset: label.left - panel.left, gapAboveDivider: divider - lastRow.bottom};
+  });
+  expect(Math.abs(m.labelOffset)).toBeLessThanOrEqual(1);
+  expect(m.gapAboveDivider).toBeGreaterThanOrEqual(28);
+});
