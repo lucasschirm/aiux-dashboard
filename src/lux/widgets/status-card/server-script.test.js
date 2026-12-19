@@ -73,7 +73,7 @@ describe('status-card server script', () => {
     assert.equal(data.level, 'ok');
   });
 
-  it('defaults to the incident table and active=true', () => {
+  it('defaults to the incident table and the active filter', () => {
     installGlideAggregate({count: 4});
     const data = run({});
     assert.deepEqual(fake.constructed, ['incident']);
@@ -83,10 +83,19 @@ describe('status-card server script', () => {
     assert.equal(data.count, 4);
   });
 
-  it('passes a client query option to addEncodedQuery', () => {
+  it('maps the high_priority filter to a fixed encoded query', () => {
     installGlideAggregate({count: 2});
-    run({query: 'priority=1'});
-    assert.deepEqual(fake.encoded, ['priority=1']);
+    run({filter: 'high_priority'});
+    assert.deepEqual(fake.encoded, ['active=true^priority=1']);
+  });
+
+  it('rejects an unknown filter without constructing GlideAggregate', () => {
+    installGlideAggregate({count: 2});
+    const data = run({filter: 'priority=1'});
+    assert.equal(data.error, 'unsupported_filter');
+    assert.equal(data.count, undefined);
+    assert.deepEqual(fake.constructed, []);
+    assert.deepEqual(fake.encoded, []);
   });
 
   it('rejects a table outside the allowlist without constructing GlideAggregate', () => {

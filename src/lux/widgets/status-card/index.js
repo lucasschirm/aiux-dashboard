@@ -1,4 +1,4 @@
-import {html, css, isServer} from 'lit';
+import {html, css, isServer, nothing} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {
   AIUXWidgetElement,
@@ -31,10 +31,11 @@ export default class StatusCardWidget extends AIUXWidgetElement {
   static properties = {
     heading: {type: String},
     table: {type: String},
-    query: {type: String},
+    filter: {type: String},
     _status: {type: String, state: true},
     _count: {type: Number, state: true},
-    _level: {type: String, state: true}
+    _level: {type: String, state: true},
+    _busy: {type: Boolean, state: true}
   };
 
   static styles = css`
@@ -47,10 +48,11 @@ export default class StatusCardWidget extends AIUXWidgetElement {
     super();
     this.heading = '';
     this.table = 'incident';
-    this.query = 'active=true';
+    this.filter = 'active';
     this._status = 'loading';
     this._count = 0;
     this._level = 'ok';
+    this._busy = false;
     this._fetching = false; // in-flight guard, not reactive
   }
 
@@ -64,7 +66,14 @@ export default class StatusCardWidget extends AIUXWidgetElement {
   async load() {
     if (this._fetching) return;
     this._fetching = true;
-    this._status = 'loading';
+    // The first load and a retry show the loading paragraph. A reload from
+    // the ready state keeps the count and the Refresh button in the DOM, so
+    // keyboard focus is not lost.
+    if (this._status === 'ready') {
+      this._busy = true;
+    } else {
+      this._status = 'loading';
+    }
     try {
       const res = await this.server.get({});
       if (res && typeof res.count === 'number' && LEVELS.includes(res.level)) {
@@ -79,11 +88,13 @@ export default class StatusCardWidget extends AIUXWidgetElement {
     } catch {
       this._status = 'error';
     } finally {
+      this._busy = false;
       this._fetching = false;
     }
   }
 
   async _handleRefresh() {
+    if (this._fetching) return;
     await this.load();
     if (this._status === 'ready') {
       this.dispatchEvent(
@@ -93,6 +104,15 @@ export default class StatusCardWidget extends AIUXWidgetElement {
           detail: {count: this._count, level: this._level}
         })
       );
+    }
+  }
+
+  async _handleRetry(event) {
+    const hadFocus = this.renderRoot.activeElement === event.currentTarget;
+    await this.load();
+    if (hadFocus && this._status === 'ready') {
+      await this.updateComplete;
+      this.renderRoot.querySelector('[data-refresh]')?.focus();
     }
   }
 
@@ -115,14 +135,18 @@ export default class StatusCardWidget extends AIUXWidgetElement {
             <div class="text-4xl font-bold">${new Intl.NumberFormat().format(this._count)}</div>
             ${this._renderLevelBadge()}
           </div>
-          <button class="aiux-btn aiux-btn-sm mt-4" @click=${this._handleRefresh}>${i18n.getMessage('Refresh')}</button>
+          <button
+            class="aiux-btn aiux-btn-sm mt-4"
+            data-refresh
+            aria-disabled=${this._busy ? 'true' : nothing}
+            @click=${this._handleRefresh}>${i18n.getMessage('Refresh')}</button>
         `;
       case 'forbidden':
         return html`<p role="alert" class="mt-2 text-sm">${i18n.getMessage('You do not have access to this data.')}</p>`;
       case 'error':
         return html`
           <p role="alert" class="mt-2 text-sm">${i18n.getMessage('Could not load status.')}</p>
-          <button class="aiux-btn aiux-btn-sm mt-4" @click=${this.load}>${i18n.getMessage('Retry')}</button>
+          <button class="aiux-btn aiux-btn-sm mt-4" @click=${this._handleRetry}>${i18n.getMessage('Retry')}</button>
         `;
       default:
         return html`<p role="status" class="mt-2 text-sm">${i18n.getMessage('Loading status…')}</p>`;
@@ -132,7 +156,9 @@ export default class StatusCardWidget extends AIUXWidgetElement {
   render() {
     const heading = this.heading || i18n.getMessage('Status');
     return html`
-      <section class="aiux-card aiux-card-border bg-base-100 min-w-[16rem] p-4">
+      <section
+        class="aiux-card aiux-card-border bg-base-100 min-w-[16rem] p-4"
+        aria-busy=${this._busy ? 'true' : nothing}>
         <h3 class="break-words text-lg font-semibold">${heading}</h3>
         ${this._renderBody()}
       </section>

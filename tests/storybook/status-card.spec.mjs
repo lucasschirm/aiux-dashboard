@@ -82,6 +82,42 @@ test('Refresh refetches and emits status-card-refresh', async ({page}) => {
   expect(await calls(page, '/widget/')).toHaveLength(1);
 });
 
+test('Refresh keeps focus and previous data while reloading', async ({
+  page
+}) => {
+  await openStory(page, 'widgets-status-card--ok');
+  await expect(page.getByText('3', {exact: true})).toBeVisible();
+  await setWidgetMock(page, TAG, {count: 8, level: 'ok'}, {delay: 300});
+
+  const refresh = refreshButton(page);
+  const section = page.locator(HOST).locator('section');
+  await refresh.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByText('3', {exact: true})).toBeVisible();
+  await expect(section).toHaveAttribute('aria-busy', 'true');
+  await expect(refresh).toHaveAttribute('aria-disabled', 'true');
+  await expect(refresh).toBeFocused();
+
+  await expect(page.getByText('8', {exact: true})).toBeVisible();
+  await expect(section).not.toHaveAttribute('aria-busy');
+  await expect(refresh).not.toHaveAttribute('aria-disabled');
+  await expect(refresh).toBeFocused();
+});
+
+test('Retry moves focus to Refresh after recovery', async ({page}) => {
+  await openStory(page, 'widgets-status-card--error');
+  await expect(page.getByRole('alert')).toHaveText('Could not load status.');
+  await setWidgetMock(page, TAG, {count: 5, level: 'ok'});
+
+  const retry = page.locator(HOST).getByRole('button', {name: 'Retry'});
+  await retry.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByText('5', {exact: true})).toBeVisible();
+  await expect(refreshButton(page)).toBeFocused();
+});
+
 test('Double Refresh sends one request', async ({page}) => {
   await openStory(page, 'widgets-status-card--ok');
   await expect(page.getByText('3', {exact: true})).toBeVisible();
@@ -126,8 +162,9 @@ test('Server receives widget options', async ({page}) => {
   const [first] = await calls(page, '/widget/');
   expect(first.body.options).toMatchObject({
     table: 'incident',
-    query: 'active=true'
+    filter: 'active'
   });
+  expect(first.body.options).not.toHaveProperty('query');
 });
 
 test('LongHeading reflows at 320px', async ({page}) => {
@@ -144,8 +181,11 @@ test('LongHeading reflows at 320px', async ({page}) => {
 test('Platform and app Tailwind sheets apply', async ({page}) => {
   await openStory(page, 'widgets-status-card--ok');
 
-  // Platform sheet: .aiux-badge sets a 1.5rem height. Colours come from theme
-  // tokens, which the harness does not inject, so they are not asserted.
+  await expect(page.getByText('OK', {exact: true})).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)'
+  );
+  // Platform sheet: .aiux-badge sets a 1.5rem height.
   await expect(page.getByText('OK', {exact: true})).toHaveCSS(
     'height',
     '24px'

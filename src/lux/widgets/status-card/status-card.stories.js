@@ -11,10 +11,10 @@ export default {
   args: {
     heading: 'Open incidents',
     table: 'incident',
-    query: 'active=true'
+    filter: 'active'
   },
-  render: ({heading, table, query}) =>
-    `<x-2350307-dashboar-dashboard-boilerplate-status-card heading="${attr(heading)}" table="${attr(table)}" query="${attr(query)}"></x-2350307-dashboar-dashboard-boilerplate-status-card>`
+  render: ({heading, table, filter}) =>
+    `<x-2350307-dashboar-dashboard-boilerplate-status-card heading="${attr(heading)}" table="${attr(table)}" filter="${attr(filter)}"></x-2350307-dashboar-dashboard-boilerplate-status-card>`
 };
 
 export const Ok = {
