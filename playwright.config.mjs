@@ -11,7 +11,7 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: 'pnpm run storybook --ci --no-open',
+    command: 'pnpm run storybook --ci',
     url: 'http://localhost:6006/index.json',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000
