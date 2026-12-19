@@ -15,3 +15,7 @@ playwright-report/
 .storybook/.generated/
 tests/
 .storybook/
+
+# CI workflow and plan docs: developer tooling, not app source.
+.github/
+docs/
