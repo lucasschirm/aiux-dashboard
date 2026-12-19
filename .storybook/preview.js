@@ -20,10 +20,12 @@ await installAiuxMocks(router);
 const {generateThemeCSS} = await import('@servicenow/aiux/aiux-components-core');
 const {generateThemeVariablesCSS} = await import('@servicenow/aiux/aiux-theme');
 const themeBlocks = [
-  ...generateThemeCSS(AppTheme),
   // Base DaisyUI tokens (--color-base-100, ...). generateThemeCSS only emits
-  // the per-theme overrides, so the base set comes from this helper.
-  {id: 'aiux-theme-variables', css: generateThemeVariablesCSS()}
+  // the per-theme overrides, so the base set comes from this helper. It must
+  // come first: equal-specificity declarations later in <head> win, and the
+  // app's own theme has to override these defaults.
+  {id: 'aiux-theme-variables', css: generateThemeVariablesCSS()},
+  ...generateThemeCSS(AppTheme)
 ];
 for (const {id, css} of themeBlocks) {
   const style = document.createElement('style');
