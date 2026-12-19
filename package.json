@@ -6,7 +6,7 @@
   "scripts": {
     "build": "now-sdk build",
     "doctor": "aiux doctor",
-    "dev": "now-sdk run dev",
+    "dev": "PORT=8029 now-sdk run dev",
     "deploy": "now-sdk install",
     "deploy:reinstall": "now-sdk install --reinstall",
     "lint": "eslint .",
