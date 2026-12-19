@@ -34,6 +34,28 @@ test('LargeCount groups digits', async ({page}) => {
   await expect(page.getByText('1,234', {exact: true})).toBeVisible();
 });
 
+test('LargeCount survives a POSIX html lang', async ({page}) => {
+  // The widget runtime reports a failed render as a console error, not a page
+  // error, and keeps the previous DOM, so check both channels.
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await openStory(page, 'widgets-status-card--large-count');
+  await expect(page.getByText('1,234', {exact: true})).toBeVisible();
+
+  await page.evaluate(() => {
+    document.documentElement.lang = 'en_US';
+  });
+  await setWidgetMock(page, TAG, {count: 1234, level: 'critical'});
+  await refreshButton(page).click();
+
+  await expect(page.getByText('1,234', {exact: true})).toBeVisible();
+  await expect(refreshButton(page)).not.toHaveAttribute('aria-disabled');
+  expect(errors).toEqual([]);
+});
+
 test('Loading is announced', async ({page}) => {
   await openStory(page, 'widgets-status-card--loading');
 

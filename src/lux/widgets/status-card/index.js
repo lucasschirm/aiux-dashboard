@@ -21,8 +21,21 @@ const LEVELS = ['ok', 'warning', 'critical'];
 // page language (the ServiceNow user's language), not the browser default.
 const numberFormats = new Map();
 
+// Normalise a POSIX tag (en_US) to BCP 47 (en-US). An invalid tag falls back
+// to the browser default instead of throwing inside render.
+function resolveLocale() {
+  if (isServer) return undefined;
+  const raw = (document.documentElement.lang || navigator.language || '').replace(/_/g, '-');
+  try {
+    const [canonical] = Intl.getCanonicalLocales(raw);
+    return canonical || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function formatCount(count) {
-  const locale = isServer ? undefined : document.documentElement.lang || navigator.language;
+  const locale = resolveLocale();
   let format = numberFormats.get(locale);
   if (!format) {
     format = new Intl.NumberFormat(locale);
