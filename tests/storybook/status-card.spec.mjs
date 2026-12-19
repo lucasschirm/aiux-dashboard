@@ -195,3 +195,43 @@ test('Platform and app Tailwind sheets apply', async ({page}) => {
     '256px'
   );
 });
+
+test('Failed Refresh moves focus to Retry', async ({page}) => {
+  await openStory(page, 'widgets-status-card--ok');
+  await expect(page.getByText('3', {exact: true})).toBeVisible();
+  await setWidgetMock(page, TAG, null, {status: 500});
+
+  await refreshButton(page).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert')).toHaveText('Could not load status.');
+  await expect(
+    page.locator(HOST).getByRole('button', {name: 'Retry'})
+  ).toBeFocused();
+});
+
+test('Failed Retry keeps focus on Retry', async ({page}) => {
+  await openStory(page, 'widgets-status-card--error');
+  await expect(page.getByRole('alert')).toHaveText('Could not load status.');
+
+  const retry = page.locator(HOST).getByRole('button', {name: 'Retry'});
+  await retry.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(retry).toBeFocused();
+});
+
+test('Forbidden after Refresh focuses the access message', async ({page}) => {
+  await openStory(page, 'widgets-status-card--ok');
+  await expect(page.getByText('3', {exact: true})).toBeVisible();
+  await setWidgetMock(page, TAG, {error: 'forbidden'});
+
+  await refreshButton(page).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'You do not have access to this data.'
+  );
+  await expect(page.getByRole('alert')).toBeFocused();
+});

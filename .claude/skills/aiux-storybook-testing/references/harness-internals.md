@@ -64,9 +64,6 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
 - **`analytics-query-contract` stub exports `{}` for its schemas,** not zod
   `z.any()` as the dev server does. `.parse()` on them would throw. Only matters
   once a visualisation story exists; fix the stub then.
-- **Status-card loses focus when a Refresh fails** (`ready` → `error` re-renders
-  the body) **or when Retry fails again** (`error` → `loading` → `error` recreates
-  the button). Covered by no spec yet.
 
 ## Troubleshooting: symptom → cause → fix
 

@@ -66,6 +66,9 @@ export default class StatusCardWidget extends AIUXWidgetElement {
   async load() {
     if (this._fetching) return;
     this._fetching = true;
+    // The state change can remove the focused control (Refresh or Retry), so
+    // remember whether focus was inside the card and restore it after settling.
+    const hadFocus = this.renderRoot.activeElement !== null;
     // The first load and a retry show the loading paragraph. A reload from
     // the ready state keeps the count and the Refresh button in the DOM, so
     // keyboard focus is not lost.
@@ -91,6 +94,19 @@ export default class StatusCardWidget extends AIUXWidgetElement {
       this._busy = false;
       this._fetching = false;
     }
+    if (hadFocus) {
+      await this.updateComplete;
+      this._restoreFocus();
+    }
+  }
+
+  _restoreFocus() {
+    const target = {
+      ready: '[data-refresh]',
+      error: '[data-retry]',
+      forbidden: '[data-alert]'
+    }[this._status];
+    this.renderRoot.querySelector(target)?.focus();
   }
 
   async _handleRefresh() {
@@ -104,15 +120,6 @@ export default class StatusCardWidget extends AIUXWidgetElement {
           detail: {count: this._count, level: this._level}
         })
       );
-    }
-  }
-
-  async _handleRetry(event) {
-    const hadFocus = this.renderRoot.activeElement === event.currentTarget;
-    await this.load();
-    if (hadFocus && this._status === 'ready') {
-      await this.updateComplete;
-      this.renderRoot.querySelector('[data-refresh]')?.focus();
     }
   }
 
@@ -142,11 +149,11 @@ export default class StatusCardWidget extends AIUXWidgetElement {
             @click=${this._handleRefresh}>${i18n.getMessage('Refresh')}</button>
         `;
       case 'forbidden':
-        return html`<p role="alert" class="mt-2 text-sm">${i18n.getMessage('You do not have access to this data.')}</p>`;
+        return html`<p role="alert" tabindex="-1" data-alert class="mt-2 text-sm">${i18n.getMessage('You do not have access to this data.')}</p>`;
       case 'error':
         return html`
           <p role="alert" class="mt-2 text-sm">${i18n.getMessage('Could not load status.')}</p>
-          <button class="aiux-btn aiux-btn-sm mt-4" @click=${this._handleRetry}>${i18n.getMessage('Retry')}</button>
+          <button class="aiux-btn aiux-btn-sm mt-4" data-retry @click=${() => this.load()}>${i18n.getMessage('Retry')}</button>
         `;
       default:
         return html`<p role="status" class="mt-2 text-sm">${i18n.getMessage('Loading status…')}</p>`;
