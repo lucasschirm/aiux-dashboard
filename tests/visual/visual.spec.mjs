@@ -44,8 +44,11 @@ for (const story of stories) {
       for (const width of widths) {
         await open(page, story.id, theme, width, height);
 
-        const stamped = await page.evaluate(() => document.body.getAttribute('data-theme'));
-        expect(stamped).toBe(theme);
+        await page.waitForFunction(
+          (expected) => document.body.getAttribute('data-theme') === expected,
+          theme,
+          {timeout: 5000}
+        );
 
         const overflow = await page.evaluate(() => ({
           page: document.documentElement.scrollWidth - window.innerWidth

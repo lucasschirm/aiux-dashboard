@@ -6,6 +6,15 @@ import {AppTheme} from '../src/lux/theme.js';
 globalThis.__TAILWIND_CSS_URL__ = '/__aiux/styles/tailwindStyles.css';
 globalThis.__APP_TAILWIND_CSS_URL__ = '/__aiux/app/app-tailwind.css';
 
+// Stories sit on the card surface. Without a body background the dark
+// theme renders on a transparent (white) canvas and axe measures text
+// contrast against white.
+const surface = document.createElement('style');
+surface.id = 'playbook-surface';
+surface.textContent =
+  'body{background:var(--color-base-100);color:var(--color-base-content);}';
+document.head.append(surface);
+
 const fontsLink = document.createElement('link');
 fontsLink.rel = 'stylesheet';
 fontsLink.href = '/__aiux/styles/fonts.css';

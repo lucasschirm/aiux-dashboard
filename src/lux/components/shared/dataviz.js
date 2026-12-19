@@ -65,3 +65,26 @@ export function toneVar(tone) {
   if (seq) return SEQ[seq[1]];
   return SERIES[0];
 }
+
+const MARK_VARS = {
+  success: 'var(--dbp-status-good)',
+  good: 'var(--dbp-status-good)',
+  warning: 'var(--dbp-status-warning)',
+  serious: 'var(--dbp-status-serious)',
+  error: 'var(--dbp-status-critical)',
+  critical: 'var(--dbp-status-critical)',
+  info: 'var(--dbp-series-1)',
+  neutral: 'var(--color-base-300)',
+  primary: 'var(--color-primary)',
+  muted: 'var(--dbp-viz-muted)'
+};
+
+/**
+ * Fill/stroke colour for a data mark (bar, segment, line, ring). Status
+ * tones use the status palette (bright marks that pass 3:1 against both
+ * surfaces); series-n and seq-n pass through. Use toneVar() for text.
+ */
+export function markTone(tone) {
+  if (MARK_VARS[tone]) return MARK_VARS[tone];
+  return toneVar(tone);
+}
