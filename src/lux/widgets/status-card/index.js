@@ -17,6 +17,20 @@ const {
 
 const LEVELS = ['ok', 'warning', 'critical'];
 
+// One formatter per locale, reused across renders. The locale comes from the
+// page language (the ServiceNow user's language), not the browser default.
+const numberFormats = new Map();
+
+function formatCount(count) {
+  const locale = isServer ? undefined : document.documentElement.lang || navigator.language;
+  let format = numberFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale);
+    numberFormats.set(locale, format);
+  }
+  return format.format(count);
+}
+
 @customElement('x-2350307-dashboar-dashboard-boilerplate-status-card')
 @name('Status Card')
 @description('Shows a record count with a status level.')
@@ -147,7 +161,7 @@ export default class StatusCardWidget extends AIUXWidgetElement {
       case 'ready':
         return html`
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="text-4xl font-bold">${new Intl.NumberFormat().format(this._count)}</div>
+            <div class="text-4xl font-bold">${formatCount(this._count)}</div>
             ${this._renderLevelBadge()}
           </div>
           <button
