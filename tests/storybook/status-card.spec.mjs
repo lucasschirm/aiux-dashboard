@@ -87,7 +87,7 @@ test('Refresh keeps focus and previous data while reloading', async ({
 }) => {
   await openStory(page, 'widgets-status-card--ok');
   await expect(page.getByText('3', {exact: true})).toBeVisible();
-  await setWidgetMock(page, TAG, {count: 8, level: 'ok'}, {delay: 300});
+  await setWidgetMock(page, TAG, {count: 8, level: 'ok'}, {delay: 2000});
 
   const refresh = refreshButton(page);
   const section = page.locator(HOST).locator('section');
