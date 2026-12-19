@@ -19,10 +19,22 @@ for (const story of storiesFromFiles()) {
     expect(await unmocked(page)).toEqual([]);
     expect(await bootUnmocked(page)).toEqual([]);
 
+    // Text the story renders, including text inside nested components'
+    // shadow roots (composed molecules, organisms and templates render most
+    // of their text through child components). Style and script text does
+    // not count.
     const hasContent = await page.evaluate(() => {
       const element = document.querySelector('#storybook-root')?.firstElementChild;
-      const text = element?.shadowRoot?.textContent || element?.textContent || '';
-      return text.trim().length > 0;
+      const collect = (node) => {
+        if (!node) return '';
+        if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+        if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return '';
+        if (node.nodeName === 'STYLE' || node.nodeName === 'SCRIPT') return '';
+        let text = node.shadowRoot ? collect(node.shadowRoot) : '';
+        for (const child of node.childNodes) text += collect(child);
+        return text;
+      };
+      return collect(element).trim().length > 0;
     });
     expect(hasContent).toBe(true);
 

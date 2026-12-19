@@ -45,7 +45,7 @@ helpers with `node:test` tests.
 - Title `Components/<Level>/<Title Case Name>`; meta `parameters: {aiux: {mocks: []}}`; templates also set `layout: 'fullscreen'`.
 - `render` returns an HTML string. Escape every value with `attr()`, arrays/objects with `json()`: `import {attr, json} from '@playbook/story';`.
 - **One root element per story: the component itself.** The smoke test reads `#storybook-root`'s first child; a wrapper `div` or several instances fail it. Slotted children inside the component are fine.
-- **Every story renders visible text.** A story whose component renders nothing (empty label) fails the smoke test; test that case in the spec with `setProps` instead.
+- **Every story renders visible text.** The smoke test collects the story's text through nested shadow roots (text rendered by child components counts; style/script text does not). A story whose component renders no text at all (an empty badge) fails it; test that case in the spec with `setProps` instead.
 - Overlays render open from the story args (`open`), so screenshots show them.
 
 ## Specs
