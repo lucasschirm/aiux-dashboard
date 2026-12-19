@@ -30,10 +30,12 @@ export async function installAiuxMocks(router) {
     '@servicenow/aiux/aiux-components-core'
   );
   registerFetchInterceptor(async (config, requestFn) => {
+    // Client requests carry the parsed JSON as `data`; `body` is only set on
+    // some transports.
     const handled = await router.handle({
       method: config.method,
       url: config.url,
-      body: config.body
+      body: config.body ?? config.data
     });
     return handled ? jsonResponse(handled) : requestFn(config);
   });
