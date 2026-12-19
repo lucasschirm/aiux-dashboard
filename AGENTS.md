@@ -54,6 +54,8 @@ pnpm test
 
 Use `pnpm run deploy`, not `pnpm deploy`: pnpm's built-in workspace deployment command shadows the package script.
 
+CI: `.github/workflows/storybook-tests.yml` runs lint, unit tests, and the Playwright Storybook suite on every pull request.
+
 ## App Shell Defaults
 
 - `application.js` uses the shared `aiux-nav-layout` with the unified sidebar and user menu (`unifiedExperience: true`). Reuse the shell rather than copying Core UI components.
