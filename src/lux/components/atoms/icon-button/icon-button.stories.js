@@ -36,6 +36,9 @@ export const Expanded = {
   args: {icon: 'ellipsis-h', label: 'More actions', expanded: true, haspopup: 'menu'}
 };
 
+// Destructive row action: a ghost button in the error colour, with visible text so the smoke test sees it.
+export const GhostError = {args: {icon: 'trash', label: 'Delete', variant: 'ghost-error'}};
+
 export const Sizes = {args: {icon: 'refresh', label: 'Refresh', size: 'xs'}};
 
 export const Medium = {args: {icon: 'refresh', label: 'Refresh', size: 'md', variant: 'primary'}};

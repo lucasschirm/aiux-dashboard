@@ -10,6 +10,7 @@ import {safeHref} from '../../shared/url.js';
 // Variant → DaisyUI button modifier. Default has no modifier.
 const VARIANT_CLASS = {
   ghost: 'aiux-btn-ghost',
+  'ghost-error': 'aiux-btn-ghost',
   default: '',
   soft: 'aiux-btn-soft',
   primary: 'aiux-btn-primary',
@@ -36,7 +37,7 @@ export default class IconButton extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Accessible name and tooltip; visible text only when show-label is set')})
   label = '';
 
-  @property({type: String, description: i18n.getMessage('Style: ghost, default, soft, primary or error')})
+  @property({type: String, description: i18n.getMessage('Style: ghost, ghost-error, default, soft, primary or error')})
   variant = 'ghost';
 
   @property({type: String, description: i18n.getMessage('Size: xs, sm or md')})
@@ -78,6 +79,10 @@ export default class IconButton extends AIUXElement {
       background: var(--color-base-content);
       border-color: var(--color-base-content);
       color: var(--color-base-100);
+    }
+    /* Ghost-error: a bare button in the error colour, for destructive row actions. */
+    .target.ghost-error:not(.pressed) {
+      color: var(--color-error);
     }
     /* Disabled keeps focus, so style it from aria-disabled (the platform rule uses [disabled]). */
     [aria-disabled='true'] {
@@ -132,6 +137,7 @@ export default class IconButton extends AIUXElement {
       target: true,
       square: !this.showLabel,
       'aiux-btn-square': !this.showLabel,
+      'ghost-error': variant === 'ghost-error',
       'aiux-btn-active': this.pressed === true,
       pressed: this.pressed === true,
       'max-w-full': true,

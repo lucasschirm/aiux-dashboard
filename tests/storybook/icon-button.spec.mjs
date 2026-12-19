@@ -200,3 +200,41 @@ test('LongText stays inside a 320px viewport and is at least 44px tall', async (
   const box = await host(page).locator('button').boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
+
+test('GhostError is an error-coloured ghost button, distinct from Ghost', async ({page}) => {
+  await openStory(page, 'components-atoms-icon-button--ghost-error');
+  const button = host(page).locator('button');
+  await expect(button).toHaveText('Delete');
+  const errorColour = await button.evaluate((el) => getComputedStyle(el).color);
+  await setProps(page, {variant: 'ghost'});
+  const ghostColour = await button.evaluate((el) => getComputedStyle(el).color);
+  expect(errorColour).not.toBe(ghostColour);
+});
+
+test('GhostError keeps its focus ring and 44px target at 320px', async ({page}) => {
+  await openStory(page, 'components-atoms-icon-button--ghost-error', {width: 320});
+  const button = host(page).locator('button');
+  await tabTo(page, button);
+  await expectFocusRing(button);
+  const box = await button.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+test('A pressed GhostError uses the pressed inverse colours, not the error colour', async ({page}) => {
+  await openStory(page, 'components-atoms-icon-button--ghost-error');
+  const button = host(page).locator('button');
+  // Read colours only after CSS transitions settle, so mid-fade values are not compared.
+  const settled = () => button.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    const style = getComputedStyle(el);
+    return {color: style.color, background: style.backgroundColor};
+  });
+  await setProps(page, {pressed: true});
+  const pressedError = await settled();
+  await setProps(page, {variant: 'ghost', pressed: true});
+  const pressedGhost = await settled();
+  expect(pressedError.color).toBe(pressedGhost.color);
+  expect(pressedError.background).toBe(pressedGhost.background);
+  await setProps(page, {variant: 'ghost-error', pressed: false});
+  expect((await settled()).color).not.toBe(pressedError.color);
+});
