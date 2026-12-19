@@ -201,3 +201,27 @@ test('Mobile at 390 does not scroll horizontally', async ({page}) => {
   await openStory(page, ID('default'), {width: 390});
   await expectNoOverflow(page);
 });
+
+test('The Signal funnel card shows its description', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await expect(host(page).getByRole('heading', {name: 'Signal funnel', level: 2})).toBeVisible();
+  await expect(host(page).getByText('Signals received in the period, followed to completion', {exact: true})).toBeVisible();
+});
+
+test('The Leaderboard card shows its description', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await expect(host(page).getByRole('heading', {name: 'Leaderboard', level: 2})).toBeVisible();
+  await expect(host(page).getByText('Quick filters and sorting affect this table only', {exact: true})).toBeVisible();
+});
+
+test('The Filters button reports aria-expanded and flips when the advanced filters open and close at 390', async ({page}) => {
+  await openStory(page, ID('default'), {width: 390});
+  const toggle = host(page).getByRole('button', {name: /^Filters/});
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(host(page).getByRole('checkbox', {name: 'Include test traffic'})).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(host(page).getByRole('checkbox', {name: 'Include test traffic'})).toBeHidden();
+});

@@ -301,7 +301,7 @@ export default class LeaderboardTemplate extends AIUXElement {
 
   renderFunnel(funnel) {
     const state = this.sectionState(funnel);
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Signal funnel')} heading-level="2" state=${state} sub=${i18n.getMessage('Signals received in the period, followed to completion')}>
+    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Signal funnel')} heading-level="2" state=${state} description=${i18n.getMessage('Signals received in the period, followed to completion')}>
       <x-2350307-dashboar-dashboard-boilerplate-funnel-chart .steps=${funnel.steps ?? []} format="integer" layout="grid" bar-size="md" label=${i18n.getMessage('Signal funnel stages')}></x-2350307-dashboar-dashboard-boilerplate-funnel-chart>
       <div class="side-tiles">
         <x-2350307-dashboar-dashboard-boilerplate-label-value-list .items=${funnel.sideTiles ?? []} layout="grid"></x-2350307-dashboar-dashboard-boilerplate-label-value-list>
@@ -330,6 +330,7 @@ export default class LeaderboardTemplate extends AIUXElement {
         .presets=${filters.presets ?? []}
         .selects=${selects}
         .appliedCount=${count}
+        .filtersExpanded=${this._filtersOpen}
         @dbp-filter-bar:change=${this.onFilterBar}
         @dbp-filter-bar:open-filters=${() => {
           this._filtersOpen = !this._filtersOpen;
@@ -382,7 +383,7 @@ export default class LeaderboardTemplate extends AIUXElement {
       {key: 'rank', label: i18n.getMessage('Avg rank'), type: 'number', sortable: true},
       {key: 'trend', label: i18n.getMessage('Trend (12 wk)'), type: 'trend'}
     ];
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Leaderboard')} heading-level="2" state=${state} sub=${i18n.getMessage('Quick filters and sorting affect this table only')}>
+    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Leaderboard')} heading-level="2" state=${state} description=${i18n.getMessage('Quick filters and sorting affect this table only')}>
       <div class="table-body">
         <x-2350307-dashboar-dashboard-boilerplate-quick-filters
           label=${i18n.getMessage('Quick filters')}

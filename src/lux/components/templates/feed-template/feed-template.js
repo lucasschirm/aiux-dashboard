@@ -278,7 +278,7 @@ export default class FeedTemplate extends AIUXElement {
 
   renderRecentUsers(recent) {
     const state = this.sectionState(recent);
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Recent homepage users')} heading-level="2" state=${state} sub=${i18n.getMessage('People who recently opened the portal. Pick one to preview their feed.')}>
+    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Recent homepage users')} heading-level="2" state=${state} description=${i18n.getMessage('People who recently opened the portal. Pick one to preview their feed.')}>
       <ul class="users" aria-label=${i18n.getMessage('Recent homepage users')}>
         ${(recent.items ?? []).map(
           (user) => html`<li><x-2350307-dashboar-dashboard-boilerplate-user-tile

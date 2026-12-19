@@ -180,3 +180,9 @@ test('Mobile at 390 does not scroll horizontally', async ({page}) => {
   await openStory(page, ID('default'), {width: 390});
   await expectNoOverflow(page);
 });
+
+test('The Recent homepage users card shows its description', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toBeVisible();
+  await expect(host(page).getByText('People who recently opened the portal. Pick one to preview their feed.', {exact: true})).toBeVisible();
+});
