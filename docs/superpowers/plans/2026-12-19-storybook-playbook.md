@@ -229,7 +229,8 @@
 - Produces: widget `x-2350307-dashboar-dashboard-boilerplate-status-card`.
   - Class `StatusCardWidget extends AIUXWidgetElement`, with `static fetchDataOnConnect = false`.
   - Decorators: `@name('Status Card') @description('Shows a record count with a status level.') @bestFor('Showing a single KPI with ok/warning/critical status.') @chatCompatible(false) @category('custom') @server('./server-script.js') @discoverable(true)`.
-  - Public properties (attributes): `heading: String = ''`, `table: String = 'incident'`, `query: String = 'active=true'`.
+  - Public properties (attributes): `heading: String = ''`, `table: String = 'incident'`, `filter: String = 'active'`. `filter` is a key, not a query: the server maps it to a fixed encoded query (see below).
+  - Security ruling (made during implementation): a client-supplied query string must never reach `addEncodedQuery`. A public `query` property would let the browser probe fields it cannot read, so the widget sends a filter key instead.
   - `async load(): Promise<void>`:
     - in-flight guarded, and called from `connectedCallback` only when `!isServer`
     - `const res = await this.server.get({})`
@@ -238,10 +239,11 @@
     - otherwise → state `error`.
   - Event `status-card-refresh` (`bubbles`, `composed`) with `detail: {count, level}`. It fires only after a successful Refresh-button load.
   - Server script: `export default function server(data, options, _input)`.
-    - Allowlist `['incident', 'problem', 'change_request']`. Defaults: `table` = `'incident'`, `query` = `'active=true'`.
+    - Allowlist `['incident', 'problem', 'change_request']`. Defaults: `table` = `'incident'`, `filter` = `'active'`.
+    - Server-side `FILTERS = {active: 'active=true', high_priority: 'active=true^priority=1'}`. An unknown `filter` sets `data.error = 'unsupported_filter'` and returns before any `GlideAggregate` is built. Client strings never reach `addEncodedQuery`.
     - A table outside the allowlist sets `data.error = 'unsupported_table'` and returns without constructing `GlideAggregate`.
     - Otherwise: `new GlideAggregate(table)`; if `!ga.canRead()`, set `data.error = 'forbidden'` and return.
-    - Then `addEncodedQuery(query)`, `addAggregate('COUNT')`, `query()`, and `data.count = ga.next() ? parseInt(ga.getAggregate('COUNT'), 10) : 0`.
+    - Then `addEncodedQuery(FILTERS[filter])`, `addAggregate('COUNT')`, `query()`, and `data.count = ga.next() ? parseInt(ga.getAggregate('COUNT'), 10) : 0`.
     - `data.level` = `count >= 50` → `'critical'`, `count >= 10` → `'warning'`, else `'ok'`.
 
 **Copy and rendering.** All strings go through `i18n.getMessage`. The root is `<section class="aiux-card aiux-card-border bg-base-100 min-w-[16rem] p-4">`. That arbitrary class deliberately exercises the app delta sheet.
@@ -257,13 +259,14 @@
 - [ ] **Step 1: Write the failing server-script tests** in `server-script.test.js` (`node:test`). A fake `globalThis.GlideAggregate` class records the table, query and aggregate calls; its count and `canRead` are configurable.
   - counts `0`, `9` give `'ok'`; `10`, `49` give `'warning'`; `50` gives `'critical'`
   - `ga.next()` false gives `count 0`
-  - `options {}` gives table `'incident'` and query `'active=true'`
-  - `options.query 'priority=1'` is passed to `addEncodedQuery`
+  - `options {}` gives table `'incident'` and filter `'active'`, mapped to `'active=true'`
+  - `options.filter 'high_priority'` is mapped to `'active=true^priority=1'` and passed to `addEncodedQuery`
+  - `options.filter 'priority=1'` gives `data.error === 'unsupported_filter'` and no `GlideAggregate` constructed
   - `options.table 'sys_user'` gives `data.error === 'unsupported_table'` and no `GlideAggregate` constructed
   - `canRead()` false gives `data.error === 'forbidden'` and `data.count` undefined.
 - [ ] **Step 2: Run** `pnpm run test:unit`. Expected: the new tests FAIL (module not found).
 - [ ] **Step 3: Implement** `server-script.js`. Run `pnpm run test:unit`. Expected: PASS.
-- [ ] **Step 4: Write the stories.** In `status-card.stories.js`, `title: 'Widgets/Status Card'`; `render` binds the `heading`, `table` and `query` args; default `heading: 'Open incidents'`. Stories and their mocks:
+- [ ] **Step 4: Write the stories.** In `status-card.stories.js`, `title: 'Widgets/Status Card'`; `render` binds the `heading`, `table` and `filter` args; default `heading: 'Open incidents'`. Stories and their mocks:
 
   | Story | Args | Mock |
   |---|---|---|
@@ -287,7 +290,7 @@
   - `Refresh refetches and emits status-card-refresh`: add a listener that stores `event.detail` on `window`, `setWidgetMock(... {count:8, level:'ok'})`, click `Refresh`. Expect `'8'`, detail `{count:8, level:'ok'}`, and `calls(page, '/widget/')` length 1.
   - `Double Refresh sends one request`: `setWidgetMock(... {count:8, level:'ok'}, {delay:300})`, click `Refresh` twice without waiting, then await the `'8'` text. Widget calls length 1.
   - `Refresh is keyboard operable`: Tab until `Refresh` is focused, press `Enter`, expect a widget call.
-  - `Server receives widget options`: `calls(page,'/widget/')[0].body.options` includes `{table:'incident', query:'active=true'}`.
+  - `Server receives widget options`: `calls(page,'/widget/')[0].body.options` includes `{table:'incident', filter:'active'}`.
   - `LongHeading reflows at 320px`: `openStory(page, id, {width:320})`. In the shadow root, `section.scrollWidth <= section.clientWidth`.
   - `Platform and app Tailwind sheets apply`: badge computed `background-color` is not `'rgba(0, 0, 0, 0)'`, and section computed `min-width` is `'256px'`.
 
