@@ -1,6 +1,31 @@
 // Playwright helpers for driving Storybook stories in the browser.
 
+import {globSync, readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {loadCsf} from 'storybook/internal/csf-tools';
+
 const pageErrors = new WeakMap();
+const PROJECT_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+/**
+ * Every story declared in src/lux, read from the CSF files on disk. Runs at
+ * collection time, so the smoke test can create one test per story without a
+ * server. The drift test checks this list against Storybook's index.
+ */
+export function storiesFromFiles() {
+  return globSync('src/lux/**/*.stories.js', {cwd: PROJECT_ROOT})
+    .sort()
+    .flatMap((file) => {
+      const code = readFileSync(`${PROJECT_ROOT}${file}`, 'utf8');
+      const csf = loadCsf(code, {fileName: file, makeTitle: (title) => title}).parse();
+      return csf.stories.map(({id, name}) => ({
+        id,
+        title: csf.meta.title,
+        name,
+        importPath: `./${file}`
+      }));
+    });
+}
 
 /** Lists every story (not docs) from Storybook's index. */
 export async function listStories(request) {
