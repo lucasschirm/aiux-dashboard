@@ -1,5 +1,6 @@
 import {createMockRouter, DEFAULT_MOCKS, restMock, widgetMock} from './aiux-mocks.mjs';
 import {installAiuxMocks} from './install-aiux-mocks.js';
+import {AppTheme} from '../src/lux/theme.js';
 
 // The framework reads these before rendering any AIUX element.
 globalThis.__TAILWIND_CSS_URL__ = '/__aiux/styles/tailwindStyles.css';
@@ -12,6 +13,24 @@ document.head.append(fontsLink);
 
 const router = createMockRouter({defaults: DEFAULT_MOCKS});
 await installAiuxMocks(router);
+
+// Theme tokens (--color-base-100, --color-success, ...). The dev server injects
+// these as <style> blocks; without them colours resolve to transparent or black.
+// Loaded after installAiuxMocks so the runtime's first fetch goes through the mock.
+const {generateThemeCSS} = await import('@servicenow/aiux/aiux-components-core');
+const {generateThemeVariablesCSS} = await import('@servicenow/aiux/aiux-theme');
+const themeBlocks = [
+  ...generateThemeCSS(AppTheme),
+  // Base DaisyUI tokens (--color-base-100, ...). generateThemeCSS only emits
+  // the per-theme overrides, so the base set comes from this helper.
+  {id: 'aiux-theme-variables', css: generateThemeVariablesCSS()}
+];
+for (const {id, css} of themeBlocks) {
+  const style = document.createElement('style');
+  style.id = id;
+  style.textContent = css;
+  document.head.append(style);
+}
 
 // Stories build mocks inside the browser (they hold functions), so expose the
 // builders for Playwright's page.evaluate.
