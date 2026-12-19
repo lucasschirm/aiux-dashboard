@@ -7,3 +7,17 @@
 # dominate the artifact: ~2.8 MB across ~270 files on a real app.
 .agents/
 .claude/skills/
+
+# Storybook harness and Playwright suites: never shipped.
+storybook-static/
+test-results/
+playwright-report/
+.storybook/.generated/
+tests/
+.storybook/
+src/**/*.stories.js
+src/**/*.test.js
+
+# CI workflow and plan docs: developer tooling, not app source.
+.github/
+docs/

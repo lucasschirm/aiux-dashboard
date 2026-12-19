@@ -16,3 +16,4 @@ The ServiceNow agent packs are declared in `package.json`, under `devDependencie
 | `aiux:internationalization` | Any user-visible string |
 | `aiux:localization` | Locale-specific formatting or RTL |
 | `horizon-design-knowledge:motion` | Any animation or transition |
+| `aiux-storybook-testing` | **Every new or modified component** — stories with mocked data, Playwright specs, server-script unit tests, Storybook harness fixes |

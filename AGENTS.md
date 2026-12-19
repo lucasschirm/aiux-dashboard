@@ -15,6 +15,7 @@ Use the ServiceNow AIUX skills before changing app code:
 - `ui-discovery` — see Mandatory UI Edit Checklist above
 - `aiux:aiux-build` for pages, routes, layouts, widgets, server scripts, `AIUXElement` lifecycle/decorators/loaders/context patterns, and deploy pipeline work
 - `accessibility:accessibility` for accessibility audits and fixes
+- `aiux-storybook-testing` for stories, Playwright specs, and server-script unit tests of every new or modified component
 
 The ServiceNow agent packs are declared in `package.json`, under `devDependencies` or `dependencies`, so they install with the project. A `postinstall` script copies the skills of every `@servicenow/agent-pack-*` package that `package.json` declares, from `node_modules/@servicenow/agent-pack-*` into `.claude/skills`, then symlinks `.claude/skills` into `.agents/skills` so any agent can read them — automatically on every `pnpm install`, no manual step, and it works for any agent rather than relying on a Claude-specific hook. Run `pnpm agent:skills` to force a re-copy (e.g. after editing a skill, or if you installed with `--ignore-scripts`).
 
@@ -26,7 +27,19 @@ Keep `.claude/skills/` and the `.agents/skills` link out of `.gitignore`: some c
 - Guard browser globals with `isServer` from `lit`
 - Use Tailwind + DaisyUI for styling; no `--now-*` CSS tokens
 - `aiux.json#basename` defines the app URL. If a legacy `package.json#aiux.basename` is present, keep it aligned.
-- Run `pnpm build` and `pnpm lint` before deploy
+- Run `pnpm build`, `pnpm lint`, and `pnpm test` before deploy
+
+## Component Playbook and Tests (required)
+
+Every new or modified widget (`src/lux/widgets/`) or component (`src/lux/components/`, `src/lux/pages/*/components/`) must ship in the same change with:
+
+- **Stories** — a co-located `<name>.stories.js` (Storybook CSF3) covering at least: default, loading, empty or fallback, error, and long-text states, plus any permission-dependent state. Stories must declare every platform call they trigger in `parameters.aiux.mocks`; no story may depend on a ServiceNow instance.
+- **Playwright spec** — `tests/storybook/<name>.spec.mjs` asserting the component's behavior through Storybook: rendered content per state, user interactions (mouse and keyboard), emitted events, and error recovery. The all-stories smoke test (renders, no page or console errors, no unmocked `/api/now` calls, no axe WCAG 2.2 AA violations) runs on every story automatically and must stay green.
+- **Server-script unit tests** — a co-located `server-script.test.js` (`node:test`, Glide fakes) when the component has a `@server` script.
+
+Route pages (`page.js`), layouts, and `application.js` are out of scope until the harness supports loader data and layout interceptors; see the skill's harness-internals reference.
+
+Use the `aiux-storybook-testing` skill to write and maintain these. A component change is not done until `pnpm test`, `pnpm lint`, and `pnpm build` pass. Do not delete or weaken an existing story or test to make a change pass.
 
 ## Commands
 
@@ -35,9 +48,15 @@ pnpm dev
 pnpm build
 pnpm lint
 pnpm run deploy
+pnpm run storybook
+pnpm run test:unit
+pnpm run test:stories
+pnpm test
 ```
 
 Use `pnpm run deploy`, not `pnpm deploy`: pnpm's built-in workspace deployment command shadows the package script.
+
+CI: `.github/workflows/storybook-tests.yml` runs lint, unit tests, and the Playwright Storybook suite on every pull request.
 
 ## App Shell Defaults
 
@@ -49,7 +68,7 @@ Use `pnpm run deploy`, not `pnpm deploy`: pnpm's built-in workspace deployment c
 
 - SDK installation success does not verify runtime access or rendering. Check authenticated SSR responses and browser behavior; an unauthenticated HTTP 302 only confirms an authentication redirect.
 - The starter Home and Incidents pages have no explicit page ACL decorators. Review intended page access before deployment; do not disable ACL checks to fix routing problems.
-- Build output, `.aiux-runtime/`, and `<srcDir>/pages/.widget-sandbox*/` are generated. `<srcDir>` is the value of `srcDir` in this app's `aiux.json` (scaffolded as `src/lux`). Git and ESLint exclude the runtime cache and sandbox directories; keep authored pages and widgets under all existing lint rules.
+- Build output, `.aiux-runtime/`, `<srcDir>/pages/.widget-sandbox*/`, `storybook-static/`, `test-results/`, `playwright-report/`, `.storybook/.generated/`, and `.storybook/storybook.lock` are generated. `<srcDir>` is the value of `srcDir` in this app's `aiux.json` (scaffolded as `src/lux`). Git and ESLint exclude the runtime cache and sandbox directories; keep authored pages and widgets under all existing lint rules.
 
 ## Optional Local Karuna Checkout
 
