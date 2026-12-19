@@ -1,0 +1,42 @@
+import {json} from '@playbook/story';
+import './admin-template.js';
+import {
+  ADMIN_DATA,
+  ADMIN_DELETE_CONFIRM,
+  ADMIN_EDITOR_OPEN,
+  ADMIN_EMPTY,
+  ADMIN_ERROR,
+  ADMIN_FILTER_ERRORS,
+  ADMIN_LOADING,
+  ADMIN_LONG_TEXT,
+  ADMIN_TAXONOMY
+} from '../../fixtures/admin.js';
+
+const TAG = 'x-2350307-dashboar-dashboard-boilerplate-admin-template';
+
+const render = ({data}) => `<${TAG} data="${json(data)}"></${TAG}>`;
+
+export default {
+  title: 'Components/Templates/Admin Template',
+  args: {data: ADMIN_DATA},
+  parameters: {layout: 'fullscreen', aiux: {mocks: []}},
+  render
+};
+
+export const Default = {};
+
+export const Loading = {args: {data: ADMIN_LOADING}};
+
+export const Empty = {args: {data: ADMIN_EMPTY}};
+
+export const Error = {args: {data: ADMIN_ERROR}};
+
+export const LongText = {args: {data: ADMIN_LONG_TEXT}};
+
+export const EditorOpen = {args: {data: ADMIN_EDITOR_OPEN}};
+
+export const DeleteConfirm = {args: {data: ADMIN_DELETE_CONFIRM}};
+
+export const FilterErrors = {args: {data: ADMIN_FILTER_ERRORS}};
+
+export const TaxonomyTab = {args: {data: ADMIN_TAXONOMY}};
