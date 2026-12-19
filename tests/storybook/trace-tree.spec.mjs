@@ -118,3 +118,12 @@ test('Long labels fit a 320px container without horizontal overflow', async ({pa
   await openStory(page, 'components-organisms-trace-tree--long-text', {width: 320});
   await expectNoOverflow(page);
 });
+
+test('hide-total hides the idle count but still announces filter matches', async ({page}) => {
+  await openStory(page, 'components-organisms-trace-tree--default');
+  await setProps(page, {hideTotal: true});
+  const status = page.locator(HOST).getByRole('status');
+  await expect(status).toHaveText('');
+  await setProps(page, {filter: 'LLM'});
+  await expect(status).toContainText('executions match');
+});

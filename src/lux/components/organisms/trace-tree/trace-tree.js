@@ -44,6 +44,13 @@ export default class TraceTree extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Accessible name of the list')})
   label = '';
 
+  @property({
+    type: Boolean,
+    attribute: 'hide-total',
+    description: i18n.getMessage('Hide the total count line when no filter is set (the host shows its own caption)')
+  })
+  hideTotal = false;
+
   @state() _focusId = '';
 
   static styles = css`
@@ -218,9 +225,10 @@ export default class TraceTree extends AIUXElement {
     const query = this.filter ?? '';
     const matched = nodes.filter((n) => matches(n, query)).length;
     const tabStop = this._tabStopId(nodes);
-    const caption = query
-      ? i18n.getMessage('{0} of {1} executions match', [matched, nodes.length])
-      : i18n.getMessage('{0} recorded executions', [nodes.length]);
+    // The status region stays in the DOM so filter results are announced; only the idle total can be hidden.
+    let caption = '';
+    if (query) caption = i18n.getMessage('{0} of {1} executions match', [matched, nodes.length]);
+    else if (!this.hideTotal) caption = i18n.getMessage('{0} recorded executions', [nodes.length]);
     return html`<p class="count" role="status">${caption}</p>
       <ul aria-label=${this.label || nothing}>
         ${nodes.map((node, index) => this._row(node, index, tabStop))}

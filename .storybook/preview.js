@@ -11,8 +11,11 @@ globalThis.__APP_TAILWIND_CSS_URL__ = '/__aiux/app/app-tailwind.css';
 // contrast against white.
 const surface = document.createElement('style');
 surface.id = 'playbook-surface';
+// Fullscreen stories are page templates: they sit on the page background (base-200), the same surface the app
+// layout paints, so a template shorter than the viewport does not end in a white band.
 surface.textContent =
-  'body{background:var(--color-base-100);color:var(--color-base-content);}';
+  'body{background:var(--color-base-100);color:var(--color-base-content);}' +
+  'body.sb-main-fullscreen{background:var(--color-base-200);}';
 document.head.append(surface);
 
 const fontsLink = document.createElement('link');
