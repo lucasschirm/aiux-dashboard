@@ -49,6 +49,7 @@ Use the `aiux-storybook-testing` skill to write and maintain these. A component 
 - Imports point down or sideways, never up a level. Packaged modules are imported in the `@servicenow/aiux/<name>` form (the only form Storybook resolves).
 - Every component ships its stories and Playwright spec (see Component Playbook and Tests). One root element per story, and every story renders visible text.
 - Authoring reference: `docs/components/conventions.md`. Build plan: `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`. Design boards: `docs/design/canvas/`.
+- Agents: `.claude/agents/` defines `task-orchestrator` (coordinates the work), `component-developer` (haiku), `component-reviewer` (sonnet) and `pr-reviewer` (opus); the process is in the build plan's *Execution process* and the rules in `docs/components/conventions.md`.
 - Visual check: `pnpm run test:visual` screenshots every component story at several widths in light and dark (`visual-results/`, git-ignored) and runs axe in dark mode.
 
 ## Commands

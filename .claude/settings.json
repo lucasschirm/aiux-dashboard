@@ -21,5 +21,23 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "fluenticons@anthropic-plugin-directory": true
+  },
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "allow": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "SendMessage",
+      "Skill"
+    ]
   }
 }
