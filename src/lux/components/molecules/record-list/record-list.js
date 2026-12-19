@@ -48,12 +48,21 @@ export default class RecordList extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Accessible name of the list')})
   label = '';
 
+  @property({type: Boolean, attribute: false, description: i18n.getMessage('Set by the parent as a property: true makes titles buttons that select the row; false leaves plain text or links')})
+  selectable = true;
+
   static styles = css`
     :host {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    /* The container is the inner root so the @container rule below can query it. The fallback keeps the host
+       from collapsing in a shrink-to-fit parent. */
+    .root {
+      min-width: 0;
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
     }
     .list {
       margin: 0;
@@ -117,6 +126,9 @@ export default class RecordList extends AIUXElement {
       text-decoration: none;
       cursor: pointer;
     }
+    .title.plain {
+      cursor: auto;
+    }
     a.title:hover {
       text-decoration: underline;
     }
@@ -128,7 +140,7 @@ export default class RecordList extends AIUXElement {
       overflow-wrap: anywhere;
     }
     /* The title control's ::after covers the row, so a click anywhere on it selects the record. */
-    .title::after {
+    .title.control::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -222,9 +234,9 @@ export default class RecordList extends AIUXElement {
     if (items.length === 0) {
       return html`<x-2350307-dashboar-dashboard-boilerplate-view-state state="empty"></x-2350307-dashboar-dashboard-boilerplate-view-state>`;
     }
-    return html`<ul class="list" aria-label=${this.label || nothing}>
+    return html`<div class="root"><ul class="list" aria-label=${this.label || nothing}>
       ${items.map((item) => this.renderRow(item))}
-    </ul>`;
+    </ul></div>`;
   }
 
   renderRow(item) {
@@ -232,9 +244,17 @@ export default class RecordList extends AIUXElement {
     const href = safeHref(item.href);
     const select = () => emit(this, 'dbp-record-list:select', {id: item.id});
     const label = html`<span class="clamp">${this.highlighted(title)}</span>`;
-    const control = href
-      ? html`<a class="title ${FOCUS_RING}" href=${href} title=${title} @click=${select}>${label}</a>`
-      : html`<button type="button" class="title ${FOCUS_RING}" title=${title} @click=${select}>${label}</button>`;
+    // Only an interactive list gets buttons. Otherwise the title is text, or a link when the row has one, so Tab does not stop on dead controls.
+    let control;
+    if (this.selectable) {
+      control = href
+        ? html`<a class="title control ${FOCUS_RING}" href=${href} title=${title} @click=${select}>${label}</a>`
+        : html`<button type="button" class="title control ${FOCUS_RING}" title=${title} @click=${select}>${label}</button>`;
+    } else {
+      control = href
+        ? html`<a class="title control ${FOCUS_RING}" href=${href} title=${title}>${label}</a>`
+        : html`<span class="title plain" title=${title}>${label}</span>`;
+    }
     return html`<li class="row">
       ${this.renderLeading(item)}
       <div class="main">

@@ -35,6 +35,9 @@ export default class ChartCard extends AIUXElement {
   @property({type: Array, description: i18n.getMessage('Legend entries as {label, color?, valueText?, dashed?}; empty shows no legend')})
   legend = [];
 
+  @property({type: String, attribute: 'state-message', description: i18n.getMessage('Message shown with a stale or error state')})
+  stateMessage = '';
+
   @state() _current = 'chart';
 
   static styles = css`
@@ -90,6 +93,7 @@ export default class ChartCard extends AIUXElement {
       .heading=${this.heading}
       .description=${this.description}
       .state=${this.state}
+      .stateMessage=${this.stateMessage}
     >
       <x-2350307-dashboar-dashboard-boilerplate-segmented-control
         slot="actions"

@@ -62,3 +62,18 @@ test('LongText wraps inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-molecules-page-header--long-text', {width: 320});
   await expectNoOverflow(page, '.header');
 });
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-molecules-page-header--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  expect(box.height).toBeLessThan(200);
+});

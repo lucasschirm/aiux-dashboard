@@ -44,15 +44,24 @@ export default class FilterBar extends AIUXElement {
   @property({type: Number, attribute: 'applied-count', description: i18n.getMessage('Number of applied filters, shown on the Filters button')})
   appliedCount = 0;
 
+  // The host owns the filter panel: it sets this when the panel opens or closes, and the Filters button reports it as aria-expanded.
+  @property({type: Boolean, attribute: 'filters-expanded', description: i18n.getMessage('Whether the full filter panel is open; the host sets it and the Filters button shows it as aria-expanded')})
+  filtersExpanded = false;
+
   // A click emits the requested state; the switch shows the host's `compare` again until the host sets it.
   @state() _compareChecked = null;
 
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
       max-width: 100%;
+    }
+    /* The container is the inner root so the @min-[40rem] variants below can query it. The fallback keeps the host
+       from collapsing in a shrink-to-fit parent. */
+    .root {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
     }
     /* 44px targets below the 40rem viewport breakpoint; the device sets them, not the bar's container width. */
     @media (max-width: 39.99rem) {
@@ -113,7 +122,7 @@ export default class FilterBar extends AIUXElement {
     const range = {...EMPTY_RANGE, ...(this.range ?? {})};
     const selects = this._selects();
     const hasCompare = this.compare !== null && this.compare !== undefined;
-    return html`<div class="flex flex-col gap-2 min-w-0 max-w-full">
+    return html`<div class="root flex flex-col gap-2 min-w-0 max-w-full">
       <div class="flex flex-wrap items-end gap-3 min-w-0 max-w-full">
         <div class="min-w-0 max-w-full">
           <aiux-date-range-picker
@@ -157,6 +166,7 @@ export default class FilterBar extends AIUXElement {
           ? html`<button
               type="button"
               class="fb-focus fb-button target aiux-btn aiux-btn-sm @min-[40rem]:hidden shrink-0"
+              aria-expanded=${this.filtersExpanded ? 'true' : 'false'}
               @click=${() => emit(this, 'dbp-filter-bar:open-filters', {})}
             >
               ${icon({name: 'filter', size: 'sm'})}

@@ -188,9 +188,15 @@ export default class DataTable extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
-      container-type: inline-size;
     }
-    .wrap,
+    /* The container is the inner wrap, so the table-layout queries below find one inside the shadow root.
+       The fallback keeps the host from collapsing in a shrink-to-fit parent. */
+    .wrap {
+      min-width: 0;
+      max-width: 100%;
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+    }
     .table-view {
       min-width: 0;
       max-width: 100%;
@@ -502,10 +508,12 @@ export default class DataTable extends AIUXElement {
     return splitHighlight(text, this.highlight).map((part) => (part.hit ? html`<mark>${part.text}</mark>` : part.text));
   }
 
+  // `truncate` is a pixel cap, or `true` for the default cap. The cap sits on the inner block: max-width on a td is ignored
+  // by table layout, and a percentage cap has no basis while the table sizes its columns.
   truncated(column, text, content) {
-    const px = column.truncate;
-    if (!Number.isFinite(px) || px <= 0) return content;
-    return html`<span class="truncate" style=${styleMap({maxWidth: `min(${px}px, 100%)`})} title=${text}>${content}</span>`;
+    const cap = column.truncate === true ? 240 : Number(column.truncate);
+    if (!Number.isFinite(cap) || cap <= 0) return content;
+    return html`<span class="truncate" style=${styleMap({maxWidth: `${cap}px`})} title=${text}>${content}</span>`;
   }
 
   // The cell's visible content for its type. `asText` drops links inside a selectable row's button.
@@ -697,6 +705,7 @@ export default class DataTable extends AIUXElement {
         action-label=${actionLabel}
         highlight=${this.highlight}
         label=${this.caption}
+        .selectable=${this.selectable}
         @dbp-record-list:select=${(event) => this.selectRow(event.detail.id)}
         @dbp-record-list:action=${(event) => {
           if (actions.length) emit(this, 'dbp-data-table:row-action', {id: event.detail.id, action: actions[0].id});

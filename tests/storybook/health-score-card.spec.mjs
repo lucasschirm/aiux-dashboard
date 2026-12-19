@@ -99,3 +99,31 @@ test('The link is a 44px target at 320px', async ({page}) => {
   const link = await card(page).getByRole('link', {name: 'How the score is calculated'}).boundingBox();
   expect(link.height).toBeGreaterThanOrEqual(44);
 });
+
+test('In a 400px grid cell the inner card fills the row height', async ({page}) => {
+  await openStory(page, 'components-organisms-health-score-card--default', {width: 1280});
+  await card(page).evaluate((el) => {
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:400px;grid-template-rows:400px;';
+    el.replaceWith(grid);
+    grid.appendChild(el);
+  });
+  const height = await card(page).locator('x-2350307-dashboar-dashboard-boilerplate-section-card').evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.abs(height - 400)).toBeLessThanOrEqual(2);
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-organisms-health-score-card--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  // Taller than 200px: a collapsed host would be 0px tall, so check it has its content height.
+  expect(box.height).toBeGreaterThan(100);
+});

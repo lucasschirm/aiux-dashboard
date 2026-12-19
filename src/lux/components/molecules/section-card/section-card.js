@@ -1,9 +1,9 @@
 import {html, css, nothing} from 'lit';
-import {customElement, property} from 'lit/decorators.js';
+import {customElement, property, state} from 'lit/decorators.js';
 import {styleMap} from 'lit/directives/style-map.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
-import {markTone} from '../../shared/dataviz.js';
+import {datavizTokens, markTone} from '../../shared/dataviz.js';
 import '../view-state/view-state.js';
 
 // States that keep the slotted content visible (stale and partial show it
@@ -52,16 +52,19 @@ export default class SectionCard extends AIUXElement {
   @property({type: Boolean, description: i18n.getMessage('Tighter body padding')})
   compact = false;
 
-  static styles = css`
+  // True while the footer slot has slotted content, so an empty footer adds no padding.
+  @state() _hasFooter = false;
+
+  static styles = [datavizTokens, css`
     :host {
       display: block;
       min-width: 0;
       max-width: 100%;
-      container-type: inline-size;
     }
     .card {
       display: flex;
       flex-direction: column;
+      height: 100%;
       min-width: 0;
       background: var(--color-base-100);
       border: 1px solid var(--color-border-subtle);
@@ -127,21 +130,40 @@ export default class SectionCard extends AIUXElement {
     .notice {
       min-width: 0;
     }
-    /* Padding lives on the slotted footer children, so an empty footer adds no space. */
-    ::slotted([slot='footer']) {
-      display: block;
+    /* The footer's padding lives on this div, not on ::slotted: host-page resets win over ::slotted margins.
+       It is padded only while the slot has content, so an empty footer adds no space. */
+    .footer {
       min-width: 0;
-      margin: 0 20px 16px;
     }
-    .compact ::slotted([slot='footer']) {
-      margin: 0 16px 12px;
+    .footer.has-footer {
+      padding: 0 20px 16px;
+    }
+    .compact .footer.has-footer {
+      padding: 0 16px 12px;
     }
     @media (forced-colors: active) {
       .card {
         border-color: CanvasText;
       }
     }
-  `;
+  `];
+
+  // Before the first render: a static footer is padded in its first paint, not after slotchange.
+  // A nested slot (a host that forwards its own footer slot) is not counted here; slotchange settles it.
+  willUpdate(changed) {
+    if (!this._footerSeeded) {
+      this._footerSeeded = true;
+      this._hasFooter = Boolean(this.querySelector(':scope > [slot="footer"]:not(slot)'));
+    }
+    super.willUpdate?.(changed);
+  }
+
+  _onFooterSlot(event) {
+    const has = event.currentTarget
+      .assignedNodes({flatten: true})
+      .some((node) => node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== ''));
+    if (has !== this._hasFooter) this._hasFooter = has;
+  }
 
   render() {
     const level = Math.min(6, Math.max(1, Math.trunc(Number(this.headingLevel)) || 2));
@@ -183,7 +205,7 @@ export default class SectionCard extends AIUXElement {
         ${showsContent ? html`<slot></slot>` : nothing}
         ${!notice && !showsContent ? viewState : nothing}
       </div>
-      <slot name="footer"></slot>
+      <div class=${this._hasFooter ? 'footer has-footer' : 'footer'}><slot name="footer" @slotchange=${this._onFooterSlot}></slot></div>
     </section>`;
   }
 }

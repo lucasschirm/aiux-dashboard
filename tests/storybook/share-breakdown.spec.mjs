@@ -115,3 +115,31 @@ test('The table drops the Detail column when no segment has detail', async ({pag
   await expect(table.getByRole('columnheader', {name: 'Detail', exact: true})).toHaveCount(0);
   await expect(table.getByRole('columnheader', {name: 'Value', exact: true})).toHaveCount(1);
 });
+
+test('In a 400px grid cell the inner card fills the row height', async ({page}) => {
+  await openStory(page, 'components-organisms-share-breakdown--default', {width: 1280});
+  await card(page).evaluate((el) => {
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:400px;grid-template-rows:400px;';
+    el.replaceWith(grid);
+    grid.appendChild(el);
+  });
+  const height = await card(page).locator('x-2350307-dashboar-dashboard-boilerplate-section-card').evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.abs(height - 400)).toBeLessThanOrEqual(2);
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-organisms-share-breakdown--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  // Taller than 200px: a collapsed host would be 0px tall, so check it has its content height.
+  expect(box.height).toBeGreaterThan(100);
+});

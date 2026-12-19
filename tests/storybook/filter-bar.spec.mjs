@@ -136,3 +136,28 @@ test('The Filters button is at least 44px tall at 320px', async ({page}) => {
   await openStory(page, 'components-organisms-filter-bar--mobile', {width: 320});
   expect((await host(page).getByRole('button', {name: 'Filters (2)'}).boundingBox()).height).toBeGreaterThanOrEqual(44);
 });
+
+test('filters-expanded sets aria-expanded on the Filters button', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-bar--mobile', {width: 390});
+  const button = host(page).getByRole('button', {name: 'Filters (2)'});
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await setProps(page, {filtersExpanded: true});
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await setProps(page, {filtersExpanded: false});
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-bar--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  expect(box.height).toBeLessThan(200);
+});

@@ -72,11 +72,16 @@ export default class ShareBreakdown extends AIUXElement {
   badge = null;
 
   static styles = [datavizTokens, css`
+    /* A grid so the card fills the row height when the host sits in a grid or flex row that sets one. */
     :host {
-      display: block;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       min-width: 0;
       max-width: 100%;
-      container-type: inline-size;
+    }
+    x-2350307-dashboar-dashboard-boilerplate-section-card {
+      height: 100%;
+      min-width: 0;
     }
     .body {
       display: flex;

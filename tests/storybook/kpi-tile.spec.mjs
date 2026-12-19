@@ -212,3 +212,59 @@ test('A 240px tile at 1280px keeps the footer link at desktop height', async ({p
   expect((await tile(page).locator('.link').boundingBox()).height).toBeGreaterThanOrEqual(20);
   expect((await tile(page).locator('.link').boundingBox()).height).toBeLessThan(44);
 });
+
+test('An accent tile draws its top border in the tone colour, not black or transparent', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--accent');
+  const color = await tile(page).locator('article').evaluate((el) => getComputedStyle(el).borderTopColor);
+  expect(color).not.toBe('rgb(0, 0, 0)');
+  expect(color).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('A long label clamps to two lines in a 173px tile at 390 and keeps the full title', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--plain', {width: 390});
+  const label = 'Conversations resolved by each agent across every region and every topic in the selected cohort';
+  await setProps(page, {label});
+  await tile(page).evaluate((el) => {
+    el.style.width = '173px';
+  });
+  const heading = tile(page).getByRole('heading', {level: 2, name: label});
+  const metrics = await heading.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {height: el.getBoundingClientRect().height, lineHeight: parseFloat(style.lineHeight), title: el.getAttribute('title')};
+  });
+  // Two lines: about 2 x line-height. One line would be about half of that, and a third line would exceed it.
+  expect(metrics.height).toBeGreaterThanOrEqual(metrics.lineHeight * 2 - 2);
+  expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight * 2 + 2);
+  expect(metrics.title).toBe(label);
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--plain', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  expect(box.height).toBeLessThan(200);
+});
+
+test('A short label stays on one line at 390 in a 173px tile', async ({page}) => {
+  await openStory(page, 'components-molecules-kpi-tile--plain', {width: 390});
+  await setProps(page, {label: 'Conversations'});
+  await tile(page).evaluate((el) => {
+    el.style.width = '173px';
+  });
+  const heading = tile(page).getByRole('heading', {level: 2, name: 'Conversations'});
+  const metrics = await heading.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    lineHeight: parseFloat(getComputedStyle(el).lineHeight)
+  }));
+  // One line: about one line-height, so the word is not split mid-word.
+  expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight + 2);
+  expect(metrics.height).toBeGreaterThanOrEqual(metrics.lineHeight - 2);
+});

@@ -58,6 +58,11 @@ export const WithBadgeAndActions = {
     `<${TAG} heading="${attr(args.heading)}" description="${attr(args.description)}" accent="${attr(args.accent)}"><${BADGE} slot="badge" tone="info" label="Preview"></${BADGE}><button slot="actions" type="button" class="aiux-btn aiux-btn-sm">Refresh</button>${CONTENT}</${TAG}>`
 };
 
+// A footer link: the footer slot is padded to the body's inset, so the link is not flush on the card edge.
+export const WithFooter = {
+  render: (args) => card(args, `${CONTENT}<a slot="footer" href="#agents">View all agents</a>`)
+};
+
 export const Loading = {args: {state: 'loading', heading: 'Agent runs'}};
 
 export const Empty = {args: {state: 'empty', heading: 'Conversations', stateMessage: 'No conversations match these filters.'}};

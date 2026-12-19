@@ -117,3 +117,62 @@ test('LongText wraps inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-molecules-section-card--long-text', {width: 320});
   await expectNoOverflow(page, '.card');
 });
+
+test('An accent border is painted in the tone colour, not black or transparent', async ({page}) => {
+  await openStory(page, 'components-molecules-section-card--default');
+  await setProps(page, {accent: 'warning'});
+  const color = await card(page).locator('section').evaluate((el) => getComputedStyle(el).borderTopColor);
+  expect(color).not.toBe('rgb(0, 0, 0)');
+  expect(color).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('A slotted footer link is inset from the card edges', async ({page}) => {
+  await openStory(page, 'components-molecules-section-card--with-footer');
+  const link = card(page).getByRole('link', {name: 'View all agents'});
+  await expect(link).toBeVisible();
+  const [box, section] = await Promise.all([link.boundingBox(), card(page).locator('section').boundingBox()]);
+  expect(box.x).toBeGreaterThanOrEqual(section.x + 16);
+  expect(box.y + box.height).toBeLessThanOrEqual(section.y + section.height - 12);
+});
+
+test('An empty footer adds no height', async ({page}) => {
+  await openStory(page, 'components-molecules-section-card--default');
+  const footer = await card(page).locator('.footer').boundingBox();
+  expect(footer.height).toBe(0);
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-molecules-section-card--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  expect(box.height).toBeLessThan(200);
+});
+
+test('A static footer is padded in its first render, before any slotchange', async ({page}) => {
+  await openStory(page, 'components-molecules-section-card--default');
+  const inset = await page.evaluate(async () => {
+    const root = document.querySelector('#storybook-root');
+    const el = document.createElement('x-2350307-dashboar-dashboard-boilerplate-section-card');
+    el.heading = 'Static footer';
+    el.innerHTML = '<p>Body</p><a slot="footer" href="#agents">View all agents</a>';
+    root.appendChild(el);
+    // Read right after the first update, with no wait for slotchange or a frame.
+    await el.updateComplete;
+    const section = el.shadowRoot.querySelector('section').getBoundingClientRect();
+    const link = el.querySelector('a').getBoundingClientRect();
+    const result = {left: link.left - section.left, bottom: section.bottom - link.bottom, padded: el.shadowRoot.querySelector('.footer').classList.contains('has-footer')};
+    el.remove();
+    return result;
+  });
+  expect(inset.padded).toBe(true);
+  expect(inset.left).toBeGreaterThanOrEqual(16);
+  expect(inset.bottom).toBeGreaterThanOrEqual(12);
+});

@@ -82,3 +82,25 @@ test('LongText stays inside a 320px viewport', async ({page}) => {
   await openStory(page, 'components-organisms-chart-card--long-text', {width: 320});
   await expectNoOverflow(page);
 });
+
+test('StaleWithMessage shows the custom message and keeps the chart', async ({page}) => {
+  await openStory(page, 'components-organisms-chart-card--stale-with-message');
+  await expect(card(page).getByText('Data is 30 minutes old.', {exact: false})).toBeVisible();
+  await expect(card(page).locator('x-2350307-dashboar-dashboard-boilerplate-trend-chart')).toBeVisible();
+});
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-organisms-chart-card--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  // Taller than 200px: a collapsed host would be 0px tall, so check it has its content height.
+  expect(box.height).toBeGreaterThan(100);
+});

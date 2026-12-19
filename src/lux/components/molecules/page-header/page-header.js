@@ -31,7 +31,13 @@ export default class PageHeader extends AIUXElement {
       display: block;
       min-width: 0;
       max-width: 100%;
+    }
+    /* The container is the inner root, so the @container rule below can query it. A container has no content width,
+       so the fallback keeps the host from collapsing in a shrink-to-fit parent. */
+    .root {
+      min-width: 0;
       container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
     }
     .header {
       display: flex;
@@ -115,7 +121,7 @@ export default class PageHeader extends AIUXElement {
 
   render() {
     const crumbs = Array.isArray(this.breadcrumbs) ? this.breadcrumbs : [];
-    return html`<div class="header">
+    return html`<div class="root"><div class="header">
       <div class="intro">
         ${crumbs.length > 0
           ? html`<x-2350307-dashboar-dashboard-boilerplate-breadcrumbs .items=${crumbs}></x-2350307-dashboar-dashboard-boilerplate-breadcrumbs>`
@@ -132,6 +138,6 @@ export default class PageHeader extends AIUXElement {
       <div class="actions">
         <slot name="actions"></slot>
       </div>
-    </div>`;
+    </div></div>`;
   }
 }

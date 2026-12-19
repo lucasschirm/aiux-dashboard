@@ -174,3 +174,72 @@ test('A 240px column at 1280px keeps the action at desktop height', async ({page
   expect((await list(page).locator('.action').first().boundingBox()).height).toBeGreaterThanOrEqual(20);
   expect((await list(page).locator('.action').first().boundingBox()).height).toBeLessThan(44);
 });
+
+test('Inside an inline-flex parent at 1280 the host keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  // Taller than 200px: a collapsed host would be 0px tall, so check it has its content height.
+  expect(box.height).toBeGreaterThan(100);
+});
+
+// The control that has keyboard focus, looking through nested shadow roots.
+const focusedControl = (page) =>
+  page.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el ? {tag: el.tagName, label: el.getAttribute('aria-label') ?? ''} : null;
+  });
+
+// selectable is a property set by the parent, so each test sets it with setProps.
+test('A non-selectable list renders no title buttons', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--default');
+  await setProps(page, {selectable: false});
+  await expect(list(page).getByRole('listitem').first()).toBeVisible();
+  await expect(list(page).getByRole('button')).toHaveCount(0);
+});
+
+test('In a non-selectable list Tab reaches only the row actions', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--with-action');
+  await setProps(page, {selectable: false});
+  const rows = await list(page).evaluate((el) => el.items.length);
+  for (let i = 0; i < rows; i += 1) {
+    await page.keyboard.press('Tab');
+    const stop = await focusedControl(page);
+    expect(stop.tag, `tab stop ${i + 1}`).toBe('BUTTON');
+    expect(stop.label, `tab stop ${i + 1} is an action`).toContain(': ');
+  }
+});
+
+test('Clicking a non-selectable title emits no select event', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--default');
+  await setProps(page, {selectable: false});
+  const events = await captureEvents(page, 'dbp-record-list:select');
+  const title = await list(page).evaluate((el) => el.items[0].title);
+  await list(page).getByText(title, {exact: true}).first().click();
+  expect(await events()).toEqual([]);
+});
+
+test('A non-selectable row with a safe href is a link title that Tab reaches', async ({page}) => {
+  await openStory(page, 'components-molecules-record-list--default');
+  await setProps(page, {
+    selectable: false,
+    items: [
+      {id: 'a', title: 'Open record', href: '#record-a', lines: ['Plain line']},
+      {id: 'b', title: 'No link', lines: ['Plain line']}
+    ]
+  });
+  const link = list(page).getByRole('link', {name: 'Open record'});
+  await expect(link).toHaveAttribute('href', '#record-a');
+  await expect(list(page).getByRole('button')).toHaveCount(0);
+  await tabTo(page, link);
+  await expect(link).toBeFocused();
+});

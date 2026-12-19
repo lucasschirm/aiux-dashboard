@@ -5,7 +5,7 @@ import {styleMap} from 'lit/directives/style-map.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
-import {markTone, toneVar} from '../../shared/dataviz.js';
+import {datavizTokens, markTone, toneVar} from '../../shared/dataviz.js';
 import {emit} from '../../shared/events.js';
 import {formatValue} from '../../shared/format.js';
 import {safeHref} from '../../shared/url.js';
@@ -92,12 +92,11 @@ export default class KpiTile extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Data state: ready, loading or error')})
   state = 'ready';
 
-  static styles = css`
+  static styles = [datavizTokens, css`
     :host {
       display: block;
       min-width: 0;
       max-width: 100%;
-      container-type: inline-size;
     }
     .card {
       display: flex;
@@ -129,9 +128,13 @@ export default class KpiTile extends AIUXElement {
       line-height: 18px;
       font-weight: 500;
       color: var(--color-text-secondary);
+      /* Two-line clamp: a long label wraps once and is cut after the second line; the title attribute has the full text. */
+      white-space: normal;
+      overflow-wrap: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .row {
       display: flex;
@@ -273,7 +276,7 @@ export default class KpiTile extends AIUXElement {
         color: LinkText;
       }
     }
-  `;
+  `];
 
   _onLink() {
     emit(this, 'dbp-kpi-tile:link', {href: safeHref(this.link?.href)});

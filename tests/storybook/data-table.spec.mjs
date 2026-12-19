@@ -452,3 +452,91 @@ test('Clicking a link or a row action in a selectable table keeps focus on that 
   await action.click();
   await expect(action).toBeFocused();
 });
+
+// The control that has keyboard focus, looking through nested shadow roots.
+const focusedControl = (page) =>
+  page.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el ? {tag: el.tagName, label: el.getAttribute('aria-label') ?? '', text: el.textContent.trim()} : null;
+  });
+
+test('A truncate column caps a 115-character value at 1366 and every header stays in view', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--admin', {width: 1366});
+  const long = 'Pluginactivationfailure'.repeat(5);
+  await table(page).evaluate(async (el, value) => {
+    el.rows = el.rows.map((row, i) => (i === 0 ? {...row, name: value} : row));
+    await el.updateComplete;
+  }, long);
+  const cell = table(page).locator(`.truncate[title="${long}"]`);
+  await expect(cell).toHaveCount(1);
+  // The full text is on the title; the cell shows one line with an ellipsis.
+  await expect(cell).toHaveAttribute('title', long);
+  const line = await cell.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {height: el.getBoundingClientRect().height, lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5};
+  });
+  expect(line.height).toBeLessThanOrEqual(line.lineHeight * 1.5);
+  const headers = await table(page).evaluate((host) => {
+    const scroll = host.shadowRoot.querySelector('.scroll');
+    const visibleRight = scroll.getBoundingClientRect().left + scroll.clientWidth;
+    return [...host.shadowRoot.querySelectorAll('thead th')].map((th) => ({
+      label: th.textContent.trim(),
+      right: th.getBoundingClientRect().right,
+      visibleRight
+    }));
+  });
+  expect(headers.length).toBeGreaterThan(1);
+  for (const header of headers) {
+    expect(header.right, `header "${header.label}" is past the visible edge`).toBeLessThanOrEqual(header.visibleRight + 0.5);
+  }
+});
+
+test('In a non-selectable mobile list Tab skips the row titles and reaches only the row actions', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--mobile-list', {width: 320});
+  const rows = await table(page).evaluate((el) => el.rows.length);
+  for (let i = 0; i < rows; i += 1) {
+    await page.keyboard.press('Tab');
+    const stop = await focusedControl(page);
+    // Every stop is an action button: its accessible name is "Action: Title", so it has an aria-label.
+    expect(stop.tag, `tab stop ${i + 1}`).toBe('BUTTON');
+    expect(stop.label, `tab stop ${i + 1} is an action`).toContain(': ');
+  }
+});
+
+test('In a selectable mobile list every row title is a button', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--leaderboard', {width: 320});
+  const rows = await table(page).evaluate((el) => el.rows.length);
+  const list = table(page).getByRole('list', {name: 'Widget performance'});
+  await expect(list.getByRole('listitem')).toHaveCount(rows);
+  await expect(list.getByRole('button')).toHaveCount(rows);
+});
+
+test('truncate: true caps a column with no width at 240px', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--admin', {width: 1366});
+  const long = 'Sourcesystemnamewithoutspaces'.repeat(4);
+  await table(page).evaluate(async (el, value) => {
+    el.columns = el.columns.map((column) => (column.key === 'source' ? {...column, truncate: true} : column));
+    el.rows = el.rows.map((row, i) => (i === 0 ? {...row, source: value} : row));
+    await el.updateComplete;
+  }, long);
+  const cell = table(page).locator(`.truncate[title="${long}"]`);
+  await expect(cell).toHaveCount(1);
+  expect(await cell.evaluate((el) => getComputedStyle(el).maxWidth)).toBe('240px');
+});
+
+test('Inside an inline-flex parent at 1280 the table keeps its width and height', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--default', {width: 1280});
+  const box = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-flex';
+    host.replaceWith(wrap);
+    wrap.appendChild(host);
+    const {width, height} = host.getBoundingClientRect();
+    return {width, height};
+  });
+  expect(box.width).toBeGreaterThan(40);
+  // A table with 16 rows is well over 200px tall, so check for its content height rather than a cap.
+  expect(box.height).toBeGreaterThan(100);
+});

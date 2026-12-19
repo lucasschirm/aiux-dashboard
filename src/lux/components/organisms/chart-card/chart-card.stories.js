@@ -27,13 +27,14 @@ const tableChild = () =>
 
 // Shows the trend chart (and the table when the view is table) in the card.
 const card = (args, children = trendChild(args)) =>
-  `<${TAG} heading="${attr(args.heading)}" description="${attr(args.description)}" view="${attr(args.view)}" state="${attr(args.state)}" legend="${json(args.legend)}">${children}${args.footer ? `<p slot="footer" style="font-size:12px;color:var(--color-text-tertiary)">${args.footer}</p>` : ''}</${TAG}>`;
+  `<${TAG} heading="${attr(args.heading)}" description="${attr(args.description)}" view="${attr(args.view)}" state="${attr(args.state)}" state-message="${attr(args.stateMessage ?? '')}" legend="${json(args.legend)}">${children}${args.footer ? `<p slot="footer" style="font-size:12px;color:var(--color-text-tertiary)">${args.footer}</p>` : ''}</${TAG}>`;
 
 const base = {
   heading: 'Agent runs per day',
   description: 'Technical failures shown below on their own scale',
   view: 'chart',
   state: 'ready',
+  stateMessage: '',
   legend: LEGEND,
   label: 'Agent runs per day',
   average: false,
@@ -68,6 +69,11 @@ export const Empty = {
 export const Loading = {
   args: {state: 'loading', legend: []},
   render: (args) => card(args, '')
+};
+
+// A stale region keeps its chart and shows the custom notice instead of the default text.
+export const StaleWithMessage = {
+  args: {state: 'stale', stateMessage: 'Data is 30 minutes old. The last refresh failed; the chart shows the previous numbers.'}
 };
 
 export const Error = {
