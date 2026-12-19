@@ -31,7 +31,7 @@ examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
 | `src/lux/<area>/<name>/server-script.js` | if widget | Server script (`export default function server(data, options, input)`) |
 | `src/lux/<area>/<name>/server-script.test.js` | if widget | `node:test` unit tests with a fake `GlideAggregate` |
 | `tests/storybook/<name>.spec.mjs` | yes | Playwright behaviour spec |
-| `tests/storybook/support/story.mjs` | no | Helpers: `listStories`, `openStory`, `unmocked`, `calls`, `setWidgetMock` |
+| `tests/storybook/support/story.mjs` | no | Helpers: `storiesFromFiles`, `listStories`, `openStory`, `unmocked`, `calls`, `setWidgetMock` |
 | `tests/storybook/all-stories.spec.mjs` | no | Smoke + axe over every story |
 | `.storybook/aiux-mocks.mjs` | no | Pure mock router and builders |
 | `.storybook/` (`aiux-vite.mjs`, `main.js`, `preview.js`) | no | Harness; see references |
@@ -81,7 +81,9 @@ Rules:
   sets `setStoryMocks(parameters.aiux?.mocks ?? [])` before each story, so a
   story that resolves to no mocks makes every platform call unmocked and fails
   the smoke test.
-- **Title convention.** `Widgets/<Title Case Name>` for `src/lux/widgets/*`, and
+- **Title convention.** Every stories file must set an explicit meta `title`; it is
+  required by the test harness (`storiesFromFiles()` fails without it), not only a
+  convention. `Widgets/<Title Case Name>` for `src/lux/widgets/*`, and
   `Components/<Title Case Name>` for components under `src/lux/components/` or
   `src/lux/pages/*/components/`. Examples: `Widgets/Status Card` and
   `Components/Feature Card`. Story ids are title plus export: `LargeCount` in
@@ -149,7 +151,8 @@ runtime with the helpers, never through `page.evaluate`.
 | `calls(page, pathPart?)` | Recorded `{method, path, body}` platform calls, filtered by path substring |
 | `unmocked(page)` | Requests with no matching mock |
 | `bootUnmocked(page)` | Unmocked requests the runtime made while booting, before the first story loader; the smoke test asserts it is empty |
-| `listStories(request)` | Every story entry from `/index.json` (used by the smoke test) |
+| `storiesFromFiles()` | Every story declared in `src/lux/**/*.stories.js`, read from the CSF files at collection time. The smoke test builds one test per story from it, so it needs no server. Throws, naming the file, if a stories file has no meta `title` |
+| `listStories(request)` | Every story entry from `/index.json` (used by the drift test, which checks it against `storiesFromFiles()`) |
 
 ## Playwright spec template
 

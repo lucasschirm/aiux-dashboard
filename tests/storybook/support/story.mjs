@@ -17,7 +17,15 @@ export function storiesFromFiles() {
     .sort()
     .flatMap((file) => {
       const code = readFileSync(`${PROJECT_ROOT}${file}`, 'utf8');
-      const csf = loadCsf(code, {fileName: file, makeTitle: (title) => title}).parse();
+      let csf;
+      try {
+        csf = loadCsf(code, {fileName: file, makeTitle: (title) => title}).parse();
+      } catch (error) {
+        throw new Error(
+          `${file}: cannot read stories (${error.message}). Every *.stories.js needs an explicit meta title.`,
+          {cause: error}
+        );
+      }
       return csf.stories.map(({id, name}) => ({
         id,
         title: csf.meta.title,
