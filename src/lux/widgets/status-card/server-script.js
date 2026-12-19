@@ -22,6 +22,8 @@ export default function server(data, options, _input) {
   }
 
   const ga = new GlideAggregate(table);
+  // Totals for these allowlisted tables are deliberately visible to any user
+  // with table read access. Row-level ACLs are not applied to aggregate counts.
   if (!ga.canRead()) {
     data.error = 'forbidden';
     return;

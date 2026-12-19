@@ -249,8 +249,12 @@ describe('status-card server script', () => {
   as a table name. Map a client key through a fixed allowlist object, for example
   `FILTERS = {active: 'active=true'}`. Unknown keys set `data.error` and return
   before any `GlideAggregate` is built.
-- `GlideAggregate` ignores row ACLs. Check `canRead()` on the table first and
-  return `data.error = 'forbidden'`.
+- `canRead()` on a `GlideAggregate` is a table-level check only: it blocks users
+  with no read access to the table, but aggregate counts still include rows hidden
+  by row-level (conditional or scripted) ACLs. Use aggregate totals only where
+  revealing the total to anyone with table read is acceptable. For per-row-ACL
+  counts use `GlideRecordSecure` (or another ACL-aware approach). On no read
+  access, return `data.error = 'forbidden'`.
 - Read `options?.` defensively; the client may omit it.
 
 ## Accessibility and theme rules
