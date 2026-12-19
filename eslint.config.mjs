@@ -42,7 +42,11 @@ export default [
       '@types/**',
       '.claude/skills/**',
       '.agents/skills/**',
-      '.devin/skills/**'
+      '.devin/skills/**',
+      'storybook-static/**',
+      'test-results/**',
+      'playwright-report/**',
+      '.storybook/.generated/**'
     ]
   },
   js.configs.recommended,
@@ -83,6 +87,14 @@ export default [
   ...aiuxApp.recommended,
   ...aiuxA11y.recommended,
   ...aiuxI18n.flatConfigs.recommended,
+  // Stories, Storybook config and Playwright suites: fixture text is not product copy
+  {
+    files: ['**/*.stories.js', '.storybook/**', 'tests/**'],
+    rules: {
+      '@servicenow/aiux-i18n/no-hardcoded-html-text': 'off',
+      '@servicenow/aiux-i18n/no-hardcoded-translatable-attrs': 'off'
+    }
+  },
   // SSR-safety rules for Lit components rendered server-side
   {
     files: ['src/lux/pages/**/*.js', 'src/lux/components/**/*.js'],

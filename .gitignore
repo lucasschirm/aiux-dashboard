@@ -12,3 +12,7 @@ dist-metadata/
 *.local
 pages/.widget-sandbox/
 pages/.widget-sandbox-bare/
+storybook-static/
+test-results/
+playwright-report/
+.storybook/.generated/
