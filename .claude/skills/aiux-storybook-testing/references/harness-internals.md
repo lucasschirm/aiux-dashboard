@@ -25,9 +25,9 @@ what you see when the constraint is broken.
 | 7 | theme-service calls `window.fetch('/api/now/ui/user/current/preferences?...')`. HTTP 200 `{"result":{}}` means "unset". | `DEFAULT_MOCKS` preferences `restMock`; `installAiuxMocks` `window.fetch` wrapper | Without the mock the runtime's preferences call is unmocked in every story, and the smoke test fails on it |
 | 8 | Something lazily imports `/aiux/assets/core/aiel.js`. Serve an empty ES module there. `fonts.css` expects fonts under `/aiux/assets/core/fonts/`. | `.storybook/static/aiux/assets/core/aiel.js` (empty), `staticDirs` font mapping | A failed dynamic import in the console, or missing fonts (fallback typeface, wrong text metrics) |
 
-`.storybook/static/aiux/assets/core/aiex.js` is an empty stub added the same way
-in Task 2 (commit range 27d01da..7ed82ba). Add an empty stub whenever the
-runtime requests a missing `/aiux/assets/core/*.js`.
+`.storybook/static/aiux/assets/core/aiex.js` is an empty stub added because the
+runtime requests it. Add an empty stub whenever the runtime requests a missing
+`/aiux/assets/core/*.js`.
 
 ## Lessons from implementation
 
@@ -35,7 +35,7 @@ runtime requests a missing `/aiux/assets/core/*.js`.
 | --- | --- | --- |
 | Smoke test fails with "could not render" or "no content" on a Lit-template story | Storybook 11 wraps a Lit-template `render` in a `DIV` under `#storybook-root`, so `firstElementChild` is the wrapper, which has no shadow root | Return an HTML string from `render` (see status-card stories) |
 | `element.shadowRoot` is `null` in a spec | Same wrapper as above | Same fix |
-| `calls(page, '/widget/')` is empty, but the widget shows data | The AIUX client sends the parsed JSON on `config.data`; `config.body` is unset on that path. Before commit `a58e905` every recorded body was `undefined` | `install-aiux-mocks.js` reads `config.body ?? config.data`. Keep it |
+| `calls(page, '/widget/')` records the call, but `body` is `undefined`, so an assertion on `body.options` fails | The AIUX client sends the parsed JSON on `config.data`; `config.body` is unset on that path. Before commit `a58e905` every recorded body was `undefined` | `install-aiux-mocks.js` reads `config.body ?? config.data`. Keep it |
 | A spec fails, and the mock was changed with `page.evaluate` | Mocks hold functions. They cannot be serialised into `evaluate`, and `window.__aiuxMocks` holds the live router | Use `setWidgetMock(page, …)` or call `window.__aiuxMocks.setStoryMocks` inside the page |
 | Call counts are off by one after a mock change | `setStoryMocks` clears `calls` and `unmocked`; the initial load may still be in flight | Wait for the rendered value, then change the mock, then act |
 | Colours are transparent; `--color-base-100` is empty; axe contrast results are meaningless | `generateThemeCSS(AppTheme)` only emits per-theme overrides. The base tokens come from `generateThemeVariablesCSS()` | `preview.js` injects `aiux-theme-variables` first, then the app blocks |
@@ -44,7 +44,7 @@ runtime requests a missing `/aiux/assets/core/*.js`.
 | Two quick Refresh clicks send two requests | The in-flight guard is checked after an `await` | Set `_fetching = true` synchronously before the first `await` |
 | Story asks for a `query` and the server builds a free-form encoded query | Client-supplied encoded queries are a data-extraction path (GlideAggregate ignores row ACLs) | Replace it with a fixed allowlist key (`filter`), as status-card does |
 | `pnpm build` leaves `src/fluent/generated/keys.ts` untracked | The build generates it | Delete it before committing; do not commit it |
-| `.storybook/storybook.lock` left behind | Storybook run artifact, not ignored | Delete it after stopping Storybook |
+| `.storybook/storybook.lock` appears after a test run | Storybook writes a lock file while it runs. It is git-ignored, so it is harmless | Nothing to do. If a new Storybook refuses to start, check that no other instance is running, then delete the file |
 
 ## Known limitations (accepted, tracked)
 

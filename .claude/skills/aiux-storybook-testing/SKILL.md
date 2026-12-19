@@ -23,8 +23,9 @@ Ground truth is the code: `.storybook/`, `tests/storybook/`, and
 
 | Path | Author? | Purpose |
 | --- | --- | --- |
-| `src/lux/<area>/<name>/index.js` | yes | The component (`AIUXWidgetElement` or `AIUXElement`) |
-| `src/lux/<area>/<name>/<name>.stories.js` | yes | Stories, one per state, with mocks |
+| `src/lux/<area>/<name>/index.js` | yes | Widget folder: the component (`AIUXWidgetElement`) |
+| `<dir>/<name>.js` | yes | Single-file component (`AIUXElement`), e.g. `src/lux/pages/home/components/feature-card.js` |
+| `<dir>/<name>.stories.js` | yes | Stories, one per state, next to the component. Imports `./index.js` or `./<name>.js` |
 | `src/lux/<area>/<name>/server-script.js` | if widget | Server script (`export default function server(data, options, input)`) |
 | `src/lux/<area>/<name>/server-script.test.js` | if widget | `node:test` unit tests with a fake `GlideAggregate` |
 | `tests/storybook/<name>.spec.mjs` | yes | Playwright behaviour spec |
@@ -39,7 +40,10 @@ files with those suffixes so the exclusions match.
 
 ## Story template
 
-Canonical file: `src/lux/widgets/status-card/status-card.stories.js`.
+Canonical files: `src/lux/widgets/status-card/status-card.stories.js` (widget with
+data and mocks) and `src/lux/pages/home/components/feature-card.stories.js`
+(single-file `AIUXElement` with no platform calls, meta-level empty mocks). For a
+single-file component, import `./<name>.js` instead of `./index.js`.
 
 ```js
 import {widgetMock} from '@playbook/mocks';   // alias to .storybook/aiux-mocks.mjs
@@ -71,12 +75,23 @@ Rules:
 - **Every story declares `parameters.aiux.mocks`.** The preview loader sets
   `setStoryMocks(parameters.aiux?.mocks ?? [])` before each story, so a story
   with no mocks makes every platform call unmocked and fails the smoke test.
+  Meta-level `parameters` apply to every story; a story-level value overrides it.
+- **No platform calls? Use meta-level `parameters: {aiux: {mocks: []}}`**, as
+  `feature-card.stories.js` does. The empty list keeps any unexpected `/api/now`
+  call failing the smoke test, which is the point of the check.
+- **Args map to attributes.** Lit lowercases camelCase property names into
+  attribute names unless the property sets `attribute:`. So `linkLabel` is the
+  attribute `linklabel`, and `link-label` silently does nothing. Write the render
+  template with the lowercase name: `linklabel="${attr(linkLabel)}"`.
 - **Story ids** come from the title and export name: `Widgets/Status Card` +
   `LargeCount` gives `widgets-status-card--large-count`.
-- **Required states**, one export each: default, loading (`pending: true`),
-  empty or fallback (`DefaultHeading` with `heading: ''`), error (`status: 500`),
-  long text at 320px (`LongHeading`), and each permission state (`Forbidden`).
-  Add more for each data level (`Warning`, `Critical`, large numbers).
+- **Required states**, one export each.
+  - Data-fetching widgets: default, loading (`pending: true`), empty or fallback
+    (`DefaultHeading` with `heading: ''`), error (`status: 500`), long text at
+    320px (`LongHeading`), and each permission state (`Forbidden`). Add more for
+    each data level (`Warning`, `Critical`, large numbers).
+  - Presentational components: default, each optional-content variant (for
+    example `WithoutLink`), and long text at 320px (`LongText`), at minimum.
 - Name the tag with the widget prefix `x-2350307-dashboar-dashboard-boilerplate-`.
 
 ## Mock API (`@playbook/mocks`)
@@ -94,6 +109,11 @@ Rules:
 Unmatched `/api/now/` calls return `501` and are recorded in `unmocked`. The
 smoke test fails and names the request (`GET /api/now/table/incident`). Do not
 add a catch-all mock to hide one.
+
+Mocks apply per story. The loader in `.storybook/preview.js` reads
+`parameters.aiux.mocks` before each story and calls `setStoryMocks`. A
+meta-level value is inherited by every story, and a story-level value overrides
+it. `DEFAULT_MOCKS` (preferences) always apply, after the story's mocks.
 
 Mocks hold functions, so they cannot cross `page.evaluate`. Change mocks at
 runtime with the helpers, never by passing mock objects.
@@ -135,6 +155,10 @@ test('Error offers Retry that recovers', async ({page}) => {
 - For a request count, call `setWidgetMock` first (it clears the log), then act,
   then `expect(await calls(page, '/widget/')).toHaveLength(1)`. If the initial
   load is in play, wait for the rendered value before reading the log.
+- Locators pierce the open shadow root. `page.getByRole(...)` and
+  `page.getByText(...)` reach widget internals, and `page.locator(HOST).locator('section')`
+  also works. Scope to `page.locator(HOST)` when you need only the component's
+  content.
 - Keyboard: focus the control, press Enter, and assert focus afterwards
   (`toBeFocused()`), not only the outcome.
 - Layout: `openStory(page, id, {width: 320})`, then check
@@ -219,8 +243,8 @@ describe('status-card server script', () => {
 - [ ] `pnpm test` green: smoke (no errors, no unmocked calls, axe clean) and all specs.
 - [ ] `pnpm lint` and `pnpm build` green (credentials-only build failure excepted).
 - [ ] Nothing new ships: no stories, specs or harness files in `dist/`.
-- [ ] `git status` shows no leftovers: delete `src/fluent/generated/keys.ts` and
-      `.storybook/storybook.lock` if they appear.
+- [ ] `git status` shows no leftovers: delete `src/fluent/generated/keys.ts` if it
+      appears (`.storybook/storybook.lock` is git-ignored).
 
 ## Troubleshooting
 
