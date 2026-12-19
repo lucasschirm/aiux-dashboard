@@ -50,11 +50,17 @@ function ownBadge(column, row) {
   return Object.hasOwn(map, key) ? map[key] : null;
 }
 
+// Number cells. A column `digits` fixes the decimals, so a percent shows "89.0%" for digits 1.
+function formatNumber(column, value) {
+  const digits = Number.isInteger(column.digits) && column.digits >= 0 ? column.digits : undefined;
+  return formatValue(value, column.format ?? 'number', digits === undefined ? undefined : {digits});
+}
+
 // Display text for a value in a column. Missing values render as an em dash.
 function formatCell(column, value) {
   switch (column.type) {
     case 'number':
-      return formatValue(value, column.format ?? 'number');
+      return formatNumber(column, value);
     case 'datetime':
       return formatValue(value, 'datetime');
     case 'badge':
@@ -111,13 +117,13 @@ function hideClass(column) {
 /**
  * Presentational data table. Renders typed cells (text, number, badge, link,
  * mono, datetime, trend, actions) with sortable headers, row selection,
- * row actions and a footer. Below 40rem the table can swap to a record-list
+ * row actions and a footer. Below 34rem the table can swap to a record-list
  * when mobile-layout is "list". Sorting, selection, row actions and retry emit
  * events; the page owns the data.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-data-table')
 export default class DataTable extends AIUXElement {
-  @property({type: Array, description: i18n.getMessage('Columns: key, label, type, format, sortable, align, width, truncate, hideBelow, rowHeader, badgeMap, badgeKey, linkKey, captionKey, firstDir')})
+  @property({type: Array, description: i18n.getMessage('Columns: key, label, type, format, digits, sortable, align, width, truncate, hideBelow, rowHeader, badgeMap, badgeKey, linkKey, captionKey, firstDir')})
   columns = [];
 
   @property({type: Array, description: i18n.getMessage('Rows: each has an id and one value per column key')})
@@ -153,7 +159,7 @@ export default class DataTable extends AIUXElement {
   @property({type: String, description: i18n.getMessage('Text to mark in text cells; the first match in each is highlighted')})
   highlight = '';
 
-  @property({type: String, attribute: 'mobile-layout', description: i18n.getMessage('Below 40rem: scroll keeps the table, list shows record rows')})
+  @property({type: String, attribute: 'mobile-layout', description: i18n.getMessage('Below 34rem: scroll keeps the table, list shows record rows')})
   mobileLayout = 'scroll';
 
   @property({type: Object, attribute: 'mobile-list', description: i18n.getMessage('List rows: titleKey, lineKeys, leading, badgeKey, trailing, statsKeys, trendKey')})
@@ -294,6 +300,14 @@ export default class DataTable extends AIUXElement {
       gap: 6px;
       min-width: 0;
     }
+    /* End-aligned cells keep the badge or caption on the value's line, right-aligned, instead of wrapping under it. */
+    td.end .meta {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      vertical-align: middle;
+      margin-inline-start: 6px;
+    }
     .caption {
       display: block;
       font-size: 12px;
@@ -353,6 +367,9 @@ export default class DataTable extends AIUXElement {
       .hide-tablet {
         display: none;
       }
+    }
+    /* The record list replaces the table below 34rem of the component. A 696px tablet card (about 606px) keeps the table. */
+    @container (max-width: 33.99rem) {
       .list-view {
         display: block;
       }
@@ -459,7 +476,18 @@ export default class DataTable extends AIUXElement {
     // A row action inside the row is not a selection.
     if (event.composedPath().some((node) => node instanceof Element && node.classList.contains('action-btn'))) return;
     const row = event.target.closest('tbody tr');
-    if (row?.dataset.id) this.selectRow(row.dataset.id);
+    if (!row?.dataset.id) return;
+    this.selectRow(row.dataset.id);
+    // A click on plain cell content leaves focus on the scroll region; move it to the row's selector so focus follows
+    // the selection. Clicks on links or other controls keep their own focus, and an active text selection is kept.
+    // Only controls inside the row count: the table's scroll region is itself focusable.
+    const control = event.target.closest('a, button, input, select, textarea, [tabindex]');
+    const onControl = Boolean(control && row.contains(control));
+    const selection = this.shadowRoot?.getSelection?.() ?? document.getSelection();
+    const selecting = Boolean(selection && !selection.isCollapsed);
+    if (!onControl && !selecting) {
+      row.querySelector('.row-select')?.focus({preventScroll: true});
+    }
   }
 
   onEmptyAction() {

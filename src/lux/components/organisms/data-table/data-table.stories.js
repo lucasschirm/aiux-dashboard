@@ -110,7 +110,7 @@ export default {
   render
 };
 
-// Below 40rem the Records board shows dot rows; state and last activity sit under the title, as on the board.
+// Below 34rem the Records board shows dot rows; state and last activity sit under the title, as on the board.
 export const Default = {
   args: {
     mobileLayout: 'list',
@@ -118,7 +118,7 @@ export const Default = {
   }
 };
 
-// Below 40rem the Leaderboard board shows widget rows with the three engagement stats and the trend.
+// Below 34rem the Leaderboard board shows widget rows with the three engagement stats and the trend.
 export const Leaderboard = {
   args: {
     columns: LEADERBOARD_COLUMNS,

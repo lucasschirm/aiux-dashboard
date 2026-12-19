@@ -83,7 +83,8 @@ export function formatValue(value, format = 'number', {locale, currency = 'USD',
     case 'integer':
       return formatter('number', loc, {maximumFractionDigits: 0}).format(value);
     case 'percent':
-      return formatter('number', loc, {style: 'percent', maximumFractionDigits: digits ?? 1}).format(value);
+      // An explicit digits fixes the decimals ("89.0%"); the default shows up to one.
+      return formatter('number', loc, digits === undefined ? {style: 'percent', maximumFractionDigits: 1} : {style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value);
     case 'points':
       return `${formatter('number', loc, {maximumFractionDigits: digits ?? 1}).format(value)} pt`;
     case 'currency':

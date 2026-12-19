@@ -254,6 +254,40 @@ test('Touch targets are 44px only on a phone viewport, whatever the wrapper widt
   expect(apply.height).toBeGreaterThanOrEqual(44);
 });
 
+test('From a 580px container the field, operator and value share a row with an 8px gap', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1280});
+  await host(page).evaluate((el) => {
+    el.style.width = '580px';
+  });
+  const field = await host(page).getByRole('combobox', {name: 'Filter 1 field'}).boundingBox();
+  const operator = await host(page).getByRole('combobox', {name: 'Filter 1 operator'}).boundingBox();
+  const value = await host(page).getByRole('spinbutton', {name: 'Filter 1 value'}).boundingBox();
+  expect(Math.abs(operator.y - field.y)).toBeLessThan(1);
+  expect(Math.abs(value.y - field.y)).toBeLessThan(1);
+  expect(Math.abs(operator.x - (field.x + field.width) - 8)).toBeLessThan(1);
+});
+
+test('Below 34rem the field, operator and value stack', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1280});
+  await host(page).evaluate((el) => {
+    el.style.width = '480px';
+  });
+  const field = await host(page).getByRole('combobox', {name: 'Filter 1 field'}).boundingBox();
+  const operator = await host(page).getByRole('combobox', {name: 'Filter 1 operator'}).boundingBox();
+  const value = await host(page).getByRole('spinbutton', {name: 'Filter 1 value'}).boundingBox();
+  expect(operator.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+  expect(value.y).toBeGreaterThanOrEqual(operator.y + operator.height - 1);
+});
+
+test('At 390px the remove button is top-aligned with the field on its row', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 390});
+  const row = await host(page).locator('.row').first().boundingBox();
+  const field = await host(page).getByRole('combobox', {name: 'Filter 1 field'}).boundingBox();
+  const remove = await host(page).getByRole('button', {name: 'Remove filter 1'}).boundingBox();
+  expect(remove.y).toBeGreaterThanOrEqual(row.y);
+  expect(Math.abs(remove.y - field.y)).toBeLessThan(1);
+});
+
 test('An equal fresh applied array keeps the user edit', async ({page}) => {
   await openStory(page, DEFAULT);
   await host(page).getByRole('spinbutton', {name: 'Filter 1 value'}).fill('7');

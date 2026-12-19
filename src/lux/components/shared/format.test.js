@@ -12,6 +12,8 @@ describe('formatValue', () => {
   it('formats fractions as percentages with one decimal', () => {
     assert.equal(formatValue(0.342, 'percent', en), '34.2%');
     assert.equal(formatValue(0.34, 'percent', en), '34%');
+    assert.equal(formatValue(0.89, 'percent', {...en, digits: 1}), '89.0%');
+    assert.equal(formatValue(0.342, 'percent', {...en, digits: 0}), '34%');
   });
   it('formats points', () => {
     assert.equal(formatValue(0.6, 'points', en), '0.6 pt');

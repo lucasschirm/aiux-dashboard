@@ -108,9 +108,9 @@ export const LEADERBOARD_COLUMNS = [
   {key: 'health', label: 'Health', type: 'badge', badgeMap: HEALTH_STATES},
   {key: 'received', label: 'Received', type: 'number', format: 'integer', sortable: true},
   {key: 'shown', label: 'Shown', type: 'number', format: 'integer', sortable: true},
-  {key: 'showRate', label: 'Show rate', type: 'number', format: 'percent', sortable: true},
-  {key: 'eng', label: 'Engagement', type: 'number', format: 'percent', sortable: true},
-  {key: 'dismiss', label: 'Dismissed', type: 'number', format: 'percent', sortable: true},
+  {key: 'showRate', label: 'Show rate', type: 'number', format: 'percent', digits: 1, sortable: true},
+  {key: 'eng', label: 'Engagement', type: 'number', format: 'percent', digits: 1, sortable: true},
+  {key: 'dismiss', label: 'Dismissed', type: 'number', format: 'percent', digits: 1, sortable: true},
   {key: 'completed', label: 'Completed', type: 'number', format: 'integer', sortable: true},
   {key: 'rank', label: 'Avg rank', type: 'number', sortable: true},
   {key: 'trend', label: 'Trend (12 wk)', type: 'trend'}

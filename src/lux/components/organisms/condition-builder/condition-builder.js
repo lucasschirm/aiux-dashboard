@@ -153,9 +153,10 @@ export default class ConditionBuilder extends AIUXElement {
       color: var(--color-error);
       pointer-events: none;
     }
+    /* Stacked: the remove button sits on the field's row, top-aligned with the first control. */
     .remove {
       grid-column: 2;
-      grid-row: 1 / span 4;
+      grid-row: 2;
       align-self: start;
     }
     .field,
@@ -223,8 +224,8 @@ export default class ConditionBuilder extends AIUXElement {
       color: var(--color-error);
       margin-block-start: 1px;
     }
-    /* Wide: one line per condition, as the board's Admin field filters. Layout only. */
-    @container (min-width: 40rem) {
+    /* Wide: one line per condition, as the board's Admin field filters (a 696px tablet card gives 580px). Layout only. */
+    @container (min-width: 34rem) {
       .row {
         grid-template-columns: 3.5rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 2rem;
       }
@@ -247,6 +248,12 @@ export default class ConditionBuilder extends AIUXElement {
       .clear,
       .apply {
         min-height: 44px;
+      }
+      /* A phone-width viewport can still hold the one-line layout (container at least 34rem): widen the remove column for its 44px button. */
+      @container (min-width: 34rem) {
+        .row {
+          grid-template-columns: 3.5rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem;
+        }
       }
     }
     @media (forced-colors: active) {

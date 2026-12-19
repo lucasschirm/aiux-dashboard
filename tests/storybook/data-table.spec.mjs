@@ -375,3 +375,80 @@ test('Empty rows and null rows both show the empty state', async ({page}) => {
   await setProps(page, {rows: null});
   await expect(table(page).getByText('Nothing to show yet', {exact: true})).toBeVisible();
 });
+
+test('A 600px card keeps the table in list layout; the list swaps in below 34rem', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--default', {width: 1280});
+  const list = table(page).getByRole('list', {name: 'Conversation records'});
+  await table(page).evaluate((el) => {
+    el.style.width = '600px';
+  });
+  await expect(table(page).getByRole('table')).toBeVisible();
+  await expect(list).toBeHidden();
+  await table(page).evaluate((el) => {
+    el.style.width = '500px';
+  });
+  await expect(list).toBeVisible();
+  await expect(table(page).getByRole('table')).toBeHidden();
+});
+
+test('A percent column with digits shows fixed decimals', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--edge-values');
+  await setProps(page, {
+    columns: [
+      {key: 'name', label: 'Widget', type: 'text', rowHeader: true},
+      {key: 'rate', label: 'Rate', type: 'number', format: 'percent', digits: 1}
+    ],
+    rows: [{id: 'a', name: 'Show rate', rate: 0.89}],
+    footer: {name: 'Total', rate: 0.5}
+  });
+  await expect(table(page).locator('tbody td.end')).toHaveText('89.0%');
+  await expect(table(page).locator('tfoot td.end')).toHaveText('50.0%');
+});
+
+test('A badgeKey badge in an end-aligned number cell stays on the value line, inside the cell', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--edge-values');
+  await setProps(page, {
+    columns: [
+      {key: 'name', label: 'Source', type: 'text', rowHeader: true},
+      {key: 'rate', label: 'Sessions', type: 'number', format: 'integer', badgeKey: 'flag', badgeMap: {top: {tone: 'success', label: 'Top'}}}
+    ],
+    rows: [{id: 'a', name: 'Web', rate: 1234, flag: 'top'}],
+    footer: null
+  });
+  const cell = table(page).locator('tbody td.end').first();
+  const badge = cell.locator('x-2350307-dashboar-dashboard-boilerplate-status-badge');
+  const value = await cell.evaluate((td) => {
+    const node = [...td.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim());
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect().top;
+  });
+  const badgeBox = await badge.boundingBox();
+  const cellBox = await cell.boundingBox();
+  expect(Math.abs(badgeBox.y - value)).toBeLessThanOrEqual(4);
+  expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(cellBox.x + cellBox.width);
+});
+
+test('Clicking a non-selector cell selects the row and moves focus to its row selector', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--leaderboard');
+  const events = await captureEvents(page, 'dbp-data-table:row-select');
+  const row = table(page).locator('tbody tr', {hasText: 'Resume learning'});
+  await row.locator('td.end').nth(1).click();
+  expect(await events()).toEqual([{id: 'resume_learning'}]);
+  await expect(row.locator('.row-select')).toBeFocused();
+});
+
+test('Clicking a link or a row action in a selectable table keeps focus on that control', async ({page}) => {
+  await openStory(page, 'components-organisms-data-table--default');
+  await setProps(page, HOST, {selectable: true});
+  const link = table(page).locator('a.cell-link').first();
+  await link.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+  await link.click();
+  await expect(link).toBeFocused();
+
+  await openStory(page, 'components-organisms-data-table--admin');
+  await setProps(page, HOST, {selectable: true});
+  const action = table(page).locator('.action-btn').first();
+  await action.click();
+  await expect(action).toBeFocused();
+});
