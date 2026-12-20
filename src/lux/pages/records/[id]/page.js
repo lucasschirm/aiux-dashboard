@@ -3,6 +3,7 @@ import {customElement, state} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import {navigate} from '@servicenow/aiux/aiux-client';
 import '../../../components/templates/record-detail-template/record-detail-template.js';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../../shared/dashboard-page.js';
 import {getConversation, saveScore} from '../../../data/conversations-service.js';
 import {messages} from './messages.js';
@@ -17,7 +18,7 @@ const {global} = decorators;
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-record-detail-page')
 @global(false)
-export default class RecordDetailPage extends DashboardPage {
+export default class RecordDetailPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     view: {type: 'enum', values: [...VIEWS], default: DEFAULT_VIEW},
     // `turn` is read into the URL and kept for the graph's turn filter, which the template holds locally

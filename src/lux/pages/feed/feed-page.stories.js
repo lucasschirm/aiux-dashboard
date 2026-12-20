@@ -1,5 +1,5 @@
 import {pageStory} from '@playbook/story';
-import {FeedPage} from './page.js';
+import FeedPage from './page.js';
 
 const PAGE_PATH = '/feed';
 

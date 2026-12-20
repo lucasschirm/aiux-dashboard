@@ -2,6 +2,7 @@ import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import '../../components/templates/logs-template/logs-template.js';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {queryLogs} from '../../data/logs-service.js';
 import {LOG_LEVELS} from '../../data/logs-mock.js';
@@ -17,7 +18,7 @@ const {global} = decorators;
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-logs-page')
 @global(false)
-export default class LogsPage extends DashboardPage {
+export default class LogsPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     level: {type: 'enum', values: [...LOG_LEVELS], default: null},
     q: {type: 'string', default: ''},

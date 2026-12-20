@@ -2,6 +2,7 @@ import {html, isServer} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import '../../components/templates/records-template/records-template.js';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {readUrlState} from '../shared/url-state.js';
 import {createLatest} from '../shared/latest.js';
@@ -36,7 +37,7 @@ const DENSITY_KEY = 'dbp.records.density';
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-records-page')
 @global(false)
-export default class RecordsPage extends DashboardPage {
+export default class RecordsPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     q: {type: 'string', default: ''},
     user: {type: 'string', default: ''},

@@ -2,6 +2,7 @@ import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import '../../components/templates/feed-template/feed-template.js';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {loadFeed} from '../../data/feed-service.js';
 import {messages} from './messages.js';
@@ -12,7 +13,7 @@ const {global} = decorators;
 // Route /feed. URL state: `user` names the directory user whose feed is previewed ('' is the signed-in user's own feed).
 @customElement('x-2350307-dashboar-dashboard-boilerplate-feed-page')
 @global(false)
-export class FeedPage extends DashboardPage {
+export default class FeedPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     user: {type: 'string', default: ''}
   };

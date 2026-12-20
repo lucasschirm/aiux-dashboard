@@ -1,6 +1,7 @@
 import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {rangeFromParam, rangeToParam} from '../../data/range.js';
 import {loadOverview} from '../../data/overview-service.js';
@@ -15,7 +16,7 @@ const COHORT = 'cohort';
 
 @customElement('x-2350307-dashboar-dashboard-boilerplate-overview-page')
 @global(false)
-export default class OverviewPage extends DashboardPage {
+export default class OverviewPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     range: {type: 'string', default: DEFAULT_RANGE, normalize: (value) => rangeToParam(rangeFromParam(value))},
     users: {type: 'enum', values: ['all', 'internal', 'external', 'unknown'], default: 'all'}

@@ -4,6 +4,7 @@
 import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import '../../components/templates/leaderboard-template/leaderboard-template.js';
 import {loadLeaderboard} from '../../data/widgets-service.js';
@@ -32,7 +33,7 @@ const known = (values, allowed) => (Array.isArray(values) ? values.filter((value
 
 @customElement('x-2350307-dashboar-dashboard-boilerplate-leaderboard-page')
 @global(false)
-export default class LeaderboardPage extends DashboardPage {
+export default class LeaderboardPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     range: {type: 'string', default: DEFAULT_RANGE_TOKEN, normalize: (value) => rangeToParam(rangeFromParam(value))},
     source: {type: 'enum', values: SOURCE_MODES, default: 'sample'},

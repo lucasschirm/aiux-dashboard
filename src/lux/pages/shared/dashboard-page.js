@@ -1,6 +1,5 @@
 import {css} from 'lit';
 import {state} from 'lit/decorators.js';
-import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {navigate} from '@servicenow/aiux/aiux-client';
 import {setDocumentTitle} from '../../utils/document-title.js';
 import {readUrlState, toUrlQuery} from './url-state.js';
@@ -22,7 +21,10 @@ const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && Object.prototype.toString.call(value) === '[object Object]';
 
 /**
- * Base class for the route pages. A subclass sets:
+ * Mixin for the route pages, applied to AIUXElement:
+ * `class LogsPage extends DashboardPage(AIUXElement)`. It is a mixin, not a base
+ * class, because the build only routes a page.js whose class visibly extends
+ * AIUXElement (or `Mixin(AIUXElement)`); see docs/pages/conventions.md. A page sets:
  * - `static urlSchema` (see url-state.js),
  * - `static async loadResult(state, {params, basePath})`, which asks the service,
  * - `static title()`,
@@ -35,7 +37,7 @@ const isPlainObject = (value) =>
  * re-run the loader; `willUpdate` adopts the new loader data and drops any
  * reload still in flight.
  */
-export class DashboardPage extends AIUXElement {
+export const DashboardPage = (Base) => class extends Base {
   static styles = css`
     :host {
       display: contents;
@@ -55,15 +57,17 @@ export class DashboardPage extends AIUXElement {
 
   /**
    * Route loader. Never throws: a failed load returns `error: true`. The
-   * runtime's standalone self-run calls it unbound, so it falls back to the base class.
+   * runtime's standalone self-run calls it unbound; without a page class there is
+   * nothing to load, so it returns an empty error result.
    * @param {{query?: Record<string, string>, params?: object, basePath?: string, pagePath?: string}} ctx
    */
   static async loader(ctx = {}) {
-    const Page = this ?? DashboardPage;
-    const state = readUrlState(ctx.query, Page.urlSchema);
+    const Page = this;
     const params = ctx.params ?? {};
     const basePath = ctx.basePath ?? '';
     const pagePath = ctx.pagePath ?? '';
+    if (!Page) return {state: {}, result: null, error: true, params, basePath, pagePath};
+    const state = readUrlState(ctx.query, Page.urlSchema);
     try {
       const result = await Page.loadResult(state, {params, basePath});
       return {state, result, error: false, params, basePath, pagePath};
@@ -150,4 +154,4 @@ export class DashboardPage extends AIUXElement {
       this.loading = false;
     }
   }
-}
+};

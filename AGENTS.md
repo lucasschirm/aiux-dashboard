@@ -54,7 +54,7 @@ Use the `aiux-storybook-testing` skill to write and maintain these. A component 
 
 ## Pages
 
-`src/lux/pages/<route>/page.js` are thin route pages: each extends `DashboardPage` (`src/lux/pages/shared/dashboard-page.js`), reads its state from the URL, loads mock data through an `async` service in `src/lux/data/` (static mock only, no platform calls), maps it with a pure view model and renders exactly one template. Strings live in the route's `messages.js`.
+`src/lux/pages/<route>/page.js` are thin route pages: each is `class XPage extends DashboardPage(AIUXElement)` (a mixin in `src/lux/pages/shared/dashboard-page.js`; the build only routes a page whose class visibly extends `AIUXElement`), reads its state from the URL, loads mock data through an `async` service in `src/lux/data/` (static mock only, no platform calls), maps it with a pure view model and renders exactly one template. Strings live in the route's `messages.js`.
 
 - Rules, file set and gate: `docs/pages/conventions.md`. Build plan: `docs/superpowers/plans/2026-12-20-dashboard-pages.md`.
 - Services and view models are pure and tested with `node --test`; pages are rendered in Storybook as `Pages/<Name>` stories through their real loader (a stub router records `navigate` calls), so the smoke, axe and visual suites cover them.

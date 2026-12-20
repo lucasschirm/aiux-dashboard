@@ -2,6 +2,7 @@ import {html, nothing} from 'lit';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import {pageStory} from '@playbook/story';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from './dashboard-page.js';
 import {mockLatency} from '../../data/mock/latency.js';
 import {matchesText, paginate} from '../../data/query.js';
@@ -21,7 +22,7 @@ const ENTRIES = Array.from({length: 24}, (_, index) => ({
 }));
 
 @global(false)
-class DemoPage extends DashboardPage {
+class DemoPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     level: {type: 'enum', values: ['a', 'b'], default: null},
     q: {type: 'string', default: ''},

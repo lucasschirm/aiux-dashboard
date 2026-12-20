@@ -5,6 +5,7 @@ import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import '../../components/templates/analytics-template/analytics-template.js';
 import {loadAnalytics} from '../../data/analytics-service.js';
@@ -16,7 +17,7 @@ const {global} = decorators;
 
 @customElement('x-2350307-dashboar-dashboard-boilerplate-analytics-page')
 @global(false)
-export default class AnalyticsPage extends DashboardPage {
+export default class AnalyticsPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     tab: {type: 'enum', values: [...TABS], default: 'overview'},
     range: {type: 'string', default: DEFAULT_RANGE_TOKEN, normalize: (value) => rangeToParam(rangeFromParam(value))},

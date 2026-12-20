@@ -10,6 +10,8 @@ Verified on 2026-12-20 against `@servicenow/aiux` 23.41.7 (Task 0).
 2. **`navigate()` needs a router.** Without a global router, `navigate` from `@servicenow/aiux/aiux-client` falls back to `window.location.href = path` (a full page load). Storybook installs a stub with `setGlobalRouter` in `.storybook/preview.js` that records each call (`{path, query, shallow, replace}`) in `window.__aiuxMocks.navigations`, reset before every story, and never changes the iframe URL.
 3. **Shallow navigation only writes the URL.** `navigate(path, {shallow: true, query, replace})` commits the history entry and returns; loaders do not run. A non-shallow navigation fetches route data and re-runs loaders. (`inPlace: true` with `shallow` re-runs route data on the server without remounting; pages do not use it, because mock data is local.)
 4. **Back and forward re-run the loader.** The router's `popstate` handler calls a full `navigate(path, {pushState: false, query})` when the path or query differs, so the page receives new `loaderData`. Pages must adopt a changed `loaderData` (compare by identity in `willUpdate`) and must not add their own `popstate` listener.
+6. **The build only routes a `page.js` whose class visibly extends a page base.** `findPages` in the SDK tests the file text against `class X extends AIUXElement` (or `AIUXDashboard`, `AIUXComposedPage`) or `class X extends Mixin(AIUXElement)`; any other `page.js` is skipped silently as a helper. So `DashboardPage` is a mixin and every page reads `export default class LogsPage extends DashboardPage(AIUXElement)`. Found by `pnpm run build` (Storybook renders pages either way), which is why the build is part of every page gate.
+7. **The runtime floor.** `pnpm run build` fails when a page uses a component attribute or property that no production zone serves yet (`[platform] … not served by the floor`, data in `node_modules/@servicenow/aiux/core/sdk/vendor/runtime-floor.json`). Use the floor-served alternative (e.g. node-map `node-component-tag` instead of per-node `component` + `allowedComponentTags`) or drop the feature with a comment.
 5. **Nested dynamic routes build.** `pages/records/page.js` next to `pages/records/[id]/page.js` builds (`pnpm run build`); the dynamic segment is emitted as `_id_` and read as `ctx.params.id`.
 
 ## File set per route
@@ -20,7 +22,7 @@ Verified on 2026-12-20 against `@servicenow/aiux` 23.41.7 (Task 0).
 | `src/lux/data/<domain>-service.js` (+ `.test.js`) | `async` queries and mutations; awaits `mockLatency()` once per call; in-memory state registers with `registerStore` | `src/lux/data/**` only |
 | `src/lux/pages/<route>/messages.js` | `export function messages()` returning every page string as `i18n.getMessage('<literal>', [params])` | `@servicenow/aiux/aiux-services` |
 | `src/lux/pages/<route>/view-model.js` (+ `.test.js`) | Pure `to<Name>Data(result, state, messages, {basePath, loading, error})` → the template's `data` | none from `@servicenow/aiux` or `lit` |
-| `src/lux/pages/<route>/page.js` | `DashboardPage` subclass: schema, `loadResult`, `title`, `render()` of one template, event handlers | page base, messages, view model, service, template |
+| `src/lux/pages/<route>/page.js` | `export default class XPage extends DashboardPage(AIUXElement)` (the mixin form is required, routing fact 6): schema, `loadResult`, `title`, `render()` of one template, event handlers | page base, messages, view model, service, template |
 | `src/lux/pages/<route>/<route>-page.stories.js` | `Pages/<Name>` stories via `pageStory(Page, {query, params, pagePath})` | `@playbook/story` |
 | `tests/storybook/<route>-page.spec.mjs` | Behaviour spec | `./support/story.mjs`, `./support/pages.mjs` |
 
@@ -42,6 +44,7 @@ Stories: `Default`, `DeepLinked`, `Empty`, `InvalidUrl`, plus the page-specific 
 ## Gate per page
 
 ```bash
+pnpm run build   # must list the route's page and end without a [platform] error; then git checkout src/fluent/generated/keys.ts
 pnpm exec eslint src/lux/pages/<route> src/lux/data tests/storybook/<route>-page.spec.mjs
 node --test "src/lux/pages/<route>/**/*.test.js" "src/lux/data/<domain>*.test.js"
 PW_REUSE_STORYBOOK=1 pnpm exec playwright test tests/storybook/<route>-page.spec.mjs --workers=2 --output=test-results/<route>
@@ -51,7 +54,7 @@ PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -
 
 ## DashboardPage contract
 
-`src/lux/pages/shared/dashboard-page.js`, extended by every route page.
+`src/lux/pages/shared/dashboard-page.js`, a mixin applied by every route page: `class XPage extends DashboardPage(AIUXElement)`.
 
 | Member | Kind | Meaning |
 |---|---|---|

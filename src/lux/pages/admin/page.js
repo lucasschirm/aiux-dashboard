@@ -2,6 +2,7 @@ import {html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import '../../components/templates/admin-template/admin-template.js';
+import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {ADMIN_ENTITIES} from '../../data/admin-mock.js';
 import {deleteRecord, queryEntity, saveRecord} from '../../data/admin-service.js';
@@ -18,7 +19,7 @@ const {global} = decorators;
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-admin-page')
 @global(false)
-export default class AdminPage extends DashboardPage {
+export default class AdminPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     tab: {type: 'enum', values: [...ADMIN_ENTITIES], default: ADMIN_ENTITIES[0]},
     query: {type: 'string', default: '', normalize: normalizeQuery},
