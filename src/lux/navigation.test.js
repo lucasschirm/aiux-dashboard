@@ -85,3 +85,9 @@ test('withActive returns a new array and leaves dividers and the input untouched
     }
   }
 });
+
+test('every page item hides the shell toolbar, because the templates render their own header', () => {
+  const items = NAV_ITEMS(TITLES).filter((item) => !item.divider);
+  assert.ok(items.length > 0);
+  for (const item of items) assert.equal(item.hideToolbar, true, item.action.path);
+});

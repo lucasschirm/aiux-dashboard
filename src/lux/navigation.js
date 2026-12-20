@@ -4,20 +4,22 @@
 /**
  * @param {{overview: string, analytics: string, leaderboard: string, feed: string,
  *   records: string, manage: string, logs: string}} titles
+ * Every item sets `hideToolbar`: each page's template renders its own header and h1, so the
+ * nav layout's title toolbar would repeat the page title.
  * @returns {Array<object>} nav items in design order, with group dividers
  */
 export function NAV_ITEMS(titles) {
   return [
-    {icon: 'grid', title: titles.overview, action: {type: 'navigate', path: '/overview'}},
+    {icon: 'grid', title: titles.overview, action: {type: 'navigate', path: '/overview'}, hideToolbar: true},
     {divider: true},
-    {icon: 'chart-line', title: titles.analytics, action: {type: 'navigate', path: '/analytics'}},
-    {icon: 'star', title: titles.leaderboard, action: {type: 'navigate', path: '/leaderboard'}},
-    {icon: 'ai-sparkle', title: titles.feed, action: {type: 'navigate', path: '/feed'}},
+    {icon: 'chart-line', title: titles.analytics, action: {type: 'navigate', path: '/analytics'}, hideToolbar: true},
+    {icon: 'star', title: titles.leaderboard, action: {type: 'navigate', path: '/leaderboard'}, hideToolbar: true},
+    {icon: 'ai-sparkle', title: titles.feed, action: {type: 'navigate', path: '/feed'}, hideToolbar: true},
     {divider: true},
-    {icon: 'list', title: titles.records, action: {type: 'navigate', path: '/records'}},
+    {icon: 'list', title: titles.records, action: {type: 'navigate', path: '/records'}, hideToolbar: true},
     {divider: true},
-    {icon: 'sliders', title: titles.manage, action: {type: 'navigate', path: '/admin'}},
-    {icon: 'document-blank', title: titles.logs, action: {type: 'navigate', path: '/logs'}}
+    {icon: 'sliders', title: titles.manage, action: {type: 'navigate', path: '/admin'}, hideToolbar: true},
+    {icon: 'document-blank', title: titles.logs, action: {type: 'navigate', path: '/logs'}, hideToolbar: true}
   ];
 }
 
