@@ -28,22 +28,24 @@ const TABLE_MIN_WIDTH = 860;
 const ROW_ACTION_INDEX = {edit: 0, delete: 1};
 
 // Generic complete labels, used when a tab carries no `labels` from the page. A sentence never gets the entity noun
-// inserted, so each label is a whole message (see AdminTabData.labels).
-const GENERIC_LABELS = Object.freeze({
-  new: 'New record',
-  edit: 'Edit record',
-  save: 'Save record',
-  deleteHeading: 'Delete this record?'
+// inserted, so each label is a whole message (see AdminTabData.labels). Built per call, so they translate in the
+// viewer's locale and nothing is resolved at import time (SSR).
+const genericLabels = () => ({
+  new: i18n.getMessage('New record'),
+  edit: i18n.getMessage('Edit record'),
+  save: i18n.getMessage('Save record'),
+  deleteHeading: i18n.getMessage('Delete this record?')
 });
 
 // The tab's labels with the generic fallback for each one the page did not supply.
 function labelsOf(tab) {
   const labels = tab?.labels ?? {};
+  const generic = genericLabels();
   return {
-    new: labels.new || GENERIC_LABELS.new,
-    edit: labels.edit || GENERIC_LABELS.edit,
-    save: labels.save || GENERIC_LABELS.save,
-    deleteHeading: labels.deleteHeading || GENERIC_LABELS.deleteHeading
+    new: labels.new || generic.new,
+    edit: labels.edit || generic.edit,
+    save: labels.save || generic.save,
+    deleteHeading: labels.deleteHeading || generic.deleteHeading
   };
 }
 
