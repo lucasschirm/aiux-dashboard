@@ -36,3 +36,21 @@ the base platform sheet.
   }
 }
 */
+
+/*
+ * Tailwind v4 gives its --tw-* variables initial values through @property.
+ * Chrome ignores @property inside stylesheets adopted by shadow roots, and the
+ * platform sheet only adds a fallback for browsers without @property, so in
+ * components `border` and `outline-2` resolve to style `none`. Restore the two
+ * defaults that change what renders.
+ */
+@layer utilities {
+  :host,
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    --tw-border-style: solid;
+    --tw-outline-style: solid;
+  }
+}

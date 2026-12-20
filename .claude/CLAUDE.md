@@ -17,3 +17,14 @@ The ServiceNow agent packs are declared in `package.json`, under `devDependencie
 | `aiux:localization` | Locale-specific formatting or RTL |
 | `horizon-design-knowledge:motion` | Any animation or transition |
 | `aiux-storybook-testing` | **Every new or modified component** — stories with mocked data, Playwright specs, server-script unit tests, Storybook harness fixes |
+
+## Agents
+
+Component work runs through these agents (`.claude/agents/`); start multi-component builds, sweeps and PR review loops with `task-orchestrator`.
+
+| Agent | Model | Role |
+| ----- | ----- | ---- |
+| `task-orchestrator` | inherit | Coordinates developers and reviewers: dispatch, review loop until `CLEAN`, gates, per-group commits, PR and Opus review loop |
+| `component-developer` | haiku | Implements one component group (code, stories, specs, fixtures) or fixes its findings; never commits |
+| `component-reviewer` | sonnet | Read-only review of one group's code, stories, specs and screenshots; returns findings or `CLEAN` |
+| `pr-reviewer` | opus | Read-only whole-PR review; reports new or unresolved findings, or `CLEAN` |

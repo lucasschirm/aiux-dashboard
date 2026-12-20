@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Records</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 100%; min-height: 100%">
+<div class="lux-shell">
+  <dc-import name="Sidebar" active="records" embedded="{{ true }}" hint-size="248px,100%"></dc-import>
+  <div class="lux-main">
+    <dc-import name="Topbar" hint-size="100%,60px"></dc-import>
+    <main class="lux-content">
+      <section class="flex items-end justify-between gap-4 flex-wrap">
+        <div class="flex flex-col gap-2" style="flex: 1 1 380px">
+          <span class="lux-eyebrow">Explore</span>
+          <div class="flex items-center gap-2"><h1 class="lux-h1">Records</h1><span class="aiux-badge aiux-badge-success"><span class="aiux-status aiux-status-success"></span>Live</span></div>
+          <p class="lux-lead">Search live conversation records and open the full execution trace.</p>
+        </div>
+        <div class="flex items-center gap-2 relative ml-auto">
+          <button type="button" class="aiux-btn" aria-haspopup="menu" aria-expanded="{{viewsExpanded}}" onClick="{{toggleViews}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.bookmark}}"></path></svg><span class="hide-mobile">View:</span> {{viewName}}<svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.down}}"></path></svg></button>
+          <button type="button" class="aiux-btn aiux-btn-square hide-mobile" aria-label="Export CSV"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.download}}"></path></svg></button>
+          <sc-if value="{{viewsOpen}}" hint-placeholder-val="{{ false }}">
+            <div class="lux-popover" role="menu" style="top: 46px; right: 0; width: 280px">
+              <div class="lux-eyebrow" style="padding: 6px 10px">Saved views</div>
+              <sc-for list="{{views}}" as="v" hint-placeholder-count="4">
+                <button type="button" role="menuitemradio" aria-checked="{{v.checked}}" class="lux-menu-item" onClick="{{v.pick}}"><span style="width: 16px" class="text-primary">{{v.mark}}</span><span class="flex-1">{{v.name}}</span><span class="lux-caption">{{v.scope}}</span></button>
+              </sc-for>
+              <div class="aiux-divider" style="margin: 6px 0"></div>
+              <button type="button" role="menuitem" class="lux-menu-item"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg>Save current filters as view…</button>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+
+      <form class="aiux-card hide-mobile" aria-label="Record filters" onSubmit="{{apply}}" style="padding: 16px">
+        <div class="cq-filters">
+          <div><label class="aiux-label" for="f-id">Conversation</label><label class="aiux-input aiux-input-sm"><input id="f-id" type="search" placeholder="sys_id or URL" value="{{d.id}}" onChange="{{setId}}"></label></div>
+          <div><label class="aiux-label" for="f-user">User</label><label class="aiux-input aiux-input-sm"><input id="f-user" type="search" placeholder="Email or name" value="{{d.user}}" onChange="{{setUser}}"></label></div>
+          <div><label class="aiux-label" for="f-agent">Agent</label><label class="aiux-input aiux-input-sm"><input id="f-agent" type="search" placeholder="Agent name" value="{{d.agent}}" onChange="{{setAgent}}"></label></div>
+          <div><label class="aiux-label" for="f-state">State</label><select id="f-state" class="aiux-select aiux-select-sm" value="{{d.state}}" onChange="{{setState}}"><option value="">All states</option><option value="open">Open</option><option value="completed">Completed</option><option value="faulted">Faulted</option></select></div>
+          <div><label class="aiux-label" for="f-days">Timeframe</label><select id="f-days" class="aiux-select aiux-select-sm" value="{{d.days}}" onChange="{{setDays}}"><option value="">Any time</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="28">Last 28 days</option></select></div>
+          <div class="flex gap-2"><button type="button" class="aiux-btn aiux-btn-sm aiux-btn-ghost" onClick="{{reset}}">Reset</button><button type="submit" class="aiux-btn aiux-btn-sm aiux-btn-primary" onClick="{{apply}}">Apply filters</button></div>
+        </div>
+        <sc-if value="{{dirty}}" hint-placeholder-val="{{ false }}"><p class="text-xs text-warning flex items-center gap-1" role="status" style="margin-top: 10px"><span class="aiux-status aiux-status-warning"></span>{{dirtyText}} Nothing reloads until you apply.</p></sc-if>
+      </form>
+
+      <div class="show-mobile gap-2">
+        <label class="aiux-input flex-1"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input type="search" placeholder="Search user or agent" aria-label="Search user or agent"></label>
+        <button type="button" class="aiux-btn" onClick="{{openSheet}}" aria-haspopup="dialog"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.filter}}"></path></svg>Filters<sc-if value="{{hasApplied}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge aiux-badge-primary aiux-badge-sm">{{appliedCount}}</span></sc-if></button>
+      </div>
+
+      <section class="aiux-card">
+        <div class="flex items-center justify-between gap-3 flex-wrap" style="padding: 12px 16px; border-bottom: 1px solid var(--color-border-subtle)">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="text-[13px] font-semibold" role="status">{{countText}}</span>
+            <sc-for list="{{pills}}" as="p" hint-placeholder-count="2">
+              <span class="aiux-pill aiux-pill-dismiss" style="height: 28px">{{p.label}}<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" style="width: 20px; height: 20px; min-height: 20px; min-width: 20px; color: inherit" aria-label="{{p.aria}}" onClick="{{p.remove}}"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span>
+            </sc-for>
+            <sc-if value="{{hasApplied}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-btn aiux-btn-link aiux-btn-xs" onClick="{{reset}}">Clear all</button></sc-if>
+          </div>
+          <div class="aiux-tabs aiux-tabs-box hide-mobile" role="group" aria-label="Density">
+            <sc-for list="{{densities}}" as="dn" hint-placeholder-count="3"><button type="button" class="aiux-tab {{dn.cls}}" aria-pressed="{{dn.sel}}" onClick="{{dn.pick}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{dn.icon}}"></path></svg>{{dn.label}}</button></sc-for>
+          </div>
+        </div>
+
+        <sc-if value="{{isTable}}" hint-placeholder-val="{{ true }}">
+          <div class="lux-table-wrap hide-mobile">
+            <table class="aiux-table {{tableSize}}" style="min-width: 900px">
+              <caption class="sr-only">Conversation records</caption>
+              <thead><tr><th>Conversation</th><th>User</th><th>State</th><th>Agents</th><th aria-sort="descending"><span class="flex items-center gap-1">Last activity <span class="text-primary">↓</span></span></th><th class="text-right">Actions</th></tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+                  <tr>
+                    <td><div style="max-width: 360px">
+                      <a href="RecordDetail.dc.html" class="font-semibold text-[13px] truncate block" style="text-decoration: none; color: var(--color-text-primary)" title="{{r.title}}">{{r.title}}</a>
+                      <span class="font-mono text-text-tertiary" style="font-size: 11px">{{r.id}}…</span><sc-if value="{{r.handoff}}" hint-placeholder-val="{{ false }}"> <span class="aiux-badge aiux-badge-sm aiux-badge-warning">Handoff</span></sc-if>
+                    </div></td>
+                    <td class="text-text-secondary">{{r.user}}</td>
+                    <td><span class="aiux-badge aiux-badge-sm {{r.stateCls}}">{{r.stateLabel}}</span><div class="lux-caption" style="margin-top: 2px">Started {{r.started}}</div></td>
+                    <td class="text-text-secondary">{{r.agents}}</td>
+                    <td class="tabular-nums whitespace-nowrap">{{r.last}}</td>
+                    <td class="text-right"><a href="RecordDetail.dc.html" class="aiux-btn aiux-btn-xs">Open trace</a></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isCards}}" hint-placeholder-val="{{ false }}">
+          <div class="cq-3 hide-mobile" style="padding: 16px">
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+              <a href="RecordDetail.dc.html" class="aiux-card aiux-card-interactive" style="box-shadow: none; text-decoration: none; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+                <span class="flex justify-between gap-2"><span class="aiux-badge aiux-badge-sm {{r.stateCls}}">{{r.stateLabel}}</span><span class="lux-caption">{{r.last}}</span></span>
+                <span class="font-semibold text-[13px] line-clamp-2">{{r.title}}</span>
+                <span class="lux-caption">{{r.user}} · {{r.agents}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <ul class="show-mobile flex-col" style="margin: 0; padding: 0; list-style: none">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+            <li style="border-bottom: 1px solid var(--color-border-subtle)">
+              <a href="RecordDetail.dc.html" class="flex items-start gap-3" style="padding: 14px 16px; text-decoration: none">
+                <span class="aiux-status {{r.dot}}" style="margin-top: 6px"></span>
+                <span class="flex-1 min-w-0 flex flex-col gap-1"><span class="font-semibold text-[13px] line-clamp-2">{{r.title}}</span><span class="lux-caption truncate">{{r.user}} · {{r.agents}}</span><span class="lux-caption">{{r.stateLabel}} · {{r.last}}</span></span>
+                <svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 4px"><path d="{{ic.right}}"></path></svg>
+              </a>
+            </li>
+          </sc-for>
+        </ul>
+
+        <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+          <div class="flex flex-col items-center text-center gap-2" style="padding: 48px 16px">
+            <span class="aiux-badge aiux-badge-neutral" style="width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 99px"><svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg></span>
+            <h2 class="lux-h3">No conversations match these filters</h2><p class="lux-caption">Try a wider timeframe or clear the agent filter.</p>
+            <button type="button" class="aiux-btn aiux-btn-sm" onClick="{{reset}}">Clear filters</button>
+          </div>
+        </sc-if>
+
+        <nav class="flex items-center justify-between gap-3 flex-wrap" aria-label="Pagination" style="padding: 12px 16px; border-top: 1px solid var(--color-border-subtle)">
+          <span class="lux-caption">Rows per page <select class="aiux-select aiux-select-sm" style="width: 72px; display: inline-flex; margin-left: 6px" aria-label="Rows per page"><option>25</option><option selected>50</option><option>100</option></select></span>
+          <div class="aiux-join">
+            <button type="button" class="aiux-btn aiux-btn-sm" aria-label="Previous page" disabled><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.left}}"></path></svg></button>
+            <button type="button" class="aiux-btn aiux-btn-sm" aria-current="page" aria-pressed="true">1</button>
+            <button type="button" class="aiux-btn aiux-btn-sm hide-mobile">2</button>
+            <button type="button" class="aiux-btn aiux-btn-sm hide-mobile">3</button>
+            <button type="button" class="aiux-btn aiux-btn-sm" aria-label="Next page"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.right}}"></path></svg></button>
+          </div>
+          <span class="lux-caption hide-mobile">Server order: last activity, newest first</span>
+        </nav>
+      </section>
+    </main>
+  </div>
+</div>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+  <div class="lux-scrim" onClick="{{closeSheet}}"></div>
+  <div class="lux-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="position: absolute; top: 120px; bottom: auto">
+    <div class="lux-sheet-grip" aria-hidden="true"></div>
+    <div class="flex items-center justify-between" style="padding: 4px 16px 8px"><h2 id="sheet-title" class="lux-h2">Filters</h2><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" aria-label="Close filters" onClick="{{closeSheet}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></div>
+    <div class="flex flex-col gap-4" style="padding: 8px 16px 16px">
+      <div><label class="aiux-label" for="m-user">User</label><label class="aiux-input"><input id="m-user" type="search" placeholder="Email or name" value="{{d.user}}" onChange="{{setUser}}"></label></div>
+      <div><label class="aiux-label" for="m-agent">Agent</label><label class="aiux-input"><input id="m-agent" type="search" placeholder="Agent name" value="{{d.agent}}" onChange="{{setAgent}}"></label></div>
+      <fieldset style="border: 0; padding: 0; margin: 0"><legend class="aiux-label">State</legend>
+        <div class="flex flex-wrap gap-2"><sc-for list="{{statePills}}" as="sp" hint-placeholder-count="4"><button type="button" class="aiux-pill" aria-pressed="{{sp.pressed}}" onClick="{{sp.pick}}">{{sp.label}}</button></sc-for></div>
+      </fieldset>
+      <div><label class="aiux-label" for="m-days">Timeframe</label><select id="m-days" class="aiux-select" value="{{d.days}}" onChange="{{setDays}}"><option value="">Any time</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="28">Last 28 days</option></select></div>
+    </div>
+    <div class="flex gap-2" style="padding: 12px 16px 20px; border-top: 1px solid var(--color-border-subtle)">
+      <button type="button" class="aiux-btn flex-1" onClick="{{reset}}">Reset</button>
+      <button type="button" class="aiux-btn aiux-btn-primary" style="flex: 2" onClick="{{applyClose}}">Show {{draftCount}} results</button>
+    </div>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"density":{"editor":"enum","options":["table","compact","cards"],"default":"table"},"sheetOpen":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      bookmark:'M6 3h12v18l-6-4-6 4z', down:'M6 9l6 6 6-6', download:'M12 4v11M7 10l5 5 5-5M5 20h14', plus:'M12 5v14M5 12h14',
+      search:'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8', filter:'M3 5h18l-7 8v6l-4 2v-8z', x:'M6 6l12 12M18 6 6 18',
+      right:'M9 6l6 6-6 6', left:'M15 6l-6 6 6 6', table:'M3 4h18v16H3zM3 10h18M3 15h18M9 10v10', list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      cards:'M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z'
+    };
+    const R = 'Resolution Retriever', C = 'MyNow Hub CX Agent';
+    const data = [
+      ['vpn access issue','98354e68','onecx_user018@example.com','open',18,'6:40 AM','6:41 AM',R,false],
+      ['Show me list of cases','243da654','onecx_user001@example.com','open',17,'2:57 PM','2:57 PM',C,false],
+      ['Update case CS9775757','4c78ee94','onecx_user001@example.com','completed',17,'2:36 PM','2:37 PM',C,false],
+      ['how can I see my instances?','c0d6aed0','lucas.s','open',17,'2:29 PM','2:29 PM',R,false],
+      ['Newly onboarded user unable to log in to the support portal','0c02eabb','pallavi.n','open',16,'12:51 AM','1:12 AM',R,true],
+      ['ldap related issues','b44796b7','pallavi.n','completed',16,'12:04 AM','12:04 AM',R,false],
+      ['file attachment issues','52659673','pallavi.n','completed',15,'11:56 AM','12:03 PM',R,false],
+      ['The Update Record step in my flow is not executing even though…','0de3b22b','onecx_user003@example.com','completed',15,'7:30 AM','7:31 AM',R,false],
+      ['Plugin activation fails with an error, how do I fix it?','b8a37ae7','onecx_user003@example.com','completed',15,'7:29 AM','7:30 AM',R,false],
+      ['Email reader job is stuck running for more than 2 hours','746372e7','onecx_user003@example.com','open',15,'7:28 AM','7:29 AM',R,true],
+      ['show me onecx user013 cases','0c92a3ce','onecx_user014@example.com','faulted',14,'7:03 PM','7:15 PM',C,false],
+      ['can you get me the list of the users','3951e7ca','onecx_user014@example.com','faulted',14,'6:58 PM','7:02 PM',C,false],
+      ["get me Ahmad's email address",'affc1f42','ricky.c','faulted',14,'6:39 PM','6:45 PM',`${C}, ${R}`,true],
+      ['get my cases','5c9fb753','onecx_user014@example.com','completed',14,'6:23 PM','6:23 PM',C,false],
+      ['What was in the Australia release?','3990fa7e','onecx_user018@example.com','completed',12,'11:21 PM','11:21 PM',R,false],
+      ['vpn issues','d7e88c22','onecx_user002@example.com','completed',11,'4:30 PM','4:30 PM',R,false]
+    ];
+    const SM = { open: ['Open','aiux-badge-info','aiux-status-info'], completed: ['Completed','aiux-badge-success','aiux-status-success'], faulted: ['Faulted','aiux-badge-error','aiux-status-error'] };
+    const empty = { id: '', user: '', agent: '', state: '', days: '' };
+    const viewDefs = [
+      ['all','All conversations','Default', empty],
+      ['faulted','Faulted this week','Mine', { ...empty, state: 'faulted', days: '7' }],
+      ['cx','CX agent · open','Team', { ...empty, agent: 'CX', state: 'open' }],
+      ['handoffs','Retriever · last 7 days','Mine', { ...empty, agent: 'Retriever', days: '7' }]
+    ];
+    const applied = this.state.applied ?? empty;
+    const draft = this.state.draft ?? applied;
+    const match = (f) => (r) => (!f.user || r[2].toLowerCase().includes(f.user.toLowerCase()))
+      && (!f.agent || r[7].toLowerCase().includes(f.agent.toLowerCase()))
+      && (!f.state || r[3] === f.state)
+      && (!f.days || (18 - r[4]) < Number(f.days))
+      && (!f.id || r[1].startsWith(f.id.trim().toLowerCase().slice(0, 8)));
+    const rows = data.filter(match(applied)).map(r => ({
+      title: r[0], id: r[1], user: r[2], stateLabel: SM[r[3]][0], stateCls: SM[r[3]][1], dot: SM[r[3]][2],
+      started: `Dec ${r[4]}, ${r[5]}`, last: `Dec ${r[4]}, ${r[6]}`, agents: r[7], handoff: r[8]
+    }));
+    const labels = { id: 'ID', user: 'User', agent: 'Agent', state: 'State', days: 'Last' };
+    const pills = Object.keys(applied).filter(k => applied[k]).map(k => ({
+      label: k === 'days' ? `Last ${applied[k]} days` : k === 'state' ? `State: ${SM[applied[k]][0]}` : `${labels[k]}: ${applied[k]}`,
+      aria: `Remove filter ${labels[k]}`,
+      remove: () => { const n = { ...applied, [k]: '' }; this.setState({ applied: n, draft: n, viewId: null }); }
+    }));
+    const diff = Object.keys(empty).filter(k => (draft[k] || '') !== (applied[k] || '')).length;
+    const setD = k => e => this.setState({ draft: { ...draft, [k]: e.target.value } });
+    const density = this.state.density ?? (this.props.density ?? 'table');
+    const dDefs = [['table','Table',ic.table],['compact','Compact',ic.list],['cards','Cards',ic.cards]];
+    const viewId = this.state.viewId !== undefined ? this.state.viewId : 'all';
+    const views = viewDefs.map(v => ({ name: v[1], scope: v[2], checked: v[0] === viewId ? 'true' : 'false', mark: v[0] === viewId ? '✓' : '', pick: () => this.setState({ applied: v[3], draft: v[3], viewId: v[0], viewsOpen: false }) }));
+    const cur = viewDefs.find(v => v[0] === viewId);
+    const sheetOpen = this.state.sheet !== undefined ? this.state.sheet : !!this.props.sheetOpen;
+    return {
+      theme: this.props.theme ?? 'light', ic, d: draft, rows, pills, empty: rows.length === 0,
+      hasApplied: pills.length > 0, appliedCount: pills.length,
+      countText: pills.length > 0 ? `${rows.length} matching conversations` : `1,240 conversations · first ${rows.length} shown`,
+      dirty: diff > 0, dirtyText: `${diff} change${diff > 1 ? 's' : ''} not applied.`,
+      setId: setD('id'), setUser: setD('user'), setAgent: setD('agent'), setState: setD('state'), setDays: setD('days'),
+      apply: e => { if (e && e.preventDefault) e.preventDefault(); this.setState({ applied: draft, viewId: null }); },
+      applyClose: () => this.setState({ applied: draft, viewId: null, sheet: false }),
+      reset: () => this.setState({ applied: empty, draft: empty, viewId: 'all' }),
+      draftCount: data.filter(match(draft)).length,
+      densities: dDefs.map(x => ({ label: x[1], icon: x[2], cls: x[0] === density ? 'aiux-tab-active' : '', sel: x[0] === density ? 'true' : 'false', pick: () => this.setState({ density: x[0] }) })),
+      isTable: density !== 'cards', isCards: density === 'cards', tableSize: density === 'compact' ? 'aiux-table-sm' : '',
+      views, viewName: cur ? cur[1] : 'Custom (unsaved)', viewsOpen: !!this.state.viewsOpen, viewsExpanded: this.state.viewsOpen ? 'true' : 'false',
+      toggleViews: () => this.setState({ viewsOpen: !this.state.viewsOpen }),
+      sheetOpen, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      statePills: [['','All'],['open','Open'],['completed','Completed'],['faulted','Faulted']].map(s => ({ label: s[1], pressed: (draft.state || '') === s[0] ? 'true' : 'false', pick: () => this.setState({ draft: { ...draft, state: s[0] } }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

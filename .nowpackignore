@@ -17,6 +17,8 @@ tests/
 .storybook/
 src/**/*.stories.js
 src/**/*.test.js
+src/**/fixtures/
+visual-results/
 
 # CI workflow and plan docs: developer tooling, not app source.
 .github/

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filter patterns · Mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.phone{width:390px;height:844px;border-radius:36px;border:1px solid var(--color-border-default);background:var(--color-base-200);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.ph-top{height:56px;display:flex;align-items:center;gap:8px;padding:0 8px 0 4px;background:var(--color-base-100);border-bottom:1px solid var(--color-border-subtle);flex:none}
+.row-sk{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-bottom:1px solid var(--color-border-subtle);background:var(--color-base-100)}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 1400px; height: 1000px; padding: 40px 48px; display: flex; gap: 40px; align-items: flex-start; background: var(--color-base-200)">
+
+  <div class="flex flex-col gap-3">
+    <div class="phone">
+      <div class="ph-top"><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" style="min-width: 44px; min-height: 44px" aria-label="Open navigation"><svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span class="font-semibold">Records</span></div>
+      <div class="flex flex-col gap-3" style="padding: 12px 16px; background: var(--color-base-100); border-bottom: 1px solid var(--color-border-subtle)">
+        <div class="flex gap-2">
+          <label class="aiux-input flex-1" style="min-height: 44px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8"></path></svg><input placeholder="Search" aria-label="Search records"></label>
+          <button type="button" class="aiux-btn" style="min-height: 44px" onClick="{{openSheet}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"></path></svg>Filters<span class="aiux-badge aiux-badge-primary aiux-badge-sm">{{count}}</span></button>
+        </div>
+        <div class="flex gap-2" style="overflow-x: auto; padding-bottom: 2px" role="radiogroup" aria-label="Show">
+          <sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{c.checked}}" class="aiux-pill {{c.cls}}" style="min-height: 44px" onClick="{{c.pick}}">{{c.label}} <span class="pill-count">{{c.n}}</span></button></sc-for>
+        </div>
+        <div class="flex gap-2 flex-wrap"><sc-for list="{{pills}}" as="p" hint-placeholder-count="2"><span class="aiux-pill aiux-pill-dismiss" style="min-height: 44px">{{p.label}} <button type="button" style="border: 0; background: transparent; color: inherit; font: inherit; min-width: 44px; min-height: 44px; cursor: pointer" aria-label="{{p.aria}}" onClick="{{p.remove}}">×</button></span></sc-for></div>
+      </div>
+      <sc-for list="{{skel}}" as="s" hint-placeholder-count="6"><div class="row-sk"><div class="aiux-skeleton" style="height: 12px; width: {{s.a}}"></div><div class="aiux-skeleton" style="height: 10px; width: {{s.b}}"></div></div></sc-for>
+    </div>
+    <div class="lux-note" style="width: 390px"><b>1 · Collapsed bar.</b> Search plus a <b>Filters (n)</b> button; quick chips scroll sideways; applied pills wrap below. Touch targets are at least 44 px.</div>
+  </div>
+
+  <div class="flex flex-col gap-3">
+    <div class="phone">
+      <div class="ph-top"><span style="width: 44px"></span><span class="font-semibold">Records</span></div>
+      <div style="flex: 1; background: var(--color-base-100)"></div>
+      <div class="lux-scrim"></div>
+      <div class="lux-sheet" role="dialog" aria-modal="true" aria-labelledby="ms-title" style="max-height: 82%">
+        <div class="lux-sheet-grip" aria-hidden="true"></div>
+        <div class="flex items-center justify-between" style="padding: 4px 16px 8px"><h2 id="ms-title" class="lux-h2">Filters</h2><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" style="min-height: 44px; width: 44px" aria-label="Close filters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+        <div class="flex flex-col gap-4" style="padding: 4px 16px 12px; overflow: auto">
+          <fieldset style="border: 0; padding: 0; margin: 0"><legend class="aiux-label">State</legend><div class="flex flex-wrap gap-2"><sc-for list="{{states}}" as="s" hint-placeholder-count="3"><button type="button" class="aiux-pill" aria-pressed="{{s.pressed}}" style="min-height: 44px" onClick="{{s.pick}}">{{s.label}} <span class="pill-count">{{s.n}}</span></button></sc-for></div></fieldset>
+          <div><span class="aiux-label">Timeframe</span><div class="aiux-tabs aiux-tabs-box w-full" role="group" aria-label="Timeframe" style="display: flex"><sc-for list="{{ranges}}" as="r" hint-placeholder-count="4"><button type="button" class="aiux-tab {{r.cls}}" aria-pressed="{{r.sel}}" style="flex: 1; height: 44px" onClick="{{r.pick}}">{{r.label}}</button></sc-for></div></div>
+          <fieldset style="border: 0; padding: 0; margin: 0"><legend class="aiux-label">Agent</legend>
+            <sc-for list="{{agents}}" as="a" hint-placeholder-count="3"><label class="flex items-center gap-3 text-sm" style="min-height: 44px; border-bottom: 1px solid var(--color-border-subtle)"><input type="checkbox" class="aiux-checkbox" checked="{{a.on}}" onChange="{{a.toggle}}" style="width: 20px; height: 20px">{{a.label}}<span class="lux-caption ml-auto">{{a.n}}</span></label></sc-for>
+          </fieldset>
+        </div>
+        <div class="flex gap-2" style="padding: 12px 16px 24px; border-top: 1px solid var(--color-border-subtle)"><button type="button" class="aiux-btn flex-1" style="min-height: 48px" onClick="{{reset}}">Reset</button><button type="button" class="aiux-btn aiux-btn-primary" style="flex: 2; min-height: 48px">Show {{results}} results</button></div>
+      </div>
+    </div>
+    <div class="lux-note" style="width: 390px"><b>2 · Bottom sheet.</b> The same facets as the desktop panel. The primary button shows a live count before you apply. Closing without applying discards the draft.</div>
+  </div>
+
+  <div class="flex flex-col gap-3">
+    <div class="phone">
+      <div class="ph-top"><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-square" style="min-width: 44px; min-height: 44px" aria-label="Back"><svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button><span class="font-semibold">Source system</span><button type="button" class="aiux-btn aiux-btn-link ml-auto" style="min-height: 44px; min-width: 44px" onClick="{{clearSrc}}">Clear</button></div>
+      <div style="padding: 12px 16px; background: var(--color-base-100)"><label class="aiux-input" style="min-height: 44px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8"></path></svg><input placeholder="Search sources" aria-label="Search sources"></label></div>
+      <ul aria-label="Source systems" style="margin: 0; padding: 0 16px; list-style: none; background: var(--color-base-100); flex: 1">
+        <sc-for list="{{sources}}" as="s" hint-placeholder-count="7"><li><label class="flex items-center gap-3 text-sm" style="min-height: 52px; border-bottom: 1px solid var(--color-border-subtle)"><input type="checkbox" class="aiux-checkbox" checked="{{s.on}}" onChange="{{s.toggle}}" style="width: 20px; height: 20px">{{s.label}}<span class="lux-caption ml-auto">{{s.n}}</span></label></li></sc-for>
+      </ul>
+      <div style="padding: 12px 16px 24px; background: var(--color-base-100); border-top: 1px solid var(--color-border-subtle)"><button type="button" class="aiux-btn aiux-btn-primary w-full" style="min-height: 48px">Done · {{srcCount}} selected</button></div>
+    </div>
+    <div class="lux-note" style="width: 390px"><b>3 · Full-screen picker.</b> Long multi-select lists open as a full-screen view with search, not a floating popover. Back keeps the selection; Clear empties it.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1400,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = this.state;
+    const chipSel = S.chip ?? 'all';
+    const st = S.st ?? ['open', 'faulted'];
+    const range = S.range ?? 1;
+    const ag = S.ag ?? ['CX'];
+    const src = S.src ?? ['Now Learning', 'Billing'];
+    const stDefs = [['open', 'Open', 84], ['completed', 'Completed', 1112], ['faulted', 'Faulted', 44]];
+    const agDefs = [['CX', 'MyNow Hub CX Agent', 702], ['RR', 'Resolution Retriever', 496], ['KF', 'Knowledge Finder', 61]];
+    const agTotal = agDefs.reduce((a, x) => a + x[2], 0);
+    const stOn = stDefs.filter(s => st.includes(s[0]));
+    const results = (stOn.length ? stOn : stDefs).reduce((a, s) => a + s[2], 0) * (ag.length ? agDefs.filter(a => ag.includes(a[0])).reduce((a, x) => a + x[2], 0) / agTotal : 1) * [0.25, 0.5, 1, 1.6][range];
+    const toggle = (arr, v, key) => () => this.setState({ [key]: arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v] });
+    return {
+      theme: this.props.theme ?? 'light',
+      count: (st.length ? 1 : 0) + (ag.length ? 1 : 0) + 1,
+      chips: [['all', 'All', 1240], ['mine', 'Mine', 18], ['handoff', 'Handoff', 23], ['faulted', 'Faulted', 44]].map(c => ({ label: c[1], n: c[2], checked: c[0] === chipSel ? 'true' : 'false', cls: c[0] === chipSel ? 'aiux-pill-active' : '', pick: () => this.setState({ chip: c[0] }) })),
+      pills: [
+        ...(st.length ? [{ label: `State: ${stDefs.filter(x => st.includes(x[0])).map(x => x[1]).join(', ')}`, aria: 'Remove state filter', remove: () => this.setState({ st: [] }) }] : []),
+        { label: `Last ${['7', '14', '28', '90'][range]} days`, aria: 'Reset timeframe to 14 days', remove: () => this.setState({ range: 1 }) },
+        ...(ag.length ? [{ label: `Agent: ${ag.join(', ')}`, aria: 'Remove agent filter', remove: () => this.setState({ ag: [] }) }] : [])
+      ],
+      skel: [['80%', '50%'], ['64%', '40%'], ['90%', '55%'], ['70%', '45%'], ['85%', '35%'], ['60%', '50%']].map(s => ({ a: s[0], b: s[1] })),
+      states: stDefs.map(s => ({ label: s[1], n: s[2], pressed: st.includes(s[0]) ? 'true' : 'false', pick: toggle(st, s[0], 'st') })),
+      ranges: ['7d', '14d', '28d', '90d'].map((r, i) => ({ label: r, cls: i === range ? 'aiux-tab-active' : '', sel: i === range ? 'true' : 'false', pick: () => this.setState({ range: i }) })),
+      agents: agDefs.map(a => ({ label: a[1], n: a[2], on: ag.includes(a[0]), toggle: toggle(ag, a[0], 'ag') })),
+      results: Math.round(results),
+      reset: () => this.setState({ st: [], ag: [], range: 1 }),
+      openSheet: () => {},
+      sources: [['Now Learning', 2], ['Customer Service', 1], ['Billing', 2], ['Marketing', 1], ['Instance Ops', 1], ['ITSM', 1], ['Onboarding', 1]].map(s => ({ label: s[0], n: s[1], on: src.includes(s[0]), sel: src.includes(s[0]) ? 'true' : 'false', toggle: toggle(src, s[0], 'src') })),
+      srcCount: src.length, clearSrc: () => this.setState({ src: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>

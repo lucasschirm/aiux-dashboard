@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard Boilerplate · Brief</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 1440px; min-height: 2150px; padding: 64px 72px; display: flex; flex-direction: column; gap: 40px; background: var(--color-base-200)">
+
+  <header style="display: flex; gap: 48px; align-items: flex-start; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 14px; max-width: 860px">
+      <div class="flex items-center gap-3">
+        <span class="lux-brand-mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.grid}}"></path></svg></span>
+        <span class="lux-eyebrow">Design proposal · v1 · Lux / AIUX + DaisyUI</span>
+      </div>
+      <h1 style="margin: 0; font-size: 52px; line-height: 58px; font-weight: 650; letter-spacing: -0.03em">Dashboard Boilerplate</h1>
+      <p style="font-size: 18px; line-height: 28px; color: var(--color-text-secondary); margin: 0">A reference set of dashboard pages for the ServiceNow SDK: one scores page, deep list and detail pages, several page archetypes that each exercise different components, and a catalogue of filter patterns — all on the app's own tokens, responsive from 390 px to 1440 px.</p>
+    </div>
+    <dl class="aiux-card" style="margin: 0; padding: 20px 24px; display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; font-size: 13px; min-width: 380px">
+      <dt class="text-text-tertiary">Status</dt><dd style="margin: 0"><span class="aiux-badge aiux-badge-warning">Proposal — open for review</span></dd>
+      <dt class="text-text-tertiary">Date</dt><dd style="margin: 0">Dec 18, 2026</dd>
+      <dt class="text-text-tertiary">Stack</dt><dd style="margin: 0">AIUX · Lit (AIUXElement) · Tailwind · DaisyUI <code class="font-mono">aiux-*</code></dd>
+      <dt class="text-text-tertiary">Theme</dt><dd style="margin: 0">primary <code class="font-mono">#032D42</code> · neutral <code class="font-mono">#F8F7F4</code> · radii 12 / 8 / 16</dd>
+      <dt class="text-text-tertiary">Data</dt><dd style="margin: 0">Static mock only — no tables, no APIs</dd>
+      <dt class="text-text-tertiary">Questions</dt><dd style="margin: 0"><code class="font-mono">tmp/QUESTIONS.md</code> (git-ignored)</dd>
+    </dl>
+  </header>
+
+  <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+    <div class="aiux-card"><div class="aiux-card-body">
+      <div class="flex items-center gap-2 text-success"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.target}}"></path></svg><h2 class="lux-h3 text-text-primary">Goals</h2></div>
+      <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-secondary)">
+        <li>A landing page of scores and indicators that drills into deeper pages.</li>
+        <li>Deep pages: long lists, tables, a record detail with several views.</li>
+        <li>Page archetypes that each show different components and variants.</li>
+        <li>Filter patterns, with when to use which and how each one applies.</li>
+        <li>Mobile, tablet and desktop for every page; light and dark themes.</li>
+      </ul>
+    </div></div>
+    <div class="aiux-card"><div class="aiux-card-body">
+      <div class="flex items-center gap-2 text-error"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.xc}}"></path></svg><h2 class="lux-h3 text-text-primary">Not in scope</h2></div>
+      <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-secondary)">
+        <li>Reading ServiceNow tables or instance data.</li>
+        <li>Calling any REST or GraphQL API for live content.</li>
+        <li>The screenshots in the spec are data references only, not visual direction.</li>
+        <li>Role checks and ACLs: shown as states, not enforced.</li>
+      </ul>
+    </div></div>
+    <div class="aiux-card"><div class="aiux-card-body">
+      <div class="flex items-center gap-2 text-primary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.sparkles}}"></path></svg><h2 class="lux-h3 text-text-primary">Principles</h2></div>
+      <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-secondary)">
+        <li><b class="text-text-primary">Tokens only</b> — semantic colors, radii and type; no hard-coded hex in pages.</li>
+        <li><b class="text-text-primary">Summary → detail</b> — every KPI links to the list that explains it.</li>
+        <li><b class="text-text-primary">Honest data</b> — freshness, partial data and estimates are always labelled.</li>
+        <li><b class="text-text-primary">Reuse first</b> — packaged AIUX components before custom ones.</li>
+      </ul>
+    </div></div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 16px">
+    <div class="flex items-baseline justify-between">
+      <h2 class="lux-h2">Page map · 8 pages, 8 archetypes</h2>
+      <span class="lux-caption">Each card opens the desktop artboard in Play. Canvas pages 3–10 hold desktop, tablet and mobile side by side.</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{pages}}" as="p" hint-placeholder-count="8">
+        <a href="{{p.href}}" class="aiux-card aiux-card-interactive" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px">
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2"><span class="lux-num">{{p.n}}</span><svg class="ic text-primary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span>
+            <span class="aiux-badge aiux-badge-neutral aiux-badge-sm">{{p.kind}}</span>
+          </div>
+          <div>
+            <div class="text-base font-semibold">{{p.name}}</div>
+            <p class="text-[13px] text-text-secondary" style="margin-top: 4px">{{p.desc}}</p>
+          </div>
+          <div class="flex flex-wrap gap-1" style="margin-top: auto">
+            <sc-for list="{{p.tags}}" as="t" hint-placeholder-count="3"><span class="aiux-badge aiux-badge-sm">{{t}}</span></sc-for>
+          </div>
+          <span class="text-xs font-semibold text-primary flex items-center gap-1">Open desktop <svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.right}}"></path></svg></span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px">
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h3">Navigation · sidebar groups</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{nav}}" as="g" hint-placeholder-count="4">
+          <div class="rounded-field" style="border: 1px solid var(--color-border-subtle); padding: 10px 12px">
+            <div class="lux-eyebrow" style="margin-bottom: 6px">{{g.group}}</div>
+            <sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+              <div class="flex items-center gap-2 text-[13px]" style="height: 26px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.icon}}"></path></svg>{{it.label}}</div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <p class="lux-caption">Shell = packaged <code class="font-mono">aiux-nav-layout</code> (unified sidebar, user menu, search, notifications, theme and density). Items are registered in <code class="font-mono">application.js</code>; the artboards draw the same shell so the pages read in context.</p>
+    </div></div>
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h3">Routes &amp; URL state</h2>
+      <table class="aiux-table aiux-table-sm" style="font-size: 12.5px">
+        <thead><tr><th>Route</th><th>In the URL (shareable)</th><th>Kept in page state</th></tr></thead>
+        <tbody>
+          <sc-for list="{{routes}}" as="r" hint-placeholder-count="8">
+            <tr><td><code class="font-mono">{{r.path}}</code></td><td class="text-text-secondary">{{r.url}}</td><td class="text-text-tertiary">{{r.local}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <p class="lux-caption">Rule: anything that changes <i>which data</i> is loaded goes in the URL (Back works, links can be shared). Presentation-only choices such as table vs cards or column visibility are saved per user in preferences.</p>
+    </div></div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px">
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h3">Breakpoints · container queries on the page host</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1.4fr 2fr; gap: 12px; align-items: stretch">
+        <sc-for list="{{bps}}" as="b" hint-placeholder-count="3">
+          <div class="rounded-field" style="border: 1px solid var(--color-border-subtle); padding: 12px; display: flex; flex-direction: column; gap: 6px">
+            <div class="flex items-center justify-between"><span class="font-semibold">{{b.name}}</span><span class="aiux-badge aiux-badge-sm aiux-badge-primary">{{b.w}}</span></div>
+            <span class="lux-caption">{{b.range}}</span>
+            <ul style="margin: 0; padding-left: 16px; font-size: 12px; color: var(--color-text-secondary); display: flex; flex-direction: column; gap: 3px">
+              <sc-for list="{{b.rules}}" as="rule" hint-placeholder-count="3"><li>{{rule}}</li></sc-for>
+            </ul>
+          </div>
+        </sc-for>
+      </div>
+      <p class="lux-caption">Pages set <code class="font-mono">:host {container-type: inline-size}</code> (the AIUX dashboard convention), so layouts react to the space the page actually has, including when a side panel is open.</p>
+    </div></div>
+    <div class="aiux-card"><div class="aiux-card-body">
+      <h2 class="lux-h3">How to read this canvas</h2>
+      <ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--color-text-secondary); font-size: 13px">
+        <li>Use the <b class="text-text-primary">page list</b> (top-left): 0 Brief, 1 System, 2 Filters, then one page per screen.</li>
+        <li>Artboards with a blue mark are <b class="text-text-primary">interactive</b> — press Play to switch tabs, flip cards, open drawers, sort and filter mock data.</li>
+        <li>Page artboards have a <b class="text-text-primary">Theme</b> tweak (light / dark). The Overview row also has a ready-made dark artboard.</li>
+        <li>Tablet and mobile artboards render the <b class="text-text-primary">same page component</b> at 834 px and 390 px — what you see is the real responsive behavior, not a redraw.</li>
+        <li>Open questions and every assumption are listed in <code class="font-mono">tmp/QUESTIONS.md</code>.</li>
+      </ol>
+    </div></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      grid:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', chart:'M3 3v18h18M7 15l4-4 3 3 5-6',
+      trophy:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3',
+      sparkles:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z',
+      list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', sliders:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+      logs:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4', graph:'M3 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 7v10M5 12h12',
+      right:'M9 6l6 6-6 6', target:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+      xc:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 9l6 6M15 9l-6 6'
+    };
+    const pages = [
+      {n:1, name:'Overview', kind:'Scores', icon:ic.grid, href:'Overview.dc.html', desc:'Health score, KPI tiles with deltas and sparklines, trends, top lists and data-quality notices.', tags:['KPI tiles','Gauge','Area chart','Date range']},
+      {n:2, name:'Analytics', kind:'Sections', icon:ic.chart, href:'Analytics.dc.html', desc:'Tabbed insight sections: outcome rate cards, share bar with table, topic selector and funnels.', tags:['Tabs','Funnel','Share bar','Export']},
+      {n:3, name:'Leaderboard', kind:'Table + drawer', icon:ic.trophy, href:'Leaderboard.dc.html', desc:'Sortable leaderboard with health badges, sparklines and quick-filter chips; the row opens a detail drawer.', tags:['Sort','Chips','Side panel','Histogram']},
+      {n:4, name:'Feed', kind:'Cards', icon:ic.sparkles, href:'Feed.dc.html', desc:'Ranked card grid with flip-to-explain cards, cards/table switch and a "preview as user" picker.', tags:['Flip card','Combobox','Accordion','Drawer']},
+      {n:5, name:'Records', kind:'List', icon:ic.list, href:'Records.dc.html', desc:'Large list with draft-and-apply filters, saved views, table / cards / compact density and pagination.', tags:['Filter form','Saved views','Pagination']},
+      {n:6, name:'Record detail', kind:'Detail', icon:ic.graph, href:'RecordDetail.dc.html', desc:'Header with chips and stats, view tabs (turns, tree, waterfall, graph) and an inspector pane.', tags:['Breadcrumbs','Tree','Waterfall','Node map']},
+      {n:7, name:'Admin', kind:'CRUD', icon:ic.sliders, href:'Admin.dc.html', desc:'Manage records: condition-builder filters, sortable table, edit drawer with cascading selects.', tags:['Condition builder','Form','Toast']},
+      {n:8, name:'Logs', kind:'Stream', icon:ic.logs, href:'Logs.dc.html', desc:'Level cards that toggle as filters, debounced search with highlights, telemetry and paging.', tags:['Toggle cards','Search','Highlight']}
+    ];
+    const nav = [
+      {group:'Home', items:[{label:'Overview', icon:ic.grid}]},
+      {group:'Insights', items:[{label:'Analytics', icon:ic.chart},{label:'Leaderboard', icon:ic.trophy},{label:'Feed', icon:ic.sparkles}]},
+      {group:'Explore', items:[{label:'Records', icon:ic.list},{label:'Record detail (from a row)', icon:ic.graph}]},
+      {group:'Admin', items:[{label:'Manage', icon:ic.sliders},{label:'Logs', icon:ic.logs}]}
+    ];
+    const routes = [
+      {path:'/overview', url:'range, users', local:'chart series toggles'},
+      {path:'/analytics', url:'tab, range, users', local:'topic, sort, search'},
+      {path:'/leaderboard', url:'range, quick filter, widget id', local:'sort, columns'},
+      {path:'/feed', url:'user_id (preview as)', local:'cards / table, flipped card'},
+      {path:'/records', url:'q, user, agent, state, days, page', local:'density, columns'},
+      {path:'/records/:id', url:'view, turn, node', local:'expanded nodes'},
+      {path:'/admin', url:'tab, query (encoded), sort, page', local:'open form'},
+      {path:'/logs', url:'level, q, sort, page', local:'—'}
+    ];
+    const bps = [
+      {name:'Mobile', w:'390', range:'< 640 px', rules:['Sidebar becomes a menu sheet','Tables become card lists','Filters open in a bottom sheet']},
+      {name:'Tablet', w:'834', range:'640 – 1023 px', rules:['Sidebar becomes a 72 px icon rail','KPI and card grids drop to 2 columns','Side-by-side panels stack']},
+      {name:'Desktop', w:'1440', range:'≥ 1024 px', rules:['248 px sidebar, collapsible to a rail','Content max width 1320 px, 32 px gutters','4-column KPIs, 2:1 main/side split']}
+    ];
+    return { theme: this.props.theme ?? 'light', ic, pages, nav, routes, bps };
+  }
+}
+</script>
+</body>
+</html>

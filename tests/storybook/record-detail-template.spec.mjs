@@ -1,0 +1,253 @@
+import {expect, test} from '@playwright/test';
+import {openStory} from './support/story.mjs';
+import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
+
+const HOST = 'x-2350307-dashboar-dashboard-boilerplate-record-detail-template';
+const page$ = (page) => page.locator(HOST);
+const tab = (page, name) => page$(page).getByRole('tab', {name});
+
+// Track sizes (px) of the computed grid-template-columns of the split layout.
+async function splitTracks(page) {
+  return page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const el = host.shadowRoot.querySelector('[data-layout="split"]');
+    return getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).map((v) => parseFloat(v));
+  });
+}
+
+async function splitColumns(page) {
+  return (await splitTracks(page)).length;
+}
+
+test('Arrow Right moves from Session turns to Execution tree and emits the view', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const events = await captureEvents(page, 'dbp-record-detail:view-change');
+  await tabTo(page, tab(page, 'Session turns'));
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, 'Execution tree')).toBeFocused();
+  await expect(tab(page, 'Execution tree')).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(events).toEqual([{view: 'tree'}]);
+});
+
+test('Clicking Graph emits the graph view', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const events = await captureEvents(page, 'dbp-record-detail:view-change');
+  await tab(page, 'Graph').click();
+  await expect.poll(events).toEqual([{view: 'graph'}]);
+});
+
+test('View in graph on a turn opens the graph view', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const events = await captureEvents(page, 'dbp-record-detail:view-change');
+  await page$(page).getByRole('button', {name: 'View in graph'}).first().click();
+  await expect.poll(events).toEqual([{view: 'graph'}]);
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('A node selected in the tree stays selected in the graph view', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view');
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  await page$(page).locator('button[data-id="t3"]').click();
+  await expect.poll(events).toEqual([{id: 't3'}]);
+  await tab(page, 'Graph').click();
+  await expect(page$(page).getByRole('heading', {name: 'CES survey'})).toBeVisible();
+});
+
+test('Lookup emits the entered conversation id', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const events = await captureEvents(page, 'dbp-record-detail:lookup');
+  const input = page$(page).locator('x-2350307-dashboar-dashboard-boilerplate-id-lookup input');
+  await input.fill('0c02eabb');
+  await page$(page).getByRole('button', {name: 'Trace', exact: true}).click();
+  await expect.poll(events).toEqual([{value: '0c02eabb'}]);
+});
+
+test('The conversation id input is named Conversation ID and shows the trace id', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const input = page$(page).getByRole('textbox', {name: 'Conversation ID'});
+  await expect(input).toHaveCount(1);
+  await expect(input).toHaveValue('98354e68fbdd5750959ffda8beefdc1d');
+});
+
+test('A score picked on one node is cleared when another node is selected', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const select = page$(page).getByLabel('Assessment');
+  const save = page$(page).getByRole('button', {name: 'Save score'});
+  await select.selectOption('helpful');
+  await expect(save).toBeEnabled();
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  // A different node from the default selection (gsdr); s8 is the first CES survey card, as in the graph select spec.
+  await page$(page).locator('x-2350307-dashboar-dashboard-boilerplate-execution-node', {hasText: 'CES survey'}).first().click();
+  await expect.poll(events).toEqual([{id: 's8'}]);
+  // No draft is left: the select shows the saved score, not the draft, and Save is disabled.
+  await expect(select).toHaveValue('needs-work');
+  await expect(save).toBeDisabled();
+});
+
+test('A score draft is cleared when the host moves the selected node', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const select = page$(page).getByLabel('Assessment');
+  const save = page$(page).getByRole('button', {name: 'Save score'});
+  await select.selectOption('helpful');
+  await expect(save).toBeEnabled();
+  // Host-driven change: the page data names s8 as the selected node; no node-select event is involved.
+  await page.evaluate(async () => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    const data = structuredClone(el.data);
+    data.trace.selectedId = 's8';
+    el.data = data;
+    await el.updateComplete;
+  });
+  await expect(select).toHaveValue('needs-work');
+  await expect(save).toBeDisabled();
+});
+
+test('The tree view stacks to 1 column at 1023, just below the 64rem split', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1023});
+  expect(await splitColumns(page)).toBe(1);
+});
+
+test('The size container is the inner frame, not the host', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const types = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return {
+      host: getComputedStyle(host).containerType,
+      frame: getComputedStyle(host.shadowRoot.querySelector('.frame')).containerType
+    };
+  });
+  expect(types).toEqual({host: 'normal', frame: 'inline-size'});
+});
+
+test('The tree view splits into 2 columns at 1024', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1024});
+  expect(await splitColumns(page)).toBe(2);
+});
+
+test('The tree view splits into 2 columns at desktop 1366', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1366});
+  expect(await splitColumns(page)).toBe(2);
+});
+
+test('The split tracks keep a 3fr to 2fr ratio at 1366', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1366});
+  const [main, side] = await splitTracks(page);
+  expect(main / side).toBeGreaterThan(1.4);
+  expect(main / side).toBeLessThan(1.6);
+});
+
+test('The tree inspector sits in a panel beside the tree', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 1366});
+  await expect(page$(page).locator('.panel x-2350307-dashboar-dashboard-boilerplate-node-inspector')).toBeVisible();
+});
+
+test('Find filters the tree without removing rows', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view');
+  const rows = page$(page).locator('button[data-id]');
+  const before = await rows.count();
+  await page$(page).getByRole('searchbox').fill('survey');
+  await expect(page$(page).locator('button[data-id="t3"]')).toBeVisible();
+  await expect(rows).toHaveCount(before);
+});
+
+test('A node selected in the waterfall stays selected in the graph', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--waterfall-view');
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  await page$(page).locator('[data-id="t3"]').first().click();
+  await expect.poll(events).toEqual([{id: 't3'}]);
+  await tab(page, 'Graph').click();
+  await expect(page$(page).getByRole('heading', {name: 'CES survey'})).toBeVisible();
+});
+
+test('A node selected in the graph emits node-select', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  await page$(page).locator('x-2350307-dashboar-dashboard-boilerplate-execution-node', {hasText: 'CES survey'}).first().click();
+  // The first CES survey card in the graph is node s8; t3 is the tree's copy of the same label.
+  await expect.poll(events).toEqual([{id: 's8'}]);
+});
+
+test('View in graph filters the graph to that turn', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await page$(page).getByRole('button', {name: 'View in graph'}).first().click();
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+  await expect(page$(page).getByRole('radio', {name: 'Turn 1', checked: true})).toHaveCount(1);
+});
+
+test('The tab panel is named after the active tab', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await expect(page$(page).getByRole('tabpanel', {name: 'Session turns'})).toHaveCount(1);
+  await tab(page, 'Waterfall').click();
+  await expect(page$(page).getByRole('tabpanel', {name: 'Waterfall'})).toHaveCount(1);
+});
+
+test('Save score is disabled until the score changes, then emits the node and score', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const save = page$(page).getByRole('button', {name: 'Save score'});
+  await expect(save).toBeDisabled();
+  const events = await captureEvents(page, 'dbp-record-detail:score-save');
+  await page$(page).getByLabel('Assessment').selectOption({index: 0});
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect.poll(events).toEqual([{id: 'gsdr', score: await page$(page).getByLabel('Assessment').inputValue()}]);
+});
+
+test('Empty or null data renders without page errors', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.data = null;
+  });
+  await expect(page$(page).locator('.page')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('The tree view stacks to 1 column at tablet 696', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 696});
+  expect(await splitColumns(page)).toBe(1);
+});
+
+test('The tree view stacks to 1 column at mobile 390', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view', {width: 390});
+  expect(await splitColumns(page)).toBe(1);
+});
+
+test('The waterfall view opens from its story state', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--waterfall-view');
+  await expect(tab(page, 'Waterfall')).toHaveAttribute('aria-selected', 'true');
+  await expect(page$(page).getByText('Shared recorded time axis, not a critical path.', {exact: false})).toHaveCount(1);
+});
+
+test('The graph view shows the human score select and Save', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await expect(page$(page).getByLabel('Assessment')).toBeVisible();
+  await expect(page$(page).getByRole('button', {name: 'Save score'})).toBeVisible();
+});
+
+test('A session turns error shows its message and the summary and alert still render', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--error');
+  await expect(page.getByText('Could not load session turns. Try again.')).toBeVisible();
+  await expect(page$(page).getByRole('heading', {name: 'vpn access issue'})).toBeVisible();
+  await expect(page$(page).getByText('1 tool execution failed', {exact: false})).toBeVisible();
+});
+
+test('Empty turns show the empty state', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--empty');
+  await expect(page.getByText('No session turns were recorded for this conversation.')).toBeVisible();
+});
+
+test('The warning alert names the failed tool execution', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await expect(page$(page).getByText('1 tool execution failed', {exact: false})).toBeVisible();
+});
+
+test('Record detail does not overflow horizontally at 390', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default', {width: 390});
+  await expectNoOverflow(page, '.page');
+});
+
+test('Long text does not overflow at 320', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--long-text', {width: 320});
+  await expectNoOverflow(page, '.page');
+});

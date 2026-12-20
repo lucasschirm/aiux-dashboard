@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+mark{background:var(--color-warning-soft);color:inherit;border-radius:3px;padding:0 1px;box-shadow:0 0 0 1px var(--status-warning)}
+.lvl-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:var(--radius-box);border:1px solid var(--color-border-subtle);background:var(--color-base-100);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.lvl-card:hover{border-color:var(--color-border-default)}
+.lvl-card[aria-pressed="true"]{border-color:var(--color-primary);box-shadow:0 0 0 1px var(--color-primary);background:var(--color-primary-soft)}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 100%; min-height: 100%">
+<div class="lux-shell">
+  <dc-import name="Sidebar" active="logs" embedded="{{ true }}" hint-size="248px,100%"></dc-import>
+  <div class="lux-main">
+    <dc-import name="Topbar" hint-size="100%,60px"></dc-import>
+    <main class="lux-content">
+      <section class="flex items-end justify-between gap-4 flex-wrap">
+        <div class="flex flex-col gap-2" style="flex: 1 1 380px">
+          <span class="lux-eyebrow">Admin</span>
+          <h1 class="lux-h1">Logs</h1>
+          <p class="lux-lead">Today's application messages. Pick a level card to filter by level, and search to highlight matches.</p>
+        </div>
+        <button type="button" class="aiux-btn"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.refresh}}"></path></svg>Refresh</button>
+      </section>
+
+      <section class="cq-main">
+        <div class="flex flex-col gap-2">
+          <h2 class="lux-eyebrow">Levels · today</h2>
+          <div class="cq-kpi" role="group" aria-label="Levels" style="gap: 12px">
+            <sc-for list="{{levels}}" as="l" hint-placeholder-count="4">
+              <button type="button" class="lvl-card" aria-pressed="{{l.pressed}}" onClick="{{l.pick}}">
+                <span class="flex items-center gap-2 text-[13px] text-text-secondary"><span class="aiux-status {{l.dot}}"></span>{{l.label}}</span>
+                <span class="text-2xl font-semibold tabular-nums">{{l.count}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <h2 class="lux-eyebrow">Telemetry · cached 10 min</h2>
+          <div class="cq-2" style="gap: 12px">
+            <div class="aiux-card"><div class="aiux-card-body" style="padding: 12px 14px; gap: 2px"><span class="aiux-stat-title">Mean time</span><span class="text-2xl font-semibold tabular-nums">182 ms</span><span class="aiux-stat-desc">Last 1,000 timed logs</span></div></div>
+            <div class="aiux-card"><div class="aiux-card-body" style="padding: 12px 14px; gap: 2px"><span class="aiux-stat-title">Slowest average</span><span class="text-2xl font-semibold tabular-nums text-warning">1,940 ms</span><span class="aiux-stat-desc truncate" title="TmsClient.fetchTasksForUser">TmsClient.fetchTasksForUser</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="aiux-card">
+        <div class="flex items-center gap-3 flex-wrap" style="padding: 14px 16px; border-bottom: 1px solid var(--color-border-subtle)">
+          <label class="aiux-input aiux-input-sm" style="flex: 1 1 260px; max-width: 420px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><span class="sr-only">Filter messages</span><input type="search" placeholder="Filter messages…" value="{{q}}" onChange="{{onQ}}"></label>
+          <span class="text-[13px] text-text-secondary" role="status">{{countText}}</span>
+          <sc-if value="{{hasFilter}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-btn aiux-btn-link aiux-btn-xs" onClick="{{clear}}">Clear filters</button></sc-if>
+          <span class="lux-caption ml-auto hide-mobile">Search waits 400 ms after typing · max 200 characters</span>
+        </div>
+        <div class="lux-table-wrap hide-mobile">
+          <table class="aiux-table aiux-table-sm" aria-label="Application log messages" style="min-width: 900px">
+            <thead><tr>
+              <th style="width: 170px" aria-sort="{{ariaCreated}}"><button type="button" class="lux-sort" onClick="{{sortCreated}}">Created <span class="sort-ind" aria-hidden="true">{{indCreated}}</span></button></th>
+              <th style="width: 110px" aria-sort="{{ariaLevel}}"><button type="button" class="lux-sort" onClick="{{sortLevel}}">Level <span class="sort-ind" aria-hidden="true">{{indLevel}}</span></button></th>
+              <th style="width: 170px">Module</th><th style="width: 170px">Method</th>
+              <th aria-sort="{{ariaMsg}}"><button type="button" class="lux-sort" onClick="{{sortMsg}}">Message <span class="sort-ind" aria-hidden="true">{{indMsg}}</span></button></th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+                <tr>
+                  <td class="font-mono text-text-secondary">{{r.created}}</td>
+                  <td><span class="aiux-badge aiux-badge-sm {{r.cls}}">{{r.level}}</span></td>
+                  <td>{{r.mod.a}}<sc-if value="{{r.mod.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.mod.b}}</mark></sc-if>{{r.mod.c}}</td>
+                  <td class="text-text-secondary">{{r.meth.a}}<sc-if value="{{r.meth.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.meth.b}}</mark></sc-if>{{r.meth.c}}</td>
+                  <td>{{r.msg.a}}<sc-if value="{{r.msg.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.msg.b}}</mark></sc-if>{{r.msg.c}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <ul class="show-mobile flex-col" style="margin: 0; padding: 0; list-style: none">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+            <li class="flex flex-col gap-1" style="padding: 12px 16px; border-bottom: 1px solid var(--color-border-subtle)">
+              <span class="flex items-center justify-between gap-2"><span class="aiux-badge aiux-badge-sm {{r.cls}}">{{r.level}}</span><span class="font-mono text-text-tertiary" style="font-size: 11px">{{r.time}}</span></span>
+              <span class="text-xs text-text-secondary">{{r.mod.a}}<sc-if value="{{r.mod.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.mod.b}}</mark></sc-if>{{r.mod.c}} · {{r.meth.a}}<sc-if value="{{r.meth.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.meth.b}}</mark></sc-if>{{r.meth.c}}</span>
+              <span class="text-[13px]">{{r.msg.a}}<sc-if value="{{r.msg.hit}}" hint-placeholder-val="{{ false }}"><mark>{{r.msg.b}}</mark></sc-if>{{r.msg.c}}</span>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+          <div class="flex flex-col items-center text-center gap-2" style="padding: 48px 16px"><h2 class="lux-h3">No log messages</h2><p class="lux-caption">No messages match your filter.</p><button type="button" class="aiux-btn aiux-btn-sm" onClick="{{clear}}">Clear filters</button></div>
+        </sc-if>
+        <nav class="flex items-center justify-between gap-3 flex-wrap" aria-label="Pagination" style="padding: 12px 16px; border-top: 1px solid var(--color-border-subtle)">
+          <span class="lux-caption">{{pageText}}</span>
+          <div class="aiux-join">
+            <button type="button" class="aiux-btn aiux-btn-sm hide-mobile" disabled>First</button>
+            <button type="button" class="aiux-btn aiux-btn-sm" disabled aria-label="Previous page"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.left}}"></path></svg></button>
+            <button type="button" class="aiux-btn aiux-btn-sm" aria-label="Next page" disabled="{{onePage}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.right}}"></path></svg></button>
+            <button type="button" class="aiux-btn aiux-btn-sm hide-mobile" disabled="{{onePage}}">Last</button>
+          </div>
+        </nav>
+      </section>
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"query":{"editor":"text","default":""},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = { search:'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8', refresh:'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4', left:'M15 6l-6 6 6 6', right:'M9 6l6 6-6 6' };
+    const LV = { 0: ['Debug', 'aiux-badge-neutral', 'aiux-status'], 1: ['Information', 'aiux-badge-info', 'aiux-status-info'], 2: ['Warning', 'aiux-badge-warning', 'aiux-status-warning'], 3: ['Error', 'aiux-badge-error', 'aiux-status-error'] };
+    const data = [
+      ['06:41:22', 1, 'FeedApi', 'getUserFeed', 'Ranked 6 cards for user 3f9c… in 412 ms [ms=412]'],
+      ['06:41:21', 2, 'Intents', 'fetchIntents', 'Personalization service returned 401; continuing without intent matching'],
+      ['06:41:20', 3, 'TmsClient', 'fetchTasksForUser', 'Task service timeout after 5000 ms for user 3f9c… [ms=5000]'],
+      ['06:40:58', 1, 'InsightRefresh', 'publish', 'Published generation 1842 · data through 06:26 UTC'],
+      ['06:40:12', 0, 'TraceApi', 'conversationTrace', 'Trace shaped: 17 messages, 1 run, 11 steps, 9 generations'],
+      ['06:39:47', 2, 'InsightRefresh', 'readReport', 'Snapshot lag 14 min exceeds 10 min threshold; marking stale'],
+      ['06:35:03', 1, 'Exposure', 'record', 'Recorded 4 exposures for widget learning_credits'],
+      ['06:31:44', 0, 'Scoring', 'computeFinal', 'core=74.0 fatigue=0 boost=8 final=82.0 for candidate LCA0362188'],
+      ['06:30:10', 1, 'Logs', 'telemetry', 'Telemetry cache refreshed: 1,000 rows, mean 182 ms [ms=38]'],
+      ['06:22:51', 3, 'Quality', 'evaluate', 'Monitor "Tool error rate" failed: snapshot older than ten minutes'],
+      ['06:15:09', 1, 'FeedApi', 'getUserFeed', 'Ranked 5 cards for user a71e… in 388 ms [ms=388]'],
+      ['06:02:37', 2, 'TmsClient', 'fetchTasksForUser', 'Retrying after HTTP 429 (attempt 2 of 3)']
+    ];
+    const q = this.state.q !== undefined ? this.state.q : (this.props.query ?? '');
+    const level = this.state.level ?? null;
+    const sort = this.state.sort ?? { key: 'created', dir: 'desc' };
+    const ariaS = k => sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined;
+    const split = (s) => {
+      const i = q ? s.toLowerCase().indexOf(q.toLowerCase()) : -1;
+      return i < 0 ? { a: s, b: '', c: '', hit: false } : { a: s.slice(0, i), b: s.slice(i, i + q.length), c: s.slice(i + q.length), hit: true };
+    };
+    const ql = q.toLowerCase();
+    const counts = { 0: 340, 1: 1204, 2: 86, 3: 12 };
+    let rows = data.filter(r => (level === null || r[1] === level) && (!q || (r[2] + ' ' + r[3] + ' ' + r[4]).toLowerCase().includes(ql)));
+    const keyIdx = { created: 0, level: 1, message: 4 }[sort.key];
+    rows = rows.slice().sort((a, b) => { const c = String(a[keyIdx]).localeCompare(String(b[keyIdx])); return sort.dir === 'desc' ? -c : c; });
+    const mkSort = key => () => this.setState({ sort: { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' } });
+    const ind = key => sort.key === key ? (sort.dir === 'desc' ? '↓' : '↑') : '↕';
+    return {
+      theme: this.props.theme ?? 'light', ic, q,
+      onQ: e => this.setState({ q: e.target.value.slice(0, 200) }),
+      levels: [0, 1, 2, 3].map(l => ({ label: LV[l][0], dot: LV[l][2], count: counts[l].toLocaleString('en-US'), pressed: level === l ? 'true' : 'false', aria: `Filter by level ${LV[l][0]}`, pick: () => this.setState({ level: level === l ? null : l }) })),
+      rows: rows.map(r => ({ created: `2026-12-18 ${r[0]}`, time: r[0], level: LV[r[1]][0], cls: LV[r[1]][1], mod: split(r[2]), meth: split(r[3]), msg: split(r[4]) })),
+      onePage: !(level === null && !q),
+      empty: rows.length === 0, hasFilter: !!q || level !== null,
+      countText: level === null && !q ? '1,642 messages' : `${rows.length} matching on this page`,
+      clear: () => this.setState({ q: '', level: null }),
+      sortCreated: mkSort('created'), sortLevel: mkSort('level'), sortMsg: mkSort('message'),
+      indCreated: ind('created'), indLevel: ind('level'), indMsg: ind('message'),
+      ariaCreated: ariaS('created'), ariaLevel: ariaS('level'), ariaMsg: ariaS('message'),
+      pageText: level === null && !q ? 'Page 1 of 17 · 100 per page' : `Page 1 of 1 · ${rows.length} on this page`
+    };
+  }
+}
+</script>
+</body>
+</html>

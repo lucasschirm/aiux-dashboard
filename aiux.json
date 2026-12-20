@@ -9,6 +9,6 @@
     "token": ""
   },
   "build": {
-    "exclude": ["**/*.test.js", "**/test/**", "**/*.stories.js"]
+    "exclude": ["**/*.test.js", "**/test/**", "**/*.stories.js", "**/fixtures/**"]
   }
 }

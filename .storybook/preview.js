@@ -6,6 +6,18 @@ import {AppTheme} from '../src/lux/theme.js';
 globalThis.__TAILWIND_CSS_URL__ = '/__aiux/styles/tailwindStyles.css';
 globalThis.__APP_TAILWIND_CSS_URL__ = '/__aiux/app/app-tailwind.css';
 
+// Stories sit on the card surface. Without a body background the dark
+// theme renders on a transparent (white) canvas and axe measures text
+// contrast against white.
+const surface = document.createElement('style');
+surface.id = 'playbook-surface';
+// Fullscreen stories are page templates: they sit on the page background (base-200), the same surface the app
+// layout paints, so a template shorter than the viewport does not end in a white band.
+surface.textContent =
+  'body{background:var(--color-base-100);color:var(--color-base-content);}' +
+  'body.sb-main-fullscreen{background:var(--color-base-200);}';
+document.head.append(surface);
+
 const fontsLink = document.createElement('link');
 fontsLink.rel = 'stylesheet';
 fontsLink.href = '/__aiux/styles/fonts.css';
@@ -55,11 +67,36 @@ window.__aiuxMocks = {
   }
 };
 
+// The runtime scopes theme tokens to [data-theme] on both <html> and <body>
+// (theme-service stampTheme), so the theme global stamps both.
+function stampTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.body.setAttribute('data-theme', theme);
+}
+
 /** @type {import('@storybook/web-components-vite').Preview} */
 const preview = {
   parameters: {
     layout: 'padded'
   },
+  globalTypes: {
+    theme: {
+      description: 'Colour theme',
+      toolbar: {
+        title: 'Theme',
+        icon: 'mirror',
+        items: ['light', 'dark'],
+        dynamicTitle: true
+      }
+    }
+  },
+  initialGlobals: {theme: 'light'},
+  decorators: [
+    (story, {globals}) => {
+      stampTheme(globals.theme === 'dark' ? 'dark' : 'light');
+      return story();
+    }
+  ],
   loaders: [
     async ({parameters}) => {
       if (bootUnmocked === null) {

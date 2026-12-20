@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Conversation analytics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./lux.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="lux-root" data-theme="{{theme}}" style="width: 100%; min-height: 100%">
+<div class="lux-shell">
+  <dc-import name="Sidebar" active="analytics" embedded="{{ true }}" hint-size="248px,100%"></dc-import>
+  <div class="lux-main">
+    <dc-import name="Topbar" hint-size="100%,60px"></dc-import>
+    <main class="lux-content">
+
+      <section class="flex flex-col gap-4">
+        <nav class="aiux-breadcrumbs" aria-label="Breadcrumb"><a href="Overview.dc.html">Overview</a><span class="sep">/</span><span>Insights</span><span class="sep">/</span><span aria-current="page">Analytics</span></nav>
+        <div class="flex items-start justify-between gap-6 flex-wrap">
+          <div class="flex flex-col gap-2 min-w-0" style="flex: 1 1 420px">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="lux-h1">Conversation analytics</h1>
+              <a href="Artboard-7nry.dc.html" class="aiux-badge aiux-badge-lg" style="text-decoration: none"><svg class="ic ic-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.help}}"></path></svg>How it works</a>
+              <a href="Logs.dc.html" class="aiux-badge aiux-badge-lg aiux-badge-warning" style="text-decoration: none"><span class="aiux-status aiux-status-warning" aria-hidden="true"></span>Data quality: 2 notices</a>
+            </div>
+            <p class="lux-lead">Conversations, agent activity, tool performance and user outcomes for the selected cohort.</p>
+            <p class="lux-caption">Data through Dec 18, 2026, 4:34 PM · <a href="Logs.dc.html" style="color: var(--color-primary)">About freshness</a></p>
+          </div>
+          <form class="aiux-card flex items-end gap-3 flex-wrap stack-mobile" aria-label="Report filters" style="padding: 14px 16px; flex: 0 1 auto">
+            <div style="min-width: 150px"><label class="aiux-label" for="an-time">Timeframe</label>
+              <select id="an-time" class="aiux-select aiux-select-sm"><option>Last 7 days</option><option>Last 14 days</option><option selected>Last 28 days</option><option>Last 90 days</option><option>Date range…</option></select></div>
+            <div style="min-width: 150px"><label class="aiux-label flex items-center gap-1" for="an-users">Users <svg class="ic ic-xs text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.info}}"></path></svg></label>
+              <select id="an-users" class="aiux-select aiux-select-sm"><option>All users</option><option>Internal</option><option>External</option><option>Unknown cohort</option></select></div>
+            <button type="button" class="aiux-btn aiux-btn-sm"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.refresh}}"></path></svg>Refresh</button>
+          </form>
+        </div>
+        <p class="lux-caption">Applied period (UTC): 2026-11-21 00:00 to 2026-12-19 00:00 (end exclusive)</p>
+      </section>
+
+      <div class="aiux-tabs aiux-tabs-border" role="tablist" aria-label="Analytics views">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+          <button type="button" role="tab" id="{{t.id}}" aria-controls="{{t.panel}}" class="aiux-tab {{t.cls}}" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}<sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge aiux-badge-neutral aiux-badge-sm">{{t.count}}</span></sc-if></button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}"><div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" class="flex flex-col" style="gap: inherit">
+        <section class="flex flex-col gap-3" aria-labelledby="h-eng">
+          <h2 id="h-eng" class="lux-h2">Engagement</h2>
+          <div class="cq-kpi">
+            <sc-for list="{{engagement}}" as="e" hint-placeholder-count="4">
+              <div class="aiux-card"><div class="aiux-card-body" style="gap: 4px">
+                <span class="aiux-stat-title">{{e.label}}</span>
+                <span class="aiux-stat-value">{{e.value}}</span>
+                <span class="aiux-stat-desc">{{e.sub}}</span>
+              </div></div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="h-res">
+          <div class="flex items-baseline justify-between gap-3 flex-wrap"><h2 id="h-res" class="lux-h2">Flow 1 · Resolve an issue</h2><span class="lux-caption">Rates use answered questions as the denominator</span></div>
+          <div class="cq-5">
+            <sc-for list="{{rates}}" as="r" hint-placeholder-count="5">
+              <div class="aiux-card" style="border-top: 3px solid {{r.accent}}"><div class="aiux-card-body" style="gap: 4px; padding: 16px">
+                <div class="flex items-center justify-between gap-1"><span class="aiux-stat-title">{{r.label}}</span><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" aria-label="{{r.help}}"><svg class="ic ic-xs text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.help}}"></path></svg></button></div>
+                <span class="aiux-stat-value {{r.valueCls}}">{{r.value}}</span>
+                <span class="aiux-stat-desc">{{r.sub}}</span>
+              </div></div>
+            </sc-for>
+          </div>
+
+          <div class="aiux-card"><div class="aiux-card-body">
+            <div class="aiux-card-header">
+              <div class="flex items-center gap-2"><h3 class="aiux-card-title">Where answers came from</h3><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.help}}"></path></svg></div>
+              <button type="button" class="aiux-btn aiux-btn-sm"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.download}}"></path></svg>Export CSV</button>
+            </div>
+            <div class="viz-bar-track" style="height: 16px" role="img" aria-label="Share of questions by answer source">
+              <sc-for list="{{sources}}" as="s" hint-placeholder-count="4"><div class="viz-seg" style="width: {{s.share}}; background: {{s.color}}"></div></sc-for>
+            </div>
+            <div class="viz-legend"><sc-for list="{{sources}}" as="s" hint-placeholder-count="4"><span><span class="sw" style="background: {{s.color}}"></span>{{s.name}} {{s.share}}</span></sc-for></div>
+            <div class="overflow-x-auto" style="border: 1px solid var(--color-border-subtle); border-radius: var(--radius-field)">
+              <table class="aiux-table" style="min-width: 640px">
+                <thead><tr><th>Source</th><th class="num">Questions</th><th class="num">Share</th><th class="num">Resolved</th><th class="num">Create case</th><th class="num">Not resolved</th><th class="num">No action</th></tr></thead>
+                <tbody><sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+                  <tr><th scope="row" style="background: transparent; font-size: 13px; font-weight: 500; color: var(--color-text-primary)"><span class="sw" style="width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 8px; background: {{s.color}}"></span>{{s.name}}</th>
+                  <td class="num">{{s.q}}</td><td class="num">{{s.share}}</td><td class="num"><span class="{{s.resCls}}">{{s.res}}</span><span class="sr-only">{{s.resTag}}</span></td><td class="num"><span class="{{s.ccCls}}">{{s.cc}}</span><span class="sr-only">{{s.ccTag}}</span></td><td class="num">{{s.nr}}</td><td class="num">{{s.na}}</td></tr>
+                </sc-for></tbody>
+              </table>
+            </div>
+            <p class="lux-caption"><span class="aiux-badge aiux-badge-success aiux-badge-sm">best</span> highest resolved rate · <span class="aiux-badge aiux-badge-warning aiux-badge-sm">top</span> highest create-a-case rate · * For no answer: share of questions where the Create a case button was shown.</p>
+          </div></div>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="h-case">
+          <div class="flex items-baseline justify-between gap-3 flex-wrap"><h2 id="h-case" class="lux-h2">Flow 2 · Manage my case</h2><a href="Artboard-7nry.dc.html" class="text-xs font-semibold text-primary" style="text-decoration: none">About case journeys</a></div>
+          <div class="cq-5" role="group" aria-label="Case topics">
+            <sc-for list="{{topics}}" as="t" hint-placeholder-count="5">
+              <button type="button" class="aiux-card aiux-card-interactive {{t.cls}}" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="text-align: left; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: inherit; font: inherit">
+                <span class="lux-eyebrow">Topic {{t.n}}</span>
+                <span class="text-[13px] font-semibold">{{t.name}}</span>
+                <span class="aiux-stat-value" style="font-size: 26px">{{t.count}}</span>
+                <span class="aiux-stat-desc">conversations</span>
+              </button>
+            </sc-for>
+          </div>
+
+          <div class="aiux-card"><div class="aiux-card-body" style="gap: 16px">
+            <div><h3 class="aiux-card-title">{{panelTitle}}</h3><p class="aiux-stat-desc" style="margin-top: 2px">{{panelDesc}}</p></div>
+            <sc-if value="{{panelLevels}}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{levels}}" as="lv" hint-placeholder-count="3">
+                <div class="flex flex-col gap-2">
+                  <span class="lux-eyebrow">Level {{lv.n}}</span>
+                  <div class="{{lv.cols}}" style="gap: 12px">
+                    <sc-for list="{{lv.boxes}}" as="b" hint-placeholder-count="1">
+                      <div class="rounded-field" style="border: 1px solid var(--color-border-subtle); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+                        <span class="text-[13px] font-semibold text-success">{{b.label}}</span>
+                        <span class="lux-caption">{{b.desc}}</span>
+                        <div class="flex items-baseline gap-2"><span class="text-xl font-semibold tabular-nums">{{b.value}}</span><span class="lux-caption">{{b.pct}}</span></div>
+                        <div class="aiux-progress aiux-progress-sm"><span style="width: {{b.pct}}; background: var(--status-good)"></span></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{panelFunnel}}" hint-placeholder-val="{{ false }}">
+              <div class="cq-2">
+                <sc-for list="{{funnels}}" as="f" hint-placeholder-count="2">
+                  <div class="flex flex-col gap-2">
+                    <span class="lux-eyebrow">{{f.title}}</span>
+                    <sc-for list="{{f.steps}}" as="st" hint-placeholder-count="4">
+                      <div>
+                        <div class="flex justify-between text-[13px]"><span class="text-text-secondary">{{st.label}}</span><span class="tabular-nums"><b>{{st.value}}</b> <span class="text-text-tertiary">{{st.pct}}</span></span></div>
+                        <div style="height: 22px; margin-top: 4px; background: var(--color-base-300); border-radius: 5px"><div style="height: 100%; width: {{st.pct}}; min-width: 4px; background: {{st.color}}; border-radius: 5px"></div></div>
+                        <sc-if value="{{st.hasDrop}}" hint-placeholder-val="{{ false }}"><div class="text-[11px] text-text-tertiary" style="margin-top: 2px">↓ {{st.drop}} did not continue</div></sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{panelEmpty}}" hint-placeholder-val="{{ false }}">
+              <div class="flex flex-col items-center text-center gap-2" style="padding: 32px 16px">
+                <span class="aiux-badge aiux-badge-neutral" style="width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 99px"><svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.msg}}"></path></svg></span>
+                <h4 class="lux-h3">No conversations for this topic</h4>
+                <p class="lux-caption" style="max-width: 360px">Nothing matched in the selected period. Try a longer timeframe or all users.</p>
+                <button type="button" class="aiux-btn aiux-btn-sm">Use last 90 days</button>
+              </div>
+            </sc-if>
+            <p class="lux-caption">Steps are ordered within one agent run. A drop means the user did not continue; it does not prove they abandoned the task.</p>
+          </div></div>
+        </section>
+      </div></sc-if>
+
+      <sc-if value="{{isAgents}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-agents" aria-labelledby="tab-agents" class="flex flex-col" style="gap: inherit">
+        <section class="aiux-card">
+          <div class="aiux-card-body" style="padding-bottom: 12px">
+            <div class="aiux-card-header"><div><h2 class="aiux-card-title">Agent performance</h2><p class="aiux-stat-desc">1,822 distinct conversations. Agent counts overlap and must not be summed.</p></div></div>
+            <div class="flex items-end gap-2 flex-wrap stack-mobile">
+              <label class="aiux-input aiux-input-sm" style="flex: 1 1 220px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input type="search" placeholder="Search agents" aria-label="Search agents"></label>
+              <select class="aiux-select aiux-select-sm" style="width: 180px" aria-label="Agent execution filter"><option>All agents</option><option>With failed runs</option><option>With unknown statuses</option></select>
+              <select class="aiux-select aiux-select-sm" style="width: 180px" aria-label="Sort agents"><option>Sort: Runs</option><option>Sort: Failed runs</option><option>Sort: Median duration</option></select>
+              <button type="button" class="aiux-btn aiux-btn-sm aiux-btn-ghost"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.bookmark}}"></path></svg>Save view</button>
+            </div>
+            <p class="lux-caption" role="status">6 of 6 agents shown; cohort totals don't change.</p>
+          </div>
+          <div class="lux-table-wrap">
+            <table class="aiux-table" style="min-width: 760px">
+              <thead><tr><th>Agent</th><th class="num">Conversations</th><th class="num">Runs started</th><th class="num">Completed</th><th class="num">Failed</th><th class="num">Median duration</th><th></th></tr></thead>
+              <tbody><sc-for list="{{agentRows}}" as="a" hint-placeholder-count="6">
+                <tr><td class="font-medium">{{a.name}}</td><td class="num">{{a.conv}}</td><td class="num">{{a.runs}}</td><td class="num">{{a.done}}</td><td class="num"><span class="{{a.failCls}}">{{a.failed}}</span></td><td class="num">{{a.med}}</td><td class="text-right"><button type="button" class="aiux-btn aiux-btn-xs">View summary</button></td></tr>
+              </sc-for></tbody>
+              <tfoot><tr><td class="font-semibold" style="border-top: 1px solid var(--color-border-subtle)">Cohort total</td><td class="num font-semibold" style="border-top: 1px solid var(--color-border-subtle)">1,822</td><td class="num font-semibold" style="border-top: 1px solid var(--color-border-subtle)">2,415</td><td class="num font-semibold" style="border-top: 1px solid var(--color-border-subtle)">2,301</td><td class="num font-semibold" style="border-top: 1px solid var(--color-border-subtle)">77</td><td class="num font-semibold" style="border-top: 1px solid var(--color-border-subtle)">6.8 s</td><td style="border-top: 1px solid var(--color-border-subtle)"></td></tr></tfoot>
+            </table>
+          </div>
+        </section>
+      </div></sc-if>
+
+      <sc-if value="{{isTools}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" class="flex flex-col" style="gap: inherit">
+        <div class="aiux-alert aiux-alert-info"><svg class="ic ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.info}}"></path></svg><span><b>5,192 tool executions</b> in this cohort · 412 of them in shared or no-run plans. Tool metrics are linked to plans, so totals per agent must not be summed.</span></div>
+        <section class="aiux-card">
+          <div class="aiux-card-body" style="padding-bottom: 12px">
+            <div class="aiux-card-header"><h2 class="aiux-card-title">Tool health</h2><button type="button" class="aiux-btn aiux-btn-sm"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.download}}"></path></svg>Export CSV (7)</button></div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <label class="aiux-input aiux-input-sm" style="flex: 1 1 220px; max-width: 340px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input type="search" placeholder="Search tools or errors" aria-label="Search tools"></label>
+              <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="aiux-checkbox"> Only tools with errors</label>
+              <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="aiux-checkbox" checked> Latency</label>
+              <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" class="aiux-checkbox" checked> Top error</label>
+            </div>
+          </div>
+          <div class="lux-table-wrap">
+            <table class="aiux-table" style="min-width: 820px">
+              <thead><tr><th>Tool</th><th class="num">Executions</th><th class="num">Errors</th><th class="num">Error rate</th><th class="num">Avg</th><th class="num">P95</th><th>Top error</th></tr></thead>
+              <tbody><sc-for list="{{tools}}" as="t" hint-placeholder-count="7">
+                <tr><td class="font-medium">{{t.name}}</td><td class="num">{{t.count}}</td><td class="num"><span class="{{t.errCls}}">{{t.errors}}</span></td><td class="num"><span class="aiux-badge aiux-badge-sm {{t.rateCls}}">{{t.rate}}</span></td><td class="num">{{t.avg}}</td><td class="num">{{t.p95}}</td><td class="text-text-secondary truncate" style="max-width: 240px" title="{{t.err}}">{{t.err}}</td></tr>
+              </sc-for></tbody>
+            </table>
+          </div>
+        </section>
+      </div></sc-if>
+
+      <sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}"><div role="tabpanel" id="panel-other" aria-labelledby="{{otherTabId}}" class="flex flex-col" style="gap: inherit">
+        <section class="aiux-card aiux-card-dash"><div class="flex flex-col items-center text-center gap-3" style="padding: 56px 24px">
+          <span class="aiux-badge aiux-badge-primary" style="width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 99px"><svg class="ic ic-xl" viewBox="0 0 24 24" aria-hidden="true"><path d="{{otherIcon}}"></path></svg></span>
+          <h2 class="lux-h2">{{otherTitle}}</h2>
+          <p class="lux-lead" style="max-width: 520px">{{otherBody}}</p>
+          <a href="{{otherHref}}" class="aiux-btn aiux-btn-primary">{{otherCta}}</a>
+        </div></section>
+      </div></sc-if>
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ic = {
+      help:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01',
+      info:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01', refresh:'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4',
+      download:'M12 4v11M7 10l5 5 5-5M5 20h14', search:'M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M20 20l-4.8-4.8',
+      bookmark:'M6 3h12v18l-6-4-6 4z', msg:'M4 5h16v11H9l-5 4z', list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'
+    };
+    const tab = this.state.tab ?? 'overview';
+    const tabDefs = [['overview','Overview',''],['agents','Agents','6'],['tools','Tools','7'],['conversations','Conversations',''],['quality','Quality','']];
+    const otherTabId = `tab-${tab}`;
+    const tabs = tabDefs.map(t => ({ id: `tab-${t[0]}`, panel: ['overview', 'agents', 'tools'].includes(t[0]) ? `panel-${t[0]}` : 'panel-other', label: t[1], count: t[2], hasCount: !!t[2], cls: t[0] === tab ? 'aiux-tab-active' : '', sel: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) }));
+    const engagement = [
+      { label: 'Users active in chat', value: '39', sub: 'Distinct users in the loaded cohort' },
+      { label: 'Started flow 1 (resolve)', value: '693', sub: 'Resolution Retriever · 30 users' },
+      { label: 'Started flow 2 (case)', value: '1,129', sub: 'MyNow Hub CX Agent · 30 users' },
+      { label: 'Asked a question', value: '39', sub: 'Users with a run by either agent' }
+    ];
+    const rates = [
+      { label: 'Questions asked', value: '749', sub: '733 answered · 30 users', accent: 'var(--color-border-subtle)', valueCls: '', help: 'Questions asked: how this is calculated' },
+      { label: 'Resolved', value: '34%', sub: '“This resolved my issue”', accent: 'var(--status-good)', valueCls: 'text-success', help: 'Resolved rate: how this is calculated' },
+      { label: 'Create a case', value: '4%', sub: 'Clicked after an answer', accent: 'var(--status-warning)', valueCls: 'text-warning', help: 'Create a case rate: how this is calculated' },
+      { label: 'Not resolved', value: '2%', sub: '“This didn’t resolve my issue”', accent: 'var(--color-border-subtle)', valueCls: '', help: 'Not resolved rate: how this is calculated' },
+      { label: 'No action', value: '60%', sub: 'No button choice · 80 typed instead', accent: 'var(--color-border-subtle)', valueCls: '', help: 'No action rate: how this is calculated' }
+    ];
+    const B = 'aiux-badge aiux-badge-sm aiux-badge-success', T = 'aiux-badge aiux-badge-sm aiux-badge-warning';
+    const sources = [
+      { name: 'Similar issue', q: '302', share: '40%', res: '34%', cc: '4%', nr: '0%', na: '62%', color: 'var(--series-1)', resCls: '', ccCls: '' },
+      { name: 'Knowledge articles', q: '250', share: '33%', res: '36%', cc: '5%', nr: '0%', na: '59%', color: 'var(--series-2)', resCls: B, ccCls: T },
+      { name: 'Additional sources', q: '181', share: '24%', res: '32%', cc: '2%', nr: '8%', na: '59%', color: 'var(--series-3)', resCls: '', ccCls: '' },
+      { name: 'No answer', q: '16', share: '2%', res: '—', cc: '56%*', nr: '—', na: '—', color: 'var(--color-border-default)', resCls: '', ccCls: '' }
+    ];
+    const topic = this.state.topic ?? 'overview';
+    const topicDefs = [['overview','Case overview','1,022'],['awaiting','Awaiting information','0'],['solution','Solution response','26'],['link','Link instance','30'],['watch','Watchlist','35']];
+    const topics = topicDefs.map((t, i) => ({ n: String(i + 1).padStart(2, '0'), name: t[1], count: t[2], pressed: t[0] === topic ? 'true' : 'false', cls: t[0] === topic ? 'aiux-card-selected' : '', pick: () => this.setState({ topic: t[0] }) }));
+    const levels = [
+      { n: 1, cols: 'flex flex-col', boxes: [{ label: 'Viewed cases only', desc: 'First query, no further action', value: '950', pct: '93%' }] },
+      { n: 2, cols: 'flex flex-col', boxes: [{ label: 'Narrowed, no summary', desc: 'Asked again or filtered, never summarized', value: '0', pct: '0%' }] },
+      { n: 3, cols: 'cq-3', boxes: [
+        { label: 'Summarized', desc: 'Clicked Summarize at least once', value: '37', pct: '4%' },
+        { label: 'Redirected to portal', desc: 'A case link was offered', value: '32', pct: '3%' },
+        { label: 'Summarized and redirected', desc: 'Both, in any order', value: '3', pct: '0%' }] }
+    ];
+    const step = (label, value, base, color, prev) => {
+      const share = base ? Math.min(1, value / base) : 0;
+      const drop = prev !== undefined ? Math.max(0, prev - share) : 0;
+      return { label, value, pct: `${Math.round(share * 100)}%`, color, hasDrop: drop > 0, drop: `${Math.round(drop * 100)}%`, share };
+    };
+    const mkF = (title, rows, color, parts) => {
+      const base = rows[0][1]; let prev; const steps = [];
+      rows.forEach(r => { const s = step(r[0], r[1], base, color, parts ? undefined : prev); prev = s.share; steps.push(s); });
+      return { title, steps };
+    };
+    let funnels = [];
+    if (topic === 'solution') funnels = [
+      mkF('Accept', [['Solution proposed', 26], ['Opened case', 21], ['Clicked accept', 12], ['Change applied', 11]], 'var(--seq-450)'),
+      mkF('Reject', [['Solution proposed', 26], ['Opened case', 21], ['Clicked reject', 5], ['Comment posted', 3]], 'var(--seq-350)')];
+    if (topic === 'link' || topic === 'watch') funnels = [
+      mkF(topic === 'link' ? 'Link instance' : 'Update watchlist', [['Topic recorded', topic === 'link' ? 30 : 35], ['Action offered', topic === 'link' ? 24 : 31], ['Action clicked', topic === 'link' ? 15 : 22], ['Change applied', topic === 'link' ? 13 : 20]], 'var(--seq-450)'),
+      mkF('Outcome verification', [['Change attempts', topic === 'link' ? 15 : 22], ['Applied', topic === 'link' ? 13 : 20], ['Not applied', topic === 'link' ? 1 : 1], ['Unverified', 1]], 'var(--seq-350)', true)];
+    const panels = {
+      overview: ['Case overview outcomes', 'Each lookup conversation lands in exactly one box, based on how far the user got.'],
+      awaiting: ['Awaiting information funnel', 'Conversations where the case was waiting on the user.'],
+      solution: ['Solution proposed funnels', 'Accept and reject paths, each starting from conversations where a solution was proposed.'],
+      link: ['Link instance funnel', 'From the recorded topic to a verified change.'],
+      watch: ['Watchlist funnel', 'From the recorded topic to a verified change.']
+    };
+    const agentRows = [
+      ['MyNow Hub CX Agent','1,129','1,402','1,339','46','7.2 s'],['Resolution Retriever','693','749','716','18','5.9 s'],['Case Summarizer','214','131','120','6','9.8 s'],
+      ['Knowledge Finder','156','71','68','3','4.1 s'],['Survey Agent','88','38','38','0','1.2 s'],['Triage Agent (shared or historical)','64','24','20','4','3.3 s']
+    ].map(a => ({ name: a[0], conv: a[1], runs: a[2], done: a[3], failed: a[4], med: a[5], failCls: a[4] !== '0' ? 'text-error font-semibold' : 'text-text-tertiary' }));
+    const tools = [
+      ['GSDR AI search tool','556','41','7.4%','1.8 s','6.2 s','Timeout after 5000 ms calling search-host/v2/query'],
+      ['Check if current user is from support','1,904','12','0.6%','210 ms','480 ms','User record not found'],
+      ['Present resolution choice','1,488','0','0%','95 ms','220 ms','—'],
+      ['CES survey','812','3','0.4%','120 ms','310 ms','Survey already answered'],
+      ['Load attachment','204','11','5.4%','2.4 s','8.9 s','Attachment exceeds the 25 MB limit'],
+      ['Link case instance','131','2','1.5%','640 ms','1.4 s','Instance not linked to case CS9775757'],
+      ['Add to case watchlist','97','0','0%','380 ms','720 ms','—']
+    ].map(t => {
+      const r = parseFloat(t[3]);
+      return { name: t[0], count: t[1], errors: t[2], rate: t[3], avg: t[4], p95: t[5], err: t[6],
+        errCls: t[2] !== '0' ? 'text-warning font-semibold' : 'text-text-tertiary',
+        rateCls: r > 5 ? 'aiux-badge-error' : r > 1 ? 'aiux-badge-warning' : 'aiux-badge-neutral' };
+    });
+    const other = tab === 'conversations'
+      ? { icon: ic.list, title: 'Conversations open in Records', body: 'This tab uses the shared Records list with your period, cohort and agent focus already applied, so filters, saved views and export behave the same everywhere.', cta: 'Open Records', href: 'Records.dc.html' }
+      : { icon: ic.shield, title: 'Quality reviews and monitors', body: 'Queue conversations for human review and set threshold monitors (for example, tool error rate ≥ 5%). This uses the Admin CRUD pattern: a form drawer, a records table and a manual Evaluate now action.', cta: 'See the CRUD pattern', href: 'Admin.dc.html' };
+    return {
+      theme: this.props.theme ?? 'light', otherTabId, ic, tabs,
+      isOverview: tab === 'overview', isAgents: tab === 'agents', isTools: tab === 'tools', isOther: tab === 'conversations' || tab === 'quality',
+      engagement, rates, sources: sources.map(x => ({ ...x, resTag: x.resCls ? ', best' : '', ccTag: x.ccCls ? ', top' : '' })), topics, levels, funnels,
+      panelLevels: topic === 'overview', panelFunnel: funnels.length > 0, panelEmpty: topic === 'awaiting',
+      panelTitle: panels[topic][0], panelDesc: panels[topic][1],
+      agentRows, tools,
+      otherIcon: other.icon, otherTitle: other.title, otherBody: other.body, otherCta: other.cta, otherHref: other.href
+    };
+  }
+}
+</script>
+</body>
+</html>
