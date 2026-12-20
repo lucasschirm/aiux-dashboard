@@ -16,7 +16,7 @@ export default defineConfig({
   // Slow-test report at 20 s: the built-in one lists slow files (only those that
   // ran in one worker); tests/slow-test-reporter.mjs lists every slow test.
   reportSlowTests: {max: 0, threshold: 20_000},
-  use: {baseURL: `http://localhost:${port}`},
+  use: {baseURL: `http://localhost:${port}`, timezoneId: 'UTC'},
   projects: [
     {
       name: 'chromium',

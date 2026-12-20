@@ -91,19 +91,29 @@ async function serveCachedResponses(page) {
     const request = route.request();
     if (request.method() !== 'GET') return route.fallback();
     const key = request.url();
-    let cached = responses.get(key);
-    if (!cached) {
-      const response = await route.fetch();
-      // The body comes back decoded, so drop the encoding and length headers.
-      const headers = {...response.headers()};
-      delete headers['content-encoding'];
-      delete headers['content-length'];
-      cached = {status: response.status(), headers, body: await response.body()};
-      if (response.ok()) responses.set(key, cached);
+    try {
+      let cached = responses.get(key);
+      if (!cached) {
+        const response = await route.fetch();
+        // The body comes back decoded, so drop the encoding and length headers.
+        const headers = {...response.headers()};
+        delete headers['content-encoding'];
+        delete headers['content-length'];
+        cached = {status: response.status(), headers, body: await response.body()};
+        if (response.ok()) responses.set(key, cached);
+      }
+      await route.fulfill(cached);
+    } catch (error) {
+      // A test can end, or its page close, while a late module request is still
+      // being fetched. Playwright then rejects with "Test ended", "Response has
+      // been disposed" or "Target closed"; that request no longer matters.
+      if (page.isClosed() || CLOSED_ERROR.test(String(error?.message))) return;
+      throw error;
     }
-    await route.fulfill(cached);
   });
 }
+
+const CLOSED_ERROR = /Test ended|has been disposed|Target (page, context or browser )?(has been )?closed|Route is already handled/;
 
 const preparedPages = new WeakSet();
 

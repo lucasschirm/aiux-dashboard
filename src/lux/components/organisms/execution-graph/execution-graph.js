@@ -486,6 +486,8 @@ export default class ExecutionGraph extends AIUXElement {
   }
 
   _onTurn(event) {
+    // The pill's own toggle event would reach the host as a second event per click; the host gets turn-change only.
+    event.stopPropagation();
     if (!event.detail.pressed) return;
     emit(this, 'dbp-execution-graph:turn-change', {value: event.detail.value});
   }

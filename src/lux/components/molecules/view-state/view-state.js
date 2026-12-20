@@ -215,7 +215,8 @@ export default class ViewState extends AIUXElement {
   }
 
   renderLoading() {
-    return html`<div class="stack" role="status" aria-live="polite" aria-busy="true">
+    // aria-busy is left off: it tells assistive tech the region is still changing, so "Loading" was never announced.
+    return html`<div class="stack" role="status" aria-live="polite">
       <div class="skeletons" aria-hidden="true">
         <div class="skeleton"></div>
         <div class="skeleton w-80"></div>
@@ -267,7 +268,7 @@ export default class ViewState extends AIUXElement {
   renderPreparing() {
     const hasProgress = typeof this.progress === 'number' && Number.isFinite(this.progress);
     return html`<div class="stack">
-      <div class="aiux-alert aiux-alert-info notice-box" role="alert">
+      <div class="aiux-alert aiux-alert-info notice-box" role="status">
         ${icon({name: 'circle-info', size: 'sm'})}
         <span class="notice-text">
           <span class="notice-title">${this.heading || i18n.getMessage('Preparing data')}</span>
@@ -297,7 +298,7 @@ export default class ViewState extends AIUXElement {
   }
 
   renderPartial() {
-    return html`<div class="aiux-alert aiux-alert-warning notice-box" role="alert">
+    return html`<div class="aiux-alert aiux-alert-warning notice-box" role="status">
       ${icon({name: 'triangle-exclamation', size: 'sm'})}
       <span class="notice-text">
         <span class="notice-title">${this.heading || i18n.getMessage('Partial data')}</span>

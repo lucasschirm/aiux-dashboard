@@ -231,12 +231,12 @@ export default class FilterForm extends AIUXElement {
           ${fields.map((field) => this._field(field, this._draft, (id, value) => this._setDraft(id, value), 'min-w-0'))}
         </div>
         <div class="flex flex-col gap-2 min-w-0 @min-[64rem]:shrink-0 @min-[64rem]:items-end">
-          ${changes > 0
-            ? html`<p role="status" class="flex items-center gap-2 text-xs text-text-primary break-words min-w-0">
-                <span class="aiux-status aiux-status-warning shrink-0" aria-hidden="true"></span>
-                <span class="min-w-0">${this._dirtyLine(changes)}</span>
-              </p>`
-            : html`<p role="status" class="sr-only"></p>`}
+          <p role="status" class=${changes > 0 ? 'flex items-center gap-2 text-xs text-text-primary break-words min-w-0' : 'sr-only'}>
+            ${changes > 0
+              ? html`<span class="aiux-status aiux-status-warning shrink-0" aria-hidden="true"></span>
+                  <span class="min-w-0">${this._dirtyLine(changes)}</span>`
+              : nothing}
+          </p>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="fl-btn aiux-btn aiux-btn-ghost aiux-btn-sm ${FOCUS_RING} max-[39.99rem]:min-h-11" @click=${this._resetDraft}>${i18n.getMessage('Reset')}</button>
             <button type="submit" class="fl-btn aiux-btn aiux-btn-sm aiux-btn-primary ${FOCUS_RING} max-[39.99rem]:min-h-11">${i18n.getMessage('Apply filters')}</button>

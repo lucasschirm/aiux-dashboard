@@ -21,6 +21,22 @@ test('The dirty line counts the fields whose draft differs from applied', async 
   await expect(host(page).getByText('3 changes not applied')).toBeVisible();
 });
 
+test('The dirty status is one persistent live region, so the first edit is announced', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--default');
+  const status = host(page).getByRole('status');
+  // Empty before any edit, and the only status region in the form.
+  await expect(status).toHaveCount(1);
+  await expect(status).toHaveText('');
+  // Tag the element: if the first edit swaps it for a new one, the tag is lost.
+  await status.evaluate((el) => {
+    el.dataset.probe = 'same';
+  });
+  await host(page).getByRole('textbox', {name: 'User'}).fill('lucas');
+  await expect(host(page).getByRole('status')).toHaveText('1 change not applied. Nothing reloads until you apply.');
+  await expect(host(page).getByRole('status')).toHaveAttribute('data-probe', 'same');
+  await expect(host(page).getByRole('status')).toHaveCount(1);
+});
+
 test('No dirty line when the draft equals the applied values', async ({page}) => {
   await openStory(page, 'components-organisms-filter-form--default');
   await expect(host(page).getByText(/changes? not applied/)).toHaveCount(0);

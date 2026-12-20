@@ -239,6 +239,18 @@ test('The turn filter dims non-matching cards and their edges and emits turn-cha
   await expect.poll(events).toEqual([{value: '1'}]);
 });
 
+test('A turn click emits turn-change once and the inner toggle event does not reach the host', async ({page}) => {
+  await openStory(page, 'components-organisms-execution-graph--turn-filtered');
+  const turns = await captureEvents(page, 'dbp-execution-graph:turn-change');
+  const toggles = await captureEvents(page, 'dbp-toggle-pill:toggle');
+  await graph(page).getByRole('radio', {name: 'Turn 2'}).click();
+  await expect.poll(turns).toEqual([{value: '1'}]);
+  // Give any second (bubbled) event time to arrive before counting.
+  await page.waitForTimeout(100);
+  expect(await turns()).toHaveLength(1);
+  expect(await toggles()).toEqual([]);
+});
+
 test('The turn group is a radio group with one tab stop on the checked turn', async ({page}) => {
   await openStory(page, 'components-organisms-execution-graph--turn-filtered');
   // The pill leaves tabindex unset when it is the tab stop, and writes -1 for the others.

@@ -5,6 +5,7 @@ import {isServer} from 'lit';
 
 const DASH = '—';
 const cache = new Map();
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The page language (the ServiceNow user's language) as a BCP 47 tag, or
@@ -38,42 +39,60 @@ function formatter(kind, locale, options) {
 // matching and copy/paste predictable.
 const tidy = (text) => text.replace(/[\u202f\u00a0]/g, ' ');
 
+// The narrow unit label for a unit ("ms", "s", "m", "h" in en-US, "Sek." in de-DE), from Intl.
+function unitLabel(unit, locale) {
+  const parts = formatter('number', locale, {style: 'unit', unit, unitDisplay: 'narrow'}).formatToParts(1);
+  return parts.find((part) => part.type === 'unit')?.value ?? unit;
+}
+
+// Durations are formatted from the absolute value. The sign is applied once, by
+// Intl (signDisplay "negative", so a value that rounds to zero shows no sign), and
+// the locale supplies the minus sign. Intl.DurationFormat is not used: it writes
+// seconds without padding ("1m 4s"), and en-US output keeps "1m 04s".
 function formatDuration(ms, locale) {
-  const n = (options) => formatter('number', locale, options);
-  if (Math.abs(ms) < 1000) return `${n({maximumFractionDigits: 0}).format(ms)} ms`;
-  if (Math.abs(ms) < 60_000) return `${n({maximumFractionDigits: 1}).format(ms / 1000)} s`;
-  const totalSeconds = Math.round(ms / 1000);
-  if (Math.abs(totalSeconds) < 3600) {
+  const signed = (value, options) => formatter('number', locale, {signDisplay: 'negative', ...options}).format(value);
+  const unitText = (value, unit, options = {}) =>
+    formatter('number', locale, {style: 'unit', unit, unitDisplay: 'narrow', ...options}).format(value);
+  const sign = ms < 0 ? -1 : 1;
+  const abs = Math.abs(ms);
+  if (abs < 1000) return `${signed(sign * abs, {maximumFractionDigits: 0})} ${unitLabel('millisecond', locale)}`;
+  if (abs < 60_000) return `${signed(sign * abs / 1000, {maximumFractionDigits: 1})} ${unitLabel('second', locale)}`;
+  const totalSeconds = Math.round(abs / 1000);
+  if (totalSeconds < 3600) {
     const minutes = Math.floor(totalSeconds / 60);
-    const seconds = String(totalSeconds % 60).padStart(2, '0');
-    return `${minutes}m ${seconds}s`;
+    return `${unitText(sign * minutes, 'minute', {signDisplay: 'negative'})} ${unitText(totalSeconds % 60, 'second', {minimumIntegerDigits: 2})}`;
   }
   const hours = Math.floor(totalSeconds / 3600);
-  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-  return `${hours}h ${minutes}m`;
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  return `${unitText(sign * hours, 'hour', {signDisplay: 'negative'})} ${unitText(minutes, 'minute', {minimumIntegerDigits: 2})}`;
 }
 
 const DATE_OPTIONS = {
-  date: {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'},
-  datetime: {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'},
-  time: {hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}
+  date: {month: 'short', day: 'numeric', year: 'numeric'},
+  datetime: {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'},
+  time: {hour: 'numeric', minute: '2-digit'},
+  // For a value from another year: the year is shown, so last December does not read as this one.
+  'datetime-year': {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}
 };
 
 /**
  * Formats a value for display.
+ * Dates and times use the user's time zone unless `timeZone` is given. A date-only
+ * ISO string ("2026-12-18") has no zone, so it is shown as its calendar day in UTC.
  * @param {unknown} value raw number, ISO date string, or preformatted string
- * @param {'number'|'integer'|'percent'|'points'|'currency'|'compact'|'duration'|'date'|'datetime'|'time'} [format]
- * @param {{locale?: string, currency?: string, digits?: number}} [options]
+ * @param {'number'|'integer'|'percent'|'points'|'currency'|'compact'|'duration'|'date'|'datetime'|'datetime-year'|'time'} [format]
+ * @param {{locale?: string, currency?: string, digits?: number, timeZone?: string}} [options]
  * @returns {string}
  */
-export function formatValue(value, format = 'number', {locale, currency = 'USD', digits} = {}) {
+export function formatValue(value, format = 'number', {locale, currency = 'USD', digits, timeZone} = {}) {
   if (value === null || value === undefined || value === '') return DASH;
   const loc = locale ?? resolveLocale();
 
   if (format in DATE_OPTIONS) {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return DASH;
-    return tidy(formatter('date', loc, DATE_OPTIONS[format]).format(date));
+    const zone = timeZone ?? (typeof value === 'string' && DATE_ONLY.test(value) ? 'UTC' : undefined);
+    return tidy(formatter('date', loc, {...DATE_OPTIONS[format], ...(zone ? {timeZone: zone} : {})}).format(date));
   }
 
   if (typeof value === 'string') return value;

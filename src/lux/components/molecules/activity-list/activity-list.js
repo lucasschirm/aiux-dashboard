@@ -16,12 +16,26 @@ import '../view-state/view-state.js';
 const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 const VARIANTS = ['attention', 'recent', 'timeline'];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 // Data dates arrive as ISO strings and are formatted here. Other strings, such
-// as "Yesterday", are shown as given.
+// as "Dec 14", are shown as given.
 function displayDate(value, format) {
   if (typeof value === 'string' && ISO_DATE.test(value)) return formatValue(value, format);
   return value ?? '';
+}
+
+// A time from today shows its time only. Another day adds its date, and another
+// year adds the year too. "Today" and "this year" are in the user's time zone. A
+// date-only value has no time, so it shows its day.
+function displayTime(value) {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return value ?? '';
+  if (DATE_ONLY.test(value)) return formatValue(value, 'date');
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return formatValue(value, 'time');
+  const now = new Date();
+  if (formatValue(date, 'date') === formatValue(now, 'date')) return formatValue(date, 'time');
+  return formatValue(date, date.getFullYear() === now.getFullYear() ? 'datetime' : 'datetime-year');
 }
 
 /**
@@ -109,6 +123,7 @@ export default class ActivityList extends AIUXElement {
     }
     .side {
       flex: none;
+      max-width: 100%;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -116,11 +131,20 @@ export default class ActivityList extends AIUXElement {
       gap: 8px;
       align-self: center;
     }
+    /* A date-and-time label may wrap at its space rather than push the row wider. */
+    /* Below 40rem the badge and time take a line of their own under the title, so the title keeps the full row width. */
+    @media (max-width: 39.99rem) {
+      .side {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+    }
     .time {
+      max-width: 100%;
       font-size: 12px;
       line-height: 16px;
       color: var(--color-text-tertiary);
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
     .date {
       flex: none;
@@ -189,7 +213,7 @@ export default class ActivityList extends AIUXElement {
     const badge = item.badge
       ? html`<x-2350307-dashboar-dashboard-boilerplate-status-badge tone=${item.badge.tone ?? 'neutral'} label=${item.badge.label ?? ''} size="sm"></x-2350307-dashboar-dashboard-boilerplate-status-badge>`
       : nothing;
-    const time = item.time ? html`<span class="time">${displayDate(item.time, 'time')}</span>` : nothing;
+    const time = item.time ? html`<span class="time">${displayTime(item.time)}</span>` : nothing;
     return html`<li class="row recent">
       <div class="main">${titleNode}${meta}</div>
       <div class="side">${badge}${time}</div>

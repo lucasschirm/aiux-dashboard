@@ -2,6 +2,10 @@ import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {formatValue} from './format.js';
 
+// Dates use the runtime zone unless a timeZone is passed. Pin it to a zone that
+// is not UTC so the default path is really exercised. Node reads TZ at runtime.
+process.env.TZ = 'America/New_York';
+
 const en = {locale: 'en-US'};
 
 describe('formatValue', () => {
@@ -29,9 +33,49 @@ describe('formatValue', () => {
     assert.equal(formatValue(6800, 'duration', en), '6.8 s');
     assert.equal(formatValue(64000, 'duration', en), '1m 04s');
   });
-  it('formats ISO dates in UTC', () => {
-    assert.equal(formatValue('2026-12-18T06:40:00Z', 'date', en), 'Dec 18, 2026');
-    assert.equal(formatValue('2026-12-18T06:40:00Z', 'time', en), '6:40 AM');
+  it('formats durations of zero, sub-second, just under a minute, and an hour', () => {
+    assert.equal(formatValue(0, 'duration', en), '0 ms');
+    assert.equal(formatValue(999, 'duration', en), '999 ms');
+    assert.equal(formatValue(61000, 'duration', en), '1m 01s');
+    assert.equal(formatValue(3_600_000, 'duration', en), '1h 00m');
+  });
+  it('writes the sign of a negative duration once, in front', () => {
+    assert.equal(formatValue(-64000, 'duration', en), '-1m 04s');
+    assert.equal(formatValue(-6800, 'duration', en), '-6.8 s');
+    assert.equal(formatValue(-182, 'duration', en), '-182 ms');
+  });
+  it('drops the sign of a duration that rounds to zero', () => {
+    assert.equal(formatValue(-0.4, 'duration', en), '0 ms');
+    assert.equal(formatValue(-0, 'duration', en), '0 ms');
+  });
+  it('keeps the en-US duration output unchanged for every unit', () => {
+    assert.equal(formatValue(-182, 'duration', en), '-182 ms');
+    assert.equal(formatValue(12900, 'duration', en), '12.9 s');
+    assert.equal(formatValue(7_200_000, 'duration', en), '2h 00m');
+    assert.equal(formatValue(-3_661_000, 'duration', en), '-1h 01m');
+  });
+  it('localizes duration units and the minus sign for de-DE', () => {
+    const de = {locale: 'de-DE'};
+    assert.equal(formatValue(6800, 'duration', de), '6,8 Sek.');
+    assert.equal(formatValue(64000, 'duration', de), '1 Min. 04 Sek.');
+    assert.equal(formatValue(-64000, 'duration', de), '-1 Min. 04 Sek.');
+    assert.equal(formatValue(-0.4, 'duration', de), '0 ms');
+  });
+  it("formats dates and times in the user's time zone by default", () => {
+    // 03:40 UTC on Dec 18 is 10:40 PM on Dec 17 in New York.
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'datetime', en), 'Dec 17, 10:40 PM');
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'time', en), '10:40 PM');
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'date', en), 'Dec 17, 2026');
+  });
+  it('an explicit timeZone overrides the runtime zone', () => {
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'datetime', {...en, timeZone: 'UTC'}), 'Dec 18, 3:40 AM');
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'time', {...en, timeZone: 'Asia/Tokyo'}), '12:40 PM');
+  });
+  it('datetime-year includes the year', () => {
+    assert.equal(formatValue('2025-12-18T05:00:00Z', 'datetime-year', {...en, timeZone: 'UTC'}), 'Dec 18, 2025, 5:00 AM');
+  });
+  it('shows a date-only ISO string as its calendar day, whatever the zone', () => {
+    assert.equal(formatValue('2026-12-18', 'date', en), 'Dec 18, 2026');
   });
   it('renders missing values as an em dash', () => {
     assert.equal(formatValue(null), '—');

@@ -123,7 +123,9 @@ test('Empty action emits once', async ({page}) => {
 
 test('Loading shows a status region and Error shows an alert', async ({page}) => {
   await openStory(page, 'components-organisms-data-table--loading');
-  await expect(table(page).getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  const status = table(page).getByRole('status');
+  await expect(status).toContainText('Loading');
+  await expect(status).not.toHaveAttribute('aria-busy', 'true');
   await openStory(page, 'components-organisms-data-table--error');
   await expect(table(page).getByRole('alert')).toContainText('Could not load this data');
 });

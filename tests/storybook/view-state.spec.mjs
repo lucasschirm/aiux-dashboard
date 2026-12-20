@@ -5,10 +5,11 @@ import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/compon
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-view-state';
 const view = (page) => page.locator(HOST);
 
-test('Loading announces Loading in a status region', async ({page}) => {
+test('Loading announces Loading in a status region that is not aria-busy', async ({page}) => {
   await openStory(page, 'components-molecules-view-state--loading');
   await expect(view(page).getByRole('status')).toContainText('Loading');
-  await expect(view(page).getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  // aria-busy would hold the announcement back, so the region must not carry it.
+  await expect(view(page).getByRole('status')).not.toHaveAttribute('aria-busy');
 });
 
 test('Empty shows its heading and fires action with the state once on click', async ({page}) => {
@@ -46,7 +47,9 @@ test('Error Retry fires the event and the alert has role alert', async ({page}) 
 test('Preparing shows an info notice and passes progress to the meter', async ({page}) => {
   await openStory(page, 'components-molecules-view-state--preparing');
   await expect(view(page).getByText('Preparing analytics', {exact: true})).toBeVisible();
-  await expect(view(page).getByRole('alert')).toContainText('Analytics are being prepared.');
+  await expect(view(page).getByRole('status')).toContainText('Analytics are being prepared.');
+  // Preparing is not urgent: it must not be an assertive alert.
+  await expect(view(page).getByRole('alert')).toHaveCount(0);
   const value = await page.evaluate(() => {
     const host = document.querySelector('#storybook-root').firstElementChild;
     return host.shadowRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-progress-meter').value;
@@ -64,7 +67,8 @@ test('Stale shows the warning badge with its label', async ({page}) => {
 test('Partial shows a warning alert with its title and the notice text', async ({page}) => {
   await openStory(page, 'components-molecules-view-state--partial');
   await expect(view(page).getByText('Partial data', {exact: true})).toBeVisible();
-  await expect(view(page).getByRole('alert')).toContainText('Partial: scan limit reached (50,001 rows).');
+  await expect(view(page).getByRole('status')).toContainText('Partial: scan limit reached (50,001 rows).');
+  await expect(view(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('The ready state renders nothing', async ({page}) => {
