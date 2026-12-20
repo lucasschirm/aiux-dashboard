@@ -60,6 +60,14 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
     return messages().title;
   }
 
+  // A view the loaded list does not have reads as no view (and is dropped from the URL on the next push).
+  // Before the list loads there is nothing to check against, so the state is kept.
+  static canonicalState(state, result) {
+    const views = result?.views;
+    if (!views || !state.view || views.some((view) => view.id === state.view)) return state;
+    return {...state, view: ''};
+  }
+
   static async loadResult(state) {
     const views = await listViews();
     const filters = effectiveFilters(state, views);
@@ -87,16 +95,21 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
 
   // Apply: the values become the URL filters, and the saved view is cleared (the filters are no longer a view).
   // Values are cleaned against the schema, so an option the URL would reject is never written.
-  _apply(values) {
+  // The search box ('search') replaces the history entry, so each typing burst is one entry; Apply, Enter, chips
+  // and the clear action ('apply') push one.
+  _apply(values, source) {
     const clean = readUrlState({...fromFilters(values), view: ''}, RecordsPage.urlSchema);
-    return this.setUrlState({
-      q: clean.q,
-      user: clean.user,
-      agent: clean.agent,
-      state: clean.state,
-      days: clean.days,
-      view: ''
-    });
+    return this.setUrlState(
+      {
+        q: clean.q,
+        user: clean.user,
+        agent: clean.agent,
+        state: clean.state,
+        days: clean.days,
+        view: ''
+      },
+      {replace: source === 'search'}
+    );
   }
 
   // Choosing a saved view writes its values and its id to the URL, so a deep link reproduces it.
@@ -125,6 +138,8 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
       // Nothing was saved: the URL and the view stay as they are. The template has no error state for the menu.
       return;
     }
+    // The page knows the new view before the reload that lists it, so a push made during that reload keeps it.
+    if (this.result) this.result = {...this.result, views: [...views, saved]};
     return this.setUrlState({view: saved.id});
   }
 
@@ -162,7 +177,7 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
     });
     return html`<x-2350307-dashboar-dashboard-boilerplate-records-template
       .data=${data}
-      @dbp-records:apply=${(event) => this._apply(event.detail.values)}
+      @dbp-records:apply=${(event) => this._apply(event.detail.values, event.detail.source)}
       @dbp-records:view-select=${(event) => this._selectView(event.detail.id)}
       @dbp-records:view-save=${() => this._saveView()}
       @dbp-records:page-change=${(event) =>

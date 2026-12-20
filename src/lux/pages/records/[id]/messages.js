@@ -14,6 +14,8 @@ export function messages() {
     details: i18n.getMessage('Conversation details'),
     backToResults: i18n.getMessage('Back to results'),
     loadError: i18n.getMessage('Could not load this conversation.'),
+    // Heading of the load-error state, in the summary's place (the h1), with its message and Retry.
+    loadErrorTitle: i18n.getMessage('Conversation could not be loaded'),
     // Shown in place of the record when no conversation has the id in the URL.
     notFound: (id) => i18n.getMessage('No conversation has the ID {0}.', [id]),
     // Shown above the tabs when the ID lookup finds nothing; the page stays on the current record.
@@ -104,11 +106,14 @@ export function messages() {
       i18n.getMessage('{0} → {1} tokens', [formatValue(input, 'integer'), formatValue(output, 'integer')]),
     cost: (usd) => i18n.getMessage('≈ {0}', [formatValue(usd, 'currency')]),
     // The trace caption: recorded nodes and the estimated generation cost.
+    // Two complete messages by count: a count of 1 reads as a singular.
     traceCaption: (nodes, usd) =>
-      i18n.getMessage('{0} recorded nodes · est. {1} generation cost (not billed)', [
-        formatValue(nodes, 'integer'),
-        formatValue(usd, 'currency')
-      ]),
+      nodes === 1
+        ? i18n.getMessage('1 recorded node · est. {0} generation cost (not billed)', [formatValue(usd, 'currency')])
+        : i18n.getMessage('{0} recorded nodes · est. {1} generation cost (not billed)', [
+            formatValue(nodes, 'integer'),
+            formatValue(usd, 'currency')
+          ]),
     // Human score section.
     scoreTitle: i18n.getMessage('Human score · rubric v1'),
     scoreLabel: i18n.getMessage('Assessment'),

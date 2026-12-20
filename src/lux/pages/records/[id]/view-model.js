@@ -233,7 +233,7 @@ export function toRecordDetailData(
       summary: {
         state: stateName,
         stateMessage: body,
-        stateHeading: error ? '' : messages.notFoundTitle,
+        stateHeading: error ? messages.loadErrorTitle : messages.notFoundTitle,
         heading: '',
         meta: '',
         copyValue: '',

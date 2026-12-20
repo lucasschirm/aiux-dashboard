@@ -217,6 +217,83 @@ test('a slower earlier draft count never replaces a newer one, and the typed dra
   expect(countOf((await data(page)).results.countText)).toBe(shown);
 });
 
+test('Typing in the mobile search replaces the history entry, once per typing burst', async ({page}) => {
+  await openStory(page, story('default'), {width: 390});
+  const search = root(page).getByRole('searchbox', {name: 'User'});
+  await search.fill('lucas');
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/records', query: {user: 'lucas'}, shallow: true, replace: true}
+  ]);
+  await search.fill('lucas.s');
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/records', query: {user: 'lucas'}, shallow: true, replace: true},
+    {path: '/records', query: {user: 'lucas.s'}, shallow: true, replace: true}
+  ]);
+  expect((await data(page)).applied.user).toBe('lucas.s');
+});
+
+test('Apply on the desktop form still pushes a history entry', async ({page}) => {
+  await openStory(page, story('default'));
+  await userField(page).fill('lucas.s');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/records', query: {user: 'lucas.s'}, shallow: true, replace: false}
+  ]);
+});
+
+test('A filter typed in another case still reads as the saved view it was saved as', async ({page}) => {
+  await openStory(page, story('default'));
+  await userField(page).fill('Lucas.S');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await data(page)).applied.user).toBe('Lucas.S');
+  await viewButton(page).click();
+  await page.getByRole('menuitem', {name: /Save current filters as view/}).click();
+  await expect.poll(async () => (await data(page)).viewId).toBe('view-1');
+  await expect(viewButton(page)).toContainText('View 5');
+  expect((await navigations(page)).at(-1)).toEqual({
+    path: '/records',
+    query: {user: 'Lucas.S', view: 'view-1'},
+    shallow: true,
+    replace: false
+  });
+});
+
+test('A push made while the reload after Save view runs keeps the new view', async ({page}) => {
+  await openStory(page, story('save-then-page'));
+  await viewButton(page).click();
+  await page.getByRole('menuitem', {name: /Save current filters as view/}).click();
+  await expect.poll(() => navigations(page)).toHaveLength(1);
+  // The reload that lists view-1 is still waiting (1500 ms). The pagination controls are disabled while loading, so
+  // the push is made on the page itself: it must still know the view.
+  await expect(root(page).getByRole('button', {name: 'Next page', exact: true})).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.setUrlState({page: 2}));
+  await expect.poll(() => navigations(page)).toHaveLength(2);
+  expect((await navigations(page)).at(-1)).toEqual({
+    path: '/records',
+    query: {user: 'Lucas.S', view: 'view-1', page: '2'},
+    shallow: true,
+    replace: false
+  });
+});
+
+test('One matching conversation reads in the singular', async ({page}) => {
+  await openStory(page, story('one-match'));
+  await expect(root(page).getByText('1 matching conversation', {exact: true})).toBeVisible();
+  const current = await data(page);
+  expect(current.results.countText).toBe('1 matching conversation');
+  expect(current.results.rows).toHaveLength(1);
+  expect(await navigations(page)).toEqual([]);
+});
+
+test('A saved view the list does not have is dropped by the next push', async ({page}) => {
+  await openStory(page, story('unknown-view'));
+  expect((await data(page)).viewId).toBe('all');
+  expect(await navigations(page)).toEqual([]);
+  await root(page).getByRole('button', {name: 'Next page', exact: true}).click();
+  expect(await navigations(page)).toEqual([{path: '/records', query: {page: '2'}, shallow: true, replace: false}]);
+  expect((await data(page)).pagination.page).toBe(2);
+});
+
 test('Default at 390 has no horizontal overflow', async ({page}) => {
   await openStory(page, story('default'), {width: 390});
   await expectNoOverflow(page, TEMPLATE);

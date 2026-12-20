@@ -40,16 +40,106 @@ test('DeepLinked restores the graph view and the failed node on first paint', as
 test('NotFound shows the not-found message with a link back to the records', async ({page}) => {
   const {errors} = await openStory(page, story('not-found'));
   expect(errors).toEqual([]);
-  // Exactly one heading and one message: the not-found state is shown once, in the summary.
+  // The not-found heading is the page's h1, in the summary's place; exactly one message.
+  await expect(root(page).getByRole('heading', {level: 1, name: 'Conversation not found'})).toHaveCount(1);
   await expect(root(page).getByRole('heading', {name: 'Conversation not found'})).toHaveCount(1);
   await expect(root(page).getByText('No conversation has the ID nope.', {exact: true})).toHaveCount(1);
   await expect(root(page).getByText('Nothing to show yet', {exact: true})).toHaveCount(0);
+  // No record, so no trace tabs and no panels.
+  await expect(root(page).getByRole('tablist')).toHaveCount(0);
+  await expect(root(page).getByRole('tab')).toHaveCount(0);
+  await expect(root(page).getByRole('tabpanel')).toHaveCount(0);
   const back = root(page).getByRole('link', {name: 'Back to results'});
   await expect(back).toHaveAttribute('href', `${BASE_PATH}/records`);
   const current = await data(page);
   expect(current.summary.state).toBe('empty');
   expect(current.turns.items).toEqual([]);
   expect(current.trace.nodes).toEqual([]);
+});
+
+test('Retry after a failed load reloads the record and replaces the error with it', async ({page}) => {
+  await openStory(page, story('default'));
+  // The loader reports a failed load: no record, the error flag set. The page shows the error state.
+  await page.evaluate(() => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.setLoaderData({
+      state: {...element.state},
+      result: null,
+      error: true,
+      params: {...element.params},
+      basePath: element.basePath,
+      pagePath: element.pagePath
+    });
+  });
+  await expect(root(page).getByRole('heading', {level: 1, name: 'Conversation could not be loaded'})).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result)).toBeNull();
+  await root(page).getByRole('button', {name: 'Retry'}).click();
+  // The reload fetched the record: the result is now set and the record is on screen, with no navigation.
+  await expect(root(page).getByRole('heading', {level: 1, name: 'vpn access issue'})).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result?.id)).toBe(ID);
+  // The Retry button is gone; focus moved to the record heading instead of the body.
+  await expect(root(page).getByRole('heading', {level: 1, name: 'vpn access issue'})).toBeFocused();
+  expect(await navigations(page)).toEqual([]);
+});
+
+test('A record that is found keeps the h1 title and the trace tabs', async ({page}) => {
+  await openStory(page, story('default'));
+  await expect(root(page).getByRole('heading', {level: 1, name: 'vpn access issue'})).toHaveCount(1);
+  await expect(root(page).getByRole('tab')).toHaveCount(4);
+});
+
+test('A turn that is not a number and a node the trace does not have are not written back by the next push', async ({page}) => {
+  const {errors} = await openStory(page, story('invalid-turn-node'));
+  expect(errors).toEqual([]);
+  const before = await data(page);
+  expect(before.turn).toBe('all');
+  expect(before.trace.selectedId).toBe('gsdr');
+  expect(await navigations(page)).toEqual([]);
+  await tab(page, 'Graph').click();
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+  expect((await navigations(page)).at(-1)).toEqual({path: `/records/${ID}`, query: {view: 'graph'}, shallow: true, replace: true});
+  expect(await data(page)).toMatchObject({view: 'graph', turn: 'all', trace: {selectedId: 'gsdr'}});
+});
+
+test('A node click replaces the URL with the node and does not reload the record', async ({page}) => {
+  await openStory(page, story('default'));
+  await tab(page, 'Execution tree').click();
+  await expect.poll(() => navigations(page)).toHaveLength(1);
+  // The record object the page holds: a reload replaces it, a URL-only change keeps it.
+  await page.evaluate(() => {
+    window.__recordBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  await root(page).locator('button[data-id="t3"]').click();
+  await expect.poll(() => navigations(page)).toHaveLength(2);
+  expect((await navigations(page)).at(-1)).toEqual({
+    path: `/records/${ID}`,
+    query: {view: 'tree', node: 't3'},
+    shallow: true,
+    replace: true
+  });
+  const same = await page.evaluate(
+    () => document.querySelector('#storybook-root').firstElementChild.result === window.__recordBefore
+  );
+  expect(same).toBe(true);
+  expect((await data(page)).trace.selectedId).toBe('t3');
+});
+
+test('Choosing the node already in the URL writes nothing and does not reload', async ({page}) => {
+  await openStory(page, story('default'));
+  await tab(page, 'Execution tree').click();
+  await root(page).locator('button[data-id="t3"]').click();
+  await expect.poll(() => navigations(page)).toHaveLength(2);
+  await page.evaluate(() => {
+    window.__recordBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  // t3 is the node in the URL already: the same choice writes no entry and keeps the record.
+  await root(page).locator('button[data-id="t3"]').click();
+  await page.waitForTimeout(300);
+  expect(await navigations(page)).toHaveLength(2);
+  const same = await page.evaluate(
+    () => document.querySelector('#storybook-root').firstElementChild.result === window.__recordBefore
+  );
+  expect(same).toBe(true);
 });
 
 test('InvalidUrl falls back to the turns view without errors or navigation', async ({page}) => {

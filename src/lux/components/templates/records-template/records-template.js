@@ -39,7 +39,8 @@ import '../../organisms/saved-views-menu/saved-views-menu.js';
  *   Empty with applied chips shows "No conversations match these filters" and a Clear filters action.
  * @property {{page: number, pageCount: number, pageSize: number}} pagination Pagination state. A new `pageSize` from the page replaces the local choice.
  *
- * Events: dbp-records:apply {values}, dbp-records:view-select {id}, dbp-records:view-save {},
+ * Events: dbp-records:apply {values, source} (source 'search' from the debounced search box, 'apply' otherwise),
+ * dbp-records:view-select {id}, dbp-records:view-save {},
  * dbp-records:page-change {page, pageSize}, dbp-records:density-change {density},
  * dbp-records:draft-change {draft}. `draft` is the filter draft as the user types, chooses or closes
  * the sheet (the values Show results would apply); the page uses it to set `resultCount`.
@@ -298,24 +299,25 @@ export default class RecordsTemplate extends AIUXElement {
     emit(this, 'dbp-records:view-save', {});
   }
 
-  // Applying filters leaves the saved view: the trigger then reads Custom (unsaved).
+  // Applying filters leaves the saved view: the trigger then reads Custom (unsaved). The source is forwarded so the
+  // page can tell the debounced search box from Apply.
   _onApply(event) {
     this._viewId = '';
-    emit(this, 'dbp-records:apply', {values: event.detail.values});
+    emit(this, 'dbp-records:apply', {values: event.detail.values, source: event.detail.source});
   }
 
   // Removing one chip applies the applied values with that filter emptied.
   _onRemoveChip(event) {
     const applied = this._d().applied ?? {};
     this._viewId = '';
-    emit(this, 'dbp-records:apply', {values: {...applied, [event.detail.id]: ''}});
+    emit(this, 'dbp-records:apply', {values: {...applied, [event.detail.id]: ''}, source: 'apply'});
   }
 
   _onClearChips() {
     const applied = this._d().applied ?? {};
     const values = Object.fromEntries(Object.keys(applied).map((key) => [key, '']));
     this._viewId = '';
-    emit(this, 'dbp-records:apply', {values});
+    emit(this, 'dbp-records:apply', {values, source: 'apply'});
   }
 
   // Re-emits the filter draft so the page can compute the live result count.

@@ -42,20 +42,34 @@ test('No dirty line when the draft equals the applied values', async ({page}) =>
   await expect(host(page).getByText(/changes? not applied/)).toHaveCount(0);
 });
 
-test('Enter in a field applies the draft', async ({page}) => {
+test('Enter in a field applies the draft, reported as source apply', async ({page}) => {
   await openStory(page, DIRTY);
   const applied = await captureEvents(page, 'dbp-filter-form:apply');
   await host(page).getByRole('textbox', {name: 'User'}).press('Enter');
   const events = await applied();
   expect(events).toHaveLength(1);
-  expect(events[0].values).toEqual({user: 'lucas.s', agent: 'cx', state: 'open', timeframe: '14'});
+  expect(events[0]).toEqual({
+    values: {user: 'lucas.s', agent: 'cx', state: 'open', timeframe: '14'},
+    source: 'apply'
+  });
 });
 
-test('Apply filters emits apply with the draft values', async ({page}) => {
+test('Apply filters emits apply with the draft values, reported as source apply', async ({page}) => {
   await openStory(page, DIRTY);
   const applied = await captureEvents(page, 'dbp-filter-form:apply');
   await host(page).getByRole('button', {name: 'Apply filters'}).click();
-  expect(await applied()).toHaveLength(1);
+  const events = await applied();
+  expect(events).toHaveLength(1);
+  expect(events[0].source).toBe('apply');
+  expect(events[0].values).toEqual({user: 'lucas.s', agent: 'cx', state: 'open', timeframe: '14'});
+});
+
+test('Show results in the mobile sheet emits apply with source apply', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--mobile', {width: 390});
+  await host(page).getByRole('button', {name: 'Filters (2)'}).click();
+  const applied = await captureEvents(page, 'dbp-filter-form:apply');
+  await page.getByRole('button', {name: 'Show 42 results'}).click();
+  expect((await applied()).map((event) => event.source)).toEqual(['apply']);
 });
 
 test('Reset empties the draft and emits the empty values', async ({page}) => {
@@ -121,6 +135,15 @@ test('A null result count reads "Show results" in the sheet', async ({page}) => 
   await expect(page.getByRole('button', {name: 'Show results', exact: true})).toBeVisible();
 });
 
+test('A count of one reads "Show 1 result" in the sheet, and the plural count stays plural', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--mobile', {width: 390});
+  await setProps(page, {resultCount: 1});
+  await filtersButton(page).click();
+  await expect(page.getByRole('button', {name: 'Show 1 result', exact: true})).toBeVisible();
+  await setProps(page, {resultCount: 2});
+  await expect(page.getByRole('button', {name: 'Show 2 results', exact: true})).toBeVisible();
+});
+
 test('The sheet opens on load when open-sheet is set', async ({page}) => {
   await openStory(page, 'components-organisms-filter-form--open-sheet', {width: 390});
   await expect(page.getByRole('dialog', {name: 'Filters'})).toBeVisible();
@@ -174,6 +197,22 @@ test('Typing in the mobile search applies once after the debounce with the appli
   const events = await applied();
   expect(events).toHaveLength(1);
   expect(events[0].values).toEqual({user: 'lucas', agent: 'cx', state: 'faulted', timeframe: ''});
+  // The debounced search is reported as its own source, so a page can tell it from Apply.
+  expect(events[0].source).toBe('search');
+});
+
+test('Each typing burst in the mobile search is one search-source apply, and Enter after it is an apply', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--mobile', {width: 390});
+  const applied = await captureEvents(page, 'dbp-filter-form:apply');
+  const search = host(page).getByRole('searchbox', {name: 'User'});
+  await search.fill('lucas');
+  await expect.poll(() => applied()).toHaveLength(1);
+  await search.fill('lucas.s');
+  await expect.poll(() => applied()).toHaveLength(2);
+  expect((await applied()).map((event) => [event.source, event.values.user])).toEqual([
+    ['search', 'lucas'],
+    ['search', 'lucas.s']
+  ]);
 });
 
 // Reads the element's applied and fields as plain JSON, so the test can assign equal copies (new objects).

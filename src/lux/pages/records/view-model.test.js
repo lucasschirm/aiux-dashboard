@@ -148,6 +148,20 @@ describe('toRecordsData', () => {
     assert.equal(toRecordsData(result(), state({view: 'nope'}), messages).viewId, 'all');
   });
 
+  it('names a view whose saved user is lower-case when the URL has the same user in another case', () => {
+    // saveView stores the values cleaned (lower-cased); the URL keeps what the user typed.
+    const saved = [{id: 'view-1', name: 'View 5', scope: 'Mine', values: {user: 'lucas'}}];
+    const data = toRecordsData(result([], {views: [...views, ...saved]}), state({view: 'view-1', user: 'Lucas'}), messages);
+    assert.equal(data.viewId, 'view-1');
+    assert.equal(data.applied.user, 'Lucas');
+  });
+
+  it('is Custom when the URL user differs from the saved view after cleaning, not only by case', () => {
+    const saved = [{id: 'view-1', name: 'View 5', scope: 'Mine', values: {user: 'lucas'}}];
+    const data = toRecordsData(result([], {views: [...views, ...saved]}), state({view: 'view-1', user: ' Lucas.S '}), messages);
+    assert.equal(data.viewId, '');
+  });
+
   it('builds one chip per applied filter, in filter order', () => {
     const data = toRecordsData(
       result(),

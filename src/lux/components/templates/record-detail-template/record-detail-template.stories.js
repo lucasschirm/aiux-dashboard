@@ -75,6 +75,27 @@ export const NotFoundHeading = {
   }
 };
 
+// The record did not load: the summary shows the h1, the message and Retry; the trace tabs and panels are hidden.
+export const LoadError = {
+  args: {
+    data: (() => {
+      const data = makeRecordDetailData({
+        summaryState: 'error',
+        summaryMessage: 'Could not load this conversation.',
+        turns: [],
+        turnsState: 'error',
+        turnsMessage: 'Could not load session turns. Try again.',
+        traceNodes: [],
+        traceState: 'error',
+        traceMessage: 'Could not load the trace. Try again.',
+        alertMessage: ''
+      });
+      // The fixture gives one heading to every section; only the summary names the error.
+      return {...data, summary: {...data.summary, stateHeading: 'Conversation could not be loaded'}};
+    })()
+  }
+};
+
 // The score save was rejected: the error shows under the score form.
 export const ScoreSaveError = {
   args: {

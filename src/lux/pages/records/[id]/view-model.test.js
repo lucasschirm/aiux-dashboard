@@ -170,9 +170,9 @@ describe('toRecordDetailData without a conversation', () => {
     assert.equal(notFound.trace.stateHeading, '');
   });
 
-  it('shows the load error in every section and gives it no heading', () => {
+  it('shows the load error as the summary heading, and gives the sections no heading', () => {
     const failed = toRecordDetailData(null, state(), messages, {id: 'nope', error: true});
-    assert.equal(failed.summary.stateHeading, '');
+    assert.equal(text(failed.summary.stateHeading), 'loadErrorTitle');
     assert.equal(failed.turns.state, 'error');
     assert.equal(failed.trace.state, 'error');
   });

@@ -41,9 +41,16 @@ export function messages() {
     },
     // Name given to a view saved from the current filters, numbered from the list length.
     viewName: (n) => i18n.getMessage('View {0}', [n]),
+    // Two complete messages per count: a count of 1 reads as a singular, every other count as a plural.
     countText: {
-      total: (count) => i18n.getMessage('{0} conversations', [formatValue(count, 'integer')]),
-      matching: (count) => i18n.getMessage('{0} matching conversations', [formatValue(count, 'integer')])
+      total: (count) =>
+        count === 1
+          ? i18n.getMessage('1 conversation')
+          : i18n.getMessage('{0} conversations', [formatValue(count, 'integer')]),
+      matching: (count) =>
+        count === 1
+          ? i18n.getMessage('1 matching conversation')
+          : i18n.getMessage('{0} matching conversations', [formatValue(count, 'integer')])
     },
     // Shown in place of the rows when no conversation exists yet.
     noConversations: i18n.getMessage('Conversations appear here once users start chatting.'),

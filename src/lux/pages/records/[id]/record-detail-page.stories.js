@@ -22,6 +22,11 @@ export const NotFound = {...detail('nope')};
 // A turn the graph does not have reads as All turns.
 export const InvalidUrl = {...detail(FIRST_CONVERSATION_ID, {query: {view: 'xray', turn: '9'}})};
 
+// A turn that is not a number and a node the trace does not have: neither is written back by the next push.
+export const InvalidTurnNode = {
+  ...detail(FIRST_CONVERSATION_ID, {query: {turn: 'abc', node: 'bogus-node'}})
+};
+
 // The graph opened on Turn 1: the URL's turn is the label number.
 export const DeepLinkedTurn = {
   ...detail(FIRST_CONVERSATION_ID, {query: {view: 'graph', node: FAILED_NODE_ID, turn: '1'}})

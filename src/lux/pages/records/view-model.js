@@ -1,6 +1,7 @@
 // Maps the Records service result and the URL state to the records-template `data`.
 // Pure: no AIUX or lit imports, so node:test covers it.
 import {AGENT_KEYS, AGENT_NAMES, CONVERSATION_STATES, TIMEFRAMES} from '../../data/conversations-mock.js';
+import {normaliseFilters} from '../../data/conversations-service.js';
 
 export const PAGE_SIZES = Object.freeze(['25', '50', '100']);
 export const DENSITIES = Object.freeze(['table', 'compact', 'cards']);
@@ -48,10 +49,14 @@ export function effectiveFilters(state, views = []) {
 // A known saved view names the current view only while the filters in force are exactly its values; a URL
 // filter that differs from the view makes it Custom. With no known view, no filter means "All conversations"
 // and any filter means Custom.
+// Both sides go through normaliseFilters, the same cleaning the service applies before it matches or stores a view,
+// so a filter typed as "Lucas" is the view saved from "lucas".
 function viewIdOf(state, views, filters) {
   const view = views.find((item) => item.id === state.view);
   if (view) {
-    const same = FILTER_KEYS.every((key) => filters[key] === (view.values?.[key] ?? ''));
+    const applied = normaliseFilters(filters);
+    const saved = normaliseFilters(view.values);
+    const same = FILTER_KEYS.every((key) => applied[key] === saved[key]);
     return same ? view.id : '';
   }
   return FILTER_KEYS.some((key) => filters[key] !== '') ? '' : 'all';

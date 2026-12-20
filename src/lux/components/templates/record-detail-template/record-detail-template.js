@@ -31,7 +31,8 @@ import '../../organisms/waterfall-chart/waterfall-chart.js';
  * @property {{state: string, stateMessage: string, stateHeading?: string, heading: string, meta: string,
  *   copyValue: string, copyLabel: string, chips: {tone: string, label: string}[], stats: Object[]}} summary
  *   Record header section. `stateHeading` titles a section state (for example "Conversation not found"); empty
- *   uses the view state's default heading.
+ *   uses the view state's default heading. An empty summary with a heading renders it as the page's h1, and an
+ *   empty or error summary hides the alert, the trace tabs and the panels.
  * @property {{message: string}|null} alert Warning shown above the tabs (the failed-tool warning); null hides it.
  * @property {'turns'|'tree'|'waterfall'|'graph'} view Selected tab. A new value from the page replaces the local
  *   choice; the same value re-sent on a reload leaves the user's choice alone.
@@ -54,7 +55,8 @@ import '../../organisms/waterfall-chart/waterfall-chart.js';
  *
  * Events: dbp-record-detail:view-change {view}, dbp-record-detail:node-select {id},
  * dbp-record-detail:turn-change {turn}, dbp-record-detail:lookup {value},
- * dbp-record-detail:score-save {id, score}.
+ * dbp-record-detail:score-save {id, score}, dbp-record-detail:retry {} (a load error's Retry, from the summary
+ * or a section's view-state action).
  */
 
 // Tab labels are component-owned text, so they are translated at render time.
@@ -69,8 +71,8 @@ function tabs() {
 
 // A section that is not ready shows its view state in place of its content. A section that names a heading for
 // its empty state (not found) shows that heading as a real h2 with its message: the packaged empty state has no
-// heading role. Error and other states keep the view state.
-function gate(stateName, message, content, heading) {
+// heading role. Error and other states keep the view state; its action (Retry) calls onRetry.
+function gate(stateName, message, content, heading, onRetry) {
   if (!stateName || stateName === 'ready') return content;
   if (stateName === 'empty' && heading) {
     return html`<div class="section-state">
@@ -82,6 +84,7 @@ function gate(stateName, message, content, heading) {
     state=${stateName}
     heading=${heading ?? ''}
     body=${message ?? ''}
+    @dbp-view-state:action=${() => onRetry?.()}
   ></x-2350307-dashboar-dashboard-boilerplate-view-state>`;
 }
 
@@ -244,6 +247,43 @@ export default class RecordDetailTemplate extends AIUXElement {
       font-weight: 600;
       overflow-wrap: anywhere;
     }
+    /* The not-found heading is the page's h1, in the record summary's place. Same size as the summary title. */
+    .section-state h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--color-text-primary);
+      overflow-wrap: anywhere;
+    }
+    .retry {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      margin: 0;
+      padding: 4px 10px;
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-field, 8px);
+      background: var(--color-surface-subtle, transparent);
+      color: var(--color-text-primary);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .retry:focus-visible {
+      outline-style: solid;
+      outline-width: 2px;
+      outline-offset: 2px;
+      outline-color: var(--color-primary);
+    }
+    /* Touch target: 44px below the 40rem tablet breakpoint. */
+    @media (max-width: 39.99rem) {
+      .retry {
+        min-height: 44px;
+      }
+    }
     .section-state p {
       margin: 0;
       font-size: 13px;
@@ -390,8 +430,62 @@ export default class RecordDetailTemplate extends AIUXElement {
     return trace?.inspectors?.[this._currentSelected()] ?? null;
   }
 
+  _onRetry() {
+    emit(this, 'dbp-record-detail:retry', {});
+  }
+
+  // The summary's Retry was pressed and its result is not in yet. When the record arrives, the record heading takes
+  // focus, because the Retry button is removed by then; a failed retry keeps the button (and its focus).
+  _retryPending = false;
+
+  _onSummaryRetry() {
+    this._retryPending = true;
+    this._onRetry();
+  }
+
+  updated(changed) {
+    super.updated?.(changed);
+    if (!this._retryPending || this._d().summary?.state === 'error') return;
+    this._retryPending = false;
+    this._focusHeading();
+  }
+
+  // The record's h1 lives in the record summary's shadow root, so it is reached through that component. The h1 is
+  // made focusable from here (tabindex -1, programmatic focus only); the empty state's own h1 is in this root.
+  async _focusHeading() {
+    const summary = this.renderRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-record-summary');
+    let heading = null;
+    if (summary) {
+      await summary.updateComplete;
+      heading = summary.renderRoot?.querySelector('h1') ?? null;
+    } else {
+      heading = this.renderRoot.querySelector('.section-state h1');
+    }
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }
+
   _renderSummary(d) {
     const summary = d.summary ?? {};
+    // No record: the heading is the page's h1 (the record summary, which normally holds it, is not rendered).
+    if (summary.state === 'empty' && summary.stateHeading) {
+      return html`<div class="section-state">
+        <h1>${summary.stateHeading}</h1>
+        ${summary.stateMessage ? html`<p>${summary.stateMessage}</p>` : nothing}
+      </div>`;
+    }
+    // A failed load: the same h1 position, the message and a Retry that reloads the record. The page's view state
+    // is not used here, because its alert would repeat the heading.
+    if (summary.state === 'error') {
+      return html`<div class="section-state">
+        <h1>${summary.stateHeading ?? ''}</h1>
+        ${summary.stateMessage ? html`<p>${summary.stateMessage}</p>` : nothing}
+        <button type="button" class="retry" @click=${() => this._onSummaryRetry()}>
+          ${icon({name: 'arrow-clockwise', size: 'sm'})}<span>${i18n.getMessage('Retry')}</span>
+        </button>
+      </div>`;
+    }
     return gate(
       summary.state,
       summary.stateMessage,
@@ -403,7 +497,8 @@ export default class RecordDetailTemplate extends AIUXElement {
         .chips=${summary.chips ?? []}
         .stats=${summary.stats ?? []}
       ></x-2350307-dashboar-dashboard-boilerplate-record-summary>`,
-      summary.stateHeading
+      summary.stateHeading,
+      () => this._onRetry()
     );
   }
 
@@ -420,7 +515,8 @@ export default class RecordDetailTemplate extends AIUXElement {
           ></x-2350307-dashboar-dashboard-boilerplate-turn-card>`
         )}
       </div>`,
-      turns.stateHeading
+      turns.stateHeading,
+      () => this._onRetry()
     );
   }
 
@@ -537,7 +633,7 @@ export default class RecordDetailTemplate extends AIUXElement {
           : view === 'waterfall'
             ? this._renderWaterfall(trace, selected)
             : this._renderGraph(d, trace, selected);
-      body = gate(trace.state, trace.stateMessage, content, trace.stateHeading);
+      body = gate(trace.state, trace.stateMessage, content, trace.stateHeading, () => this._onRetry());
     }
     return html`<div role="tabpanel" aria-label=${label}>${body}</div>`;
   }
@@ -546,6 +642,8 @@ export default class RecordDetailTemplate extends AIUXElement {
     const d = this._d();
     const back = d.back ?? {};
     const backHref = safeHref(back.href);
+    // The trace tabs and panels show only for a record; a not-found or failed load shows the summary state alone.
+    const hasRecord = !['empty', 'error'].includes(d.summary?.state);
     return html`
       <div class="frame">
         <div class="page">
@@ -567,17 +665,19 @@ export default class RecordDetailTemplate extends AIUXElement {
             @dbp-id-lookup:submit=${(event) => this._onLookup(event)}
           ></x-2350307-dashboar-dashboard-boilerplate-id-lookup>
           ${this._renderSummary(d)}
-          ${d.alert
-            ? html`<aiux-alert-message type="warning" message=${d.alert.message ?? ''}></aiux-alert-message>`
+          ${hasRecord
+            ? html`${d.alert
+                ? html`<aiux-alert-message type="warning" message=${d.alert.message ?? ''}></aiux-alert-message>`
+                : nothing}
+              <aiux-tab-group
+                tablist-label=${i18n.getMessage('Trace views')}
+                variant="bordered"
+                .tabs=${tabs()}
+                .activeTab=${this._currentView()}
+                @aiux-tab-group:tab-change=${(event) => this._onTab(event)}
+              ></aiux-tab-group>
+              ${this._renderPanel(d)}`
             : nothing}
-          <aiux-tab-group
-            tablist-label=${i18n.getMessage('Trace views')}
-            variant="bordered"
-            .tabs=${tabs()}
-            .activeTab=${this._currentView()}
-            @aiux-tab-group:tab-change=${(event) => this._onTab(event)}
-          ></aiux-tab-group>
-          ${this._renderPanel(d)}
         </div>
       </div>
     `;

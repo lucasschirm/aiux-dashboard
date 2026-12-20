@@ -142,9 +142,10 @@ export default class FilterForm extends AIUXElement {
     emit(this, 'dbp-filter-form:draft-change', {values: this._values(search)});
   }
 
+  // source 'apply': the Apply button, Enter in a field. The debounced search box reports 'search' (see _onSearch).
   _onSubmit(event) {
     event.preventDefault();
-    emit(this, 'dbp-filter-form:apply', {values: this._values(this._draft)});
+    emit(this, 'dbp-filter-form:apply', {values: this._values(this._draft), source: 'apply'});
   }
 
   // Enter in a text field applies. The input lives in the text field's shadow root, so the
@@ -170,7 +171,7 @@ export default class FilterForm extends AIUXElement {
   }
 
   _showResults() {
-    emit(this, 'dbp-filter-form:apply', {values: this._values(this._sheetDraft)});
+    emit(this, 'dbp-filter-form:apply', {values: this._values(this._sheetDraft), source: 'apply'});
     this._sheetOpen = false;
     this._sheetDraft = {};
     this.openSheet = false;
@@ -184,9 +185,14 @@ export default class FilterForm extends AIUXElement {
     this.renderRoot.querySelector('.filters-button')?.focus();
   }
 
+  // The debounced search box applies on its own: source 'search', so a page can replace its history entry
+  // instead of pushing one per typing burst.
   _onSearch(event) {
     const applied = this.applied ?? {};
-    emit(this, 'dbp-filter-form:apply', {values: this._values({...applied, [this.searchField]: event.detail.value})});
+    emit(this, 'dbp-filter-form:apply', {
+      values: this._values({...applied, [this.searchField]: event.detail.value}),
+      source: 'search'
+    });
   }
 
   _field(field, values, onChange, cls = '') {
@@ -215,8 +221,9 @@ export default class FilterForm extends AIUXElement {
 
   _countLabel() {
     const count = this.resultCount;
-    return count === null || count === undefined
-      ? i18n.getMessage('Show results')
+    if (count === null || count === undefined) return i18n.getMessage('Show results');
+    return count === 1
+      ? i18n.getMessage('Show 1 result')
       : i18n.getMessage('Show {0} results', [formatValue(count, 'integer')]);
   }
 

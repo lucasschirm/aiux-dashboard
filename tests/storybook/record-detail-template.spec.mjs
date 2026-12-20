@@ -329,10 +329,79 @@ test('A failed lookup shows its message inline under the ID field, not in the al
 
 test('A section that is not found shows its heading and message, not the generic empty text', async ({page}) => {
   await openStory(page, 'components-templates-record-detail-template--not-found-heading');
-  // Exactly one heading and one message: the not-found state is shown once, in the summary.
+  // Exactly one heading and one message: the not-found state is shown once, in the summary, as the h1.
+  await expect(page$(page).getByRole('heading', {level: 1, name: 'Conversation not found'})).toHaveCount(1);
   await expect(page$(page).getByRole('heading', {name: 'Conversation not found'})).toHaveCount(1);
   await expect(page$(page).getByText('No conversation has the ID nope.', {exact: true})).toHaveCount(1);
   await expect(page$(page).getByText('Nothing to show yet', {exact: true})).toHaveCount(0);
+});
+
+test('With no record the trace tabs, panels and failed-tool alert are not rendered', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--not-found-heading');
+  await expect(page$(page).getByRole('tablist')).toHaveCount(0);
+  await expect(page$(page).getByRole('tab')).toHaveCount(0);
+  await expect(page$(page).getByRole('tabpanel')).toHaveCount(0);
+  await expect(page$(page).locator('aiux-alert-message')).toHaveCount(0);
+  // The lookup stays: it is how the user finds a record.
+  await expect(page$(page).getByRole('textbox', {name: 'Conversation ID'})).toBeVisible();
+});
+
+test('A record that is still loading keeps the tabs: loading is not the same as no record', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--loading');
+  await expect(page$(page).getByRole('tab')).toHaveCount(4);
+});
+
+test('A failed load shows the h1, its message and Retry in the summary place, with no tabs or panels', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--load-error');
+  await expect(page$(page).getByRole('heading', {level: 1, name: 'Conversation could not be loaded'})).toHaveCount(1);
+  await expect(page$(page).getByText('Could not load this conversation.', {exact: true})).toHaveCount(1);
+  await expect(page$(page).getByRole('tab')).toHaveCount(0);
+  await expect(page$(page).getByRole('tabpanel')).toHaveCount(0);
+  await expect(page$(page).getByRole('button', {name: 'Retry'})).toHaveCount(1);
+});
+
+test('Retry in the failed summary emits retry once with no detail', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--load-error');
+  const events = await captureEvents(page, 'dbp-record-detail:retry');
+  await page$(page).getByRole('button', {name: 'Retry'}).click();
+  await expect.poll(events).toEqual([{}]);
+});
+
+const READY_SUMMARY = {
+  state: 'ready',
+  stateMessage: '',
+  heading: 'vpn access issue',
+  meta: 'lucas.s · 18 Dec 2026',
+  copyValue: '98354e68fbdd5750959ffda8beefdc1d',
+  copyLabel: 'conversation sys_id',
+  chips: [],
+  stats: []
+};
+const RECORD_HEADING = 'x-2350307-dashboar-dashboard-boilerplate-record-summary h1';
+
+test('Retry that loads the record moves focus to the record h1, not to the removed button', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--load-error');
+  await page$(page).getByRole('button', {name: 'Retry'}).click();
+  await setData(page, {summary: READY_SUMMARY});
+  // The summary's Retry is removed (the sections' own Retry buttons are a different control).
+  await expect(page$(page).locator('.section-state button.retry')).toHaveCount(0);
+  await expect(page$(page).locator(RECORD_HEADING)).toBeFocused();
+  await expect(page$(page).locator(RECORD_HEADING)).toHaveText('vpn access issue');
+});
+
+test('A failed retry keeps focus on the Retry button', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--load-error');
+  await page$(page).getByRole('button', {name: 'Retry'}).click();
+  await setData(page, {summary: {...READY_SUMMARY, state: 'error', stateMessage: 'Still could not load this conversation.'}});
+  await expect(page$(page).getByRole('button', {name: 'Retry'})).toBeFocused();
+  await expect(page$(page).locator(RECORD_HEADING)).toHaveCount(0);
+});
+
+test('Retry in a failed section (the view state action) emits the same retry event', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--error');
+  const events = await captureEvents(page, 'dbp-record-detail:retry');
+  await page$(page).getByRole('button', {name: 'Retry'}).click();
+  await expect.poll(events).toEqual([{}]);
 });
 
 test('A rejected score save shows an error alert under the score form', async ({page}) => {

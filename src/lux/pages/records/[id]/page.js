@@ -7,7 +7,7 @@ import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../../shared/dashboard-page.js';
 import {getConversation, saveScore} from '../../../data/conversations-service.js';
 import {messages} from './messages.js';
-import {DEFAULT_VIEW, VIEWS, selectedNodeId, toRecordDetailData, urlTurnOf} from './view-model.js';
+import {DEFAULT_VIEW, VIEWS, graphTurnOf, selectedNodeId, toRecordDetailData, urlTurnOf} from './view-model.js';
 
 
 const {global} = decorators;
@@ -23,11 +23,20 @@ export default class RecordDetailPage extends DashboardPage(AIUXElement) {
   static urlSchema = {
     view: {type: 'enum', values: [...VIEWS], default: DEFAULT_VIEW},
     // The graph's turn filter, by the label number: `1` is "Turn 1", `outside` the turn-less nodes; '' is all turns.
-    // A value the trace does not have reads as all turns in the view model.
-    turn: {type: 'string', default: ''},
-    // `node` is a free string: an id the trace does not have falls back to the default node in the view model.
+    // A value the trace does not have is not a turn: it normalises to '' (all turns), so it is never written back.
+    turn: {type: 'string', default: '', normalize: (value) => urlTurnOf(graphTurnOf(value))},
+    // `node` is a free string; canonicalState drops an id the loaded trace does not have before the next push.
     node: {type: 'string', default: ''}
   };
+
+  // The conversation does not change with view, turn or node, so none of them reloads the record.
+  static dataKeys = [];
+
+  // A node the loaded conversation does not have (or no conversation at all) reads as no node.
+  static canonicalState(state, result) {
+    const nodes = result?.trace?.nodes ?? [];
+    return nodes.some((node) => node.id === state.node) ? state : {...state, node: ''};
+  }
 
   // The message of a failed ID lookup, shown as the ID field's inline error until the next URL change.
   @state() lookupError = '';
@@ -48,6 +57,13 @@ export default class RecordDetailPage extends DashboardPage(AIUXElement) {
     this.lookupError = '';
     this.scoreStatus = null;
     return super.setUrlState(patch, options);
+  }
+
+  // A presentation change (view, turn, node) writes the URL with a replace entry and never reloads the record.
+  // Choosing the value already in the URL is a no-op: no entry, no reload.
+  _setPresentation(patch) {
+    if (Object.entries(patch).every(([key, value]) => this.state[key] === value)) return undefined;
+    return this.setUrlState(patch, {replace: true});
   }
 
   // A known id opens that record through a full navigation, so the loader runs for it.
@@ -96,12 +112,12 @@ export default class RecordDetailPage extends DashboardPage(AIUXElement) {
     });
     return html`<x-2350307-dashboar-dashboard-boilerplate-record-detail-template
       .data=${data}
-      @dbp-record-detail:view-change=${(event) => this.setUrlState({view: event.detail.view}, {replace: true})}
-      @dbp-record-detail:node-select=${(event) => this.setUrlState({node: event.detail.id}, {replace: true})}
-      @dbp-record-detail:turn-change=${(event) =>
-        this.setUrlState({turn: urlTurnOf(event.detail.turn)}, {replace: true})}
+      @dbp-record-detail:view-change=${(event) => this._setPresentation({view: event.detail.view})}
+      @dbp-record-detail:node-select=${(event) => this._setPresentation({node: event.detail.id})}
+      @dbp-record-detail:turn-change=${(event) => this._setPresentation({turn: urlTurnOf(event.detail.turn)})}
       @dbp-record-detail:lookup=${(event) => this._lookup(event.detail.value)}
       @dbp-record-detail:score-save=${(event) => this._saveScore(event.detail.id, event.detail.score)}
+      @dbp-record-detail:retry=${() => this.reload()}
     ></x-2350307-dashboar-dashboard-boilerplate-record-detail-template>`;
   }
 }
