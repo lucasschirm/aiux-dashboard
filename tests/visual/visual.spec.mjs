@@ -10,7 +10,13 @@ const COMPONENT_WIDTHS = [320, 768, 1280];
 const TEMPLATE_WIDTHS = [390, 696, 1024, 1366];
 const OUT = 'visual-results';
 
-const stories = storiesFromFiles().filter((story) => story.title.startsWith('Components/'));
+// Component stories, plus the route pages (Pages/<Name>, measured like templates).
+// Pages/Shared holds the base-class demo, which has no design to compare with.
+const stories = storiesFromFiles().filter(
+  (story) =>
+    story.title.startsWith('Components/') ||
+    (story.title.startsWith('Pages/') && !story.title.startsWith('Pages/Shared/'))
+);
 
 // Context options the project sets (device and baseURL), for the shared context.
 const CONTEXT_OPTIONS = ['viewport', 'userAgent', 'deviceScaleFactor', 'isMobile', 'hasTouch', 'baseURL'];
@@ -71,7 +77,7 @@ function settle(page) {
 }
 
 for (const story of stories) {
-  const isTemplate = story.title.startsWith('Components/Templates/');
+  const isTemplate = story.title.startsWith('Components/Templates/') || story.title.startsWith('Pages/');
   const widths = isTemplate ? TEMPLATE_WIDTHS : COMPONENT_WIDTHS;
   // Full-page screenshots grow to the content; a short viewport keeps
   // component images small.
