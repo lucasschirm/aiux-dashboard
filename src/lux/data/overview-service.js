@@ -3,6 +3,7 @@
 // once. Nothing reads the clock: the window comes from the caller's range.
 import {mockLatency} from './mock/latency.js';
 import {rangeDays} from './range.js';
+import {AGENT_NAMES, CONVERSATIONS} from './conversations-mock.js';
 import {
   AGENTS,
   COHORTS,
@@ -14,12 +15,12 @@ import {
   TOOL_NAME,
   dateOfDay,
   dayIndexOf,
-  dayRecord,
-  recentOn
+  dayRecord
 } from './overview-mock.js';
 
 const TOOL_THRESHOLD = 0.05;
 const RECENT_LIMIT = 5;
+const OUTCOME_OF_STATE = {open: 'open', completed: 'resolved', faulted: 'failed'};
 const INTENT_USERS_CAP = 3;
 
 const cohortsFor = (users) => (COHORT_MEMBERS.includes(users) ? [users] : COHORT_MEMBERS);
@@ -143,16 +144,28 @@ function attentionFor(current, days) {
   return items;
 }
 
-// Newest first: walk the days back from the end of the window until enough are found.
-function recentFor(startIndex, endIndex, cohorts) {
-  const items = [];
-  for (let index = endIndex; index >= startIndex && items.length < RECENT_LIMIT; index -= 1) {
-    const day = cohorts
-      .flatMap((cohort) => recentOn(index, cohort))
-      .sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
-    items.push(...day);
-  }
-  return items.slice(0, RECENT_LIMIT);
+// The newest conversations of the selected window, as recent-list items. Read from the
+// dataset directly (not through the conversations service), so the overview awaits
+// mockLatency once. A conversation is in the window when its last activity falls on
+// a UTC day from range.start to range.end, inclusive. The cohort does not filter this
+// list: the conversations dataset has no cohort field. The list is empty when the
+// overview has no traffic (a cohort with none), and when the window has no conversations.
+function recentFor(range, hasTraffic) {
+  if (!hasTraffic) return [];
+  return CONVERSATIONS.filter((conversation) => {
+    const day = conversation.lastAt.slice(0, 10);
+    return day >= range.start && day <= range.end;
+  })
+    .sort((a, b) => (a.lastAt < b.lastAt ? 1 : a.lastAt > b.lastAt ? -1 : 0))
+    .slice(0, RECENT_LIMIT)
+    .map((conversation) => ({
+      id: conversation.id,
+      title: conversation.title,
+      user: conversation.user,
+      agent: conversation.agents[0] ? AGENT_NAMES[conversation.agents[0]] : '',
+      outcome: OUTCOME_OF_STATE[conversation.state] ?? 'open',
+      time: conversation.lastAt
+    }));
 }
 
 /**
@@ -240,7 +253,7 @@ export async function loadOverview({range, users = 'all', compare = true} = {}) 
       }
     },
     attention: attentionFor(now, days),
-    recent: days ? recentFor(startIndex, endIndex, cohorts) : [],
+    recent: recentFor(range, hasTraffic),
     freshness: {asOf: SNAPSHOT_AS_OF, lagMinutes: SNAPSHOT_LAG_MINUTES}
   };
 }

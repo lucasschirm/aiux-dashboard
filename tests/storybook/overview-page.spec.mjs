@@ -194,3 +194,16 @@ test('below 40rem the filter panel users select records the cohort value', async
     {path: '/overview', query: {users: 'external'}, shallow: true, replace: false}
   ]);
 });
+
+// The newest conversation of the dataset (its id is the Record detail board's conversation).
+const NEWEST_CONVERSATION_ID = '98354e68fbdd5750959ffda8beefdc1d';
+
+test('recent conversation links open real records, newest first', async ({page}) => {
+  await openStory(page, story('default'));
+  const view = await data(page);
+  expect(view.recent.items).toHaveLength(5);
+  expect(view.recent.items[0].href).toBe(`${BASE_PATH}/records/${NEWEST_CONVERSATION_ID}`);
+  for (const item of view.recent.items) {
+    expect(item.href).toMatch(new RegExp(`^${BASE_PATH}/records/[0-9a-f]{32}$`));
+  }
+});

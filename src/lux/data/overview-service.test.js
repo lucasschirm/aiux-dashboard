@@ -2,6 +2,9 @@ import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadOverview} from './overview-service.js';
 import {rangeFromParam} from './range.js';
+import {getConversation} from './conversations-service.js';
+import {MOCK_NOW} from './mock/now.js';
+import {FIRST_CONVERSATION_ID} from './conversations-mock.js';
 
 const query = (range = 'last-28', users = 'all', compare = true) => ({
   range: rangeFromParam(range),
@@ -100,6 +103,44 @@ describe('loadOverview', () => {
     assert.equal(result.recent.length, 5);
     const times = result.recent.map((item) => item.time);
     assert.deepEqual([...times].sort().reverse(), times);
+  });
+
+  it('every recent item id is a real conversation that getConversation resolves', async () => {
+    for (const range of ['last-7', 'last-28', 'last-60']) {
+      const result = await loadOverview(query(range));
+      assert.equal(result.recent.length, 5, range);
+      for (const item of result.recent) {
+        const conversation = await getConversation(item.id);
+        assert.ok(conversation, `${range}: ${item.id} does not resolve`);
+        assert.equal(conversation.title, item.title);
+        assert.ok(['open', 'resolved', 'failed'].includes(item.outcome));
+      }
+    }
+  });
+
+  it('the newest recent item is the dataset conversation with the latest activity', async () => {
+    const result = await loadOverview(query('last-28'));
+    assert.equal(result.recent[0].id, FIRST_CONVERSATION_ID);
+  });
+
+  it('the recent list holds only conversations inside the selected window', async () => {
+    const week = await loadOverview(query('last-7'));
+    assert.ok(week.recent.length > 0);
+    const oldest = new Date(Date.parse(MOCK_NOW) - 6 * 86_400_000).toISOString().slice(0, 10);
+    for (const item of week.recent) {
+      assert.ok(item.time.slice(0, 10) >= oldest && item.time.slice(0, 10) <= '2026-12-18', item.time);
+    }
+  });
+
+  it('a window older than the dataset gives an empty recent list', async () => {
+    const result = await loadOverview({range: {start: '2026-10-01', end: '2026-10-05', dynamicTimeRange: ''}, users: 'all', compare: true});
+    assert.ok(result.kpis.conversations.value > 0, 'the window still has overview traffic');
+    assert.deepEqual(result.recent, []);
+  });
+
+  it('the recent list is empty for a cohort with no traffic (the cohort is otherwise ignored, as the conversations have no cohort field)', async () => {
+    const result = await loadOverview(query('last-28', 'unknown'));
+    assert.deepEqual(result.recent, []);
   });
 
   it('returns an empty result for a range that is not valid', async () => {

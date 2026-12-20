@@ -59,20 +59,6 @@ export const MODELS = Object.freeze([
   {id: 'guardrail', unitCost: 0, tokensPerRun: 500, priced: false}
 ]);
 
-// Conversation titles are data (user content), so they are not translated.
-const TITLES = Object.freeze([
-  'vpn access issue',
-  'Show me list of cases',
-  'Update case CS9775757',
-  'show me onecx user013 cases',
-  'Plugin activation fails with an error, how do I fix it?',
-  'Reset my password for the portal',
-  'Summarize case CS9781203',
-  'Which knowledge article covers SSO?'
-]);
-
-const OUTCOMES = Object.freeze(['open', 'resolved', 'resolved', 'failed']);
-
 function generateDay(index, cohort) {
   const config = COHORTS[cohort];
   const rnd = createRandom((index + 1) * 1_000_003 + config.seed * 97);
@@ -113,34 +99,6 @@ export function dayRecord(index, cohort) {
   const key = `${index}|${cohort}`;
   if (!cache.has(key)) cache.set(key, generateDay(index, cohort));
   return cache.get(key);
-}
-
-const USER_OFFSET = {internal: 0, external: COHORTS.internal.users, unknown: COHORTS.internal.users + COHORTS.external.users};
-
-/**
- * Up to three recent conversations of one day and cohort, newest first.
- * @returns {{id: string, title: string, user: string, agent: string, outcome: string, time: string}[]}
- */
-export function recentOn(index, cohort) {
-  const day = dayRecord(index, cohort);
-  if (!day || day.conversations === 0) return [];
-  const config = COHORTS[cohort];
-  const rnd = createRandom((index + 1) * 7_919 + config.seed * 131);
-  const count = Math.min(3, day.conversations);
-  return Array.from({length: count}, (_, k) => {
-    const minutes = 60 + k * 40 + Math.floor(rnd.next() * 15);
-    const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
-    const mm = String(minutes % 60).padStart(2, '0');
-    const userNumber = USER_OFFSET[cohort] + 1 + Math.floor(rnd.next() * config.users);
-    return {
-      id: `c-${index}-${cohort}-${k}`,
-      title: TITLES[Math.floor(rnd.next() * TITLES.length)],
-      user: `onecx_user${String(userNumber).padStart(3, '0')}`,
-      agent: AGENTS[Math.floor(rnd.next() * AGENTS.length)].name,
-      outcome: OUTCOMES[Math.floor(rnd.next() * OUTCOMES.length)],
-      time: `${dateOfDay(index)}T${hh}:${mm}:00Z`
-    };
-  });
 }
 
 /** Timestamp of the analytics snapshot, behind MOCK_NOW by SNAPSHOT_LAG_MINUTES. */
