@@ -96,6 +96,15 @@ export default [
       '@servicenow/aiux-i18n/no-hardcoded-translatable-attrs': 'off'
     }
   },
+  // A page story renders its route page through the real loader, so it must import
+  // page.js. Stories are excluded from the app build (aiux.json build.exclude), so
+  // the import cannot pull a page into another bundle, which is what the rule guards.
+  {
+    files: ['src/lux/pages/**/*.stories.js'],
+    rules: {
+      '@servicenow/aiux-app/no-page-imports': 'off'
+    }
+  },
   // SSR-safety rules for Lit components rendered server-side
   {
     files: ['src/lux/pages/**/*.js', 'src/lux/components/**/*.js'],
