@@ -148,6 +148,16 @@ The leaderboard keeps its drawer row and quick filter internally, but the brief 
 - [ ] **Step 2:** run them → FAIL. **Step 3:** emit the events beside the existing internal state updates. **Step 4:** leaderboard spec, smoke and visual for `components-templates-leaderboard-template--` → pass.
 - [ ] **Step 5: Commit** `git commit -m "Let the leaderboard report its drawer row and quick filter"`
 
+### Task 3b: Page values replace local choices
+
+Found while briefing wave B: four templates keep a URL-bound value as their own state once the user changes it, so a later value from the page (Back/forward re-runs the loader) is ignored. The records template already has the right rule ("a new value from the page replaces the local choice"); apply it to the others.
+
+**Files:** Modify the template, stories (only if a story is needed) and spec of `analytics-template` (`activeTab`), `record-detail-template` (`view`, selected node from `selectedId` / `trace.selectedId`), `admin-template` (the tab it reads from data on first render), `leaderboard-template` (`initial.selectedId`, `initial.quickFilter`); README rows and JSDoc.
+
+**Rule:** in `willUpdate`, when `data` changes and the page's value differs from the page's value in the previous `data`, the local choice is replaced by it (and dependent state is reset as a user change would, without emitting events). The same value re-sent on a reload leaves the local choice alone. Leaderboard keeps `initial` as the key name; its JSDoc changes from "first render only" to this rule.
+
+- [ ] **Step 1: Failing spec tests per template:** "A new <value> from the page replaces the user's choice" and "Re-sending the same <value> keeps the user's choice". **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** each template's spec, smoke and visual → pass. **Step 5: Commit** `git commit -m "Let a new page value replace a template's local choice"`
+
 ---
 
 ### Page tasks (4–11) — common shape
