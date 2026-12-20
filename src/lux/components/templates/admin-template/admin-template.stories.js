@@ -19,16 +19,21 @@ const SAVE_ERROR = 'Widget key "learning_credits" already exists. Choose another
 const render = ({data}) => `<${TAG} data="${json(data)}"></${TAG}>`;
 
 // The editor opens (ADMIN_EDITOR_OPEN), Save goes through the real save flow, and then the host reports
-// the failure. A result is only applied while a save is pending, so the error cannot be static data.
+// the failure. The result echoes the saveId of the save the component emitted, as a real host does.
 async function saveFails({canvasElement}) {
   const element = canvasElement.querySelector(TAG);
   if (!element) throw new Error('EditorSaveError: the admin template is not rendered');
   await element.updateComplete;
   const save = element.shadowRoot?.querySelector('div[slot="footer"] .save-btn');
   if (!save) throw new Error('EditorSaveError: the editor is not open, so Save is missing');
+  let emitted = null;
+  element.addEventListener('dbp-admin:save', (event) => {
+    emitted = event.detail;
+  }, {once: true});
   save.click();
+  if (!emitted) throw new Error('EditorSaveError: Save did not emit dbp-admin:save');
   await element.updateComplete;
-  element.data = {...element.data, editor: {saveStatus: {state: 'error', message: SAVE_ERROR}}};
+  element.data = {...element.data, editor: {saveStatus: {state: 'error', message: SAVE_ERROR, saveId: emitted.saveId}}};
   await element.updateComplete;
 }
 

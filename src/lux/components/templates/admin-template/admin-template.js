@@ -81,10 +81,11 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * `data` (Object) is the page's data; the host owns rows, applied filters and the
  * toast, the template owns the open tab, sort, editor, delete target and draft filters.
  *
- * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode}`,
+ * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode, saveId}`,
  * `:delete` `{entity, id}`, `:refresh` `{tab}` (Refresh and the table's retry), `:page-change` `{tab, page}` (only when the tab has more than one page).
  * Save is host-driven: after `:save` the panel stays open with the form in its saving state until the host
- * reports the result in `data.editor.saveStatus` (see AdminTemplateData).
+ * reports the result in `data.editor.saveStatus` (see AdminTemplateData). `saveId` is new for each save (`detail.saveId`);
+ * the host echoes it back in `saveStatus.saveId`, and a result without the pending `saveId` is ignored.
  *
  * @typedef {Object} AdminTabData
  * @property {string} id Tab id, also the `entity` of the events (`widgets`, `taxonomy`, ...)
@@ -113,11 +114,11 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @property {{tone?: 'success'|'error'|'info'|'warning', message: string} | null} [toast] Result of the last save or delete. The host sets a new object after each result; the toast closes when it is dismissed and comes back only for a new object.
  * @property {{mode: 'edit'|'new', id?: string}} [initialEditor] Opens the editor on the first render (for hosts that restore it from the URL)
  * @property {{id: string}} [initialDelete] Opens the delete confirmation for a row on the first render
- * @property {{saveStatus?: {state: 'idle'|'saving'|'saved'|'error', message?: string}}} [editor] Save result, read on every data change.
- *   Send a new `saveStatus` object for each result; the object present when Save was pressed is ignored.
- *   Results that arrive while no save is pending are ignored too. The host must always answer a save with `saved`, `error`
- *   or `idle`, including on a timeout; until then the editor cannot be dismissed. `saving` is optional, since the panel
- *   already shows the saving state after Save.
+ * @property {{saveStatus?: {state: 'idle'|'saving'|'saved'|'error', message?: string, saveId?: string}}} [editor] Save result, read on every data change.
+ *   Answer each `dbp-admin:save` with a status whose `saveId` is the `detail.saveId` of that event. Results without the
+ *   pending `saveId` are ignored, so a rebuilt copy of an older result never counts; send a new object for each result.
+ *   The host must always answer a save with `saved`, `error` or `idle`, including on a timeout; until then the editor cannot be dismissed.
+ *   `saving` is optional, since the panel already shows the saving state after Save.
  *   `saved` closes the panel and returns focus to the control that opened it.
  *   `error` keeps the panel open with the user's edits, shows `message` inline (a generic message when it is empty) and scrolls it into view.
  *   `idle` clears the pending save and leaves the panel open.
@@ -141,17 +142,17 @@ export default class AdminTemplate extends AIUXElement {
   // The toast object the user dismissed; a new toast object shows again.
   @state() _toastDone = null;
 
-  // True from a Save click (or a host `saving` status) until the host reports saved, error or idle.
+  // True from a Save click until the host answers with saved, error or idle for that save's saveId.
   @state() _saving = false;
 
   // Message of the last save error while the editor is open; null hides the inline alert.
   @state() _saveError = null;
 
-  // True from a Save click until the host answers with saved, error or idle. Results outside a pending save are ignored.
-  _savePending = false;
+  // The saveId of the save awaiting a result; null when no save is pending. Results with another saveId are ignored.
+  _pendingSaveId = null;
 
-  // The saveStatus object present when Save was pressed: the previous result, which a pending save ignores.
-  _statusAtSave = null;
+  // Counter for the saveId when crypto.randomUUID is unavailable (insecure contexts).
+  _saveSeq = 0;
 
   _initialised = false;
 
@@ -248,10 +249,9 @@ export default class AdminTemplate extends AIUXElement {
 
   // Applies a host save result, but only while a save is pending. Setting state here does not schedule another update.
   _applySaveStatus(status) {
-    if (!status || !this._savePending) return;
-    if (status === this._statusAtSave || !['saved', 'error', 'idle'].includes(status.state)) return;
-    this._savePending = false;
-    this._statusAtSave = null;
+    if (!status || this._pendingSaveId === null || status.saveId !== this._pendingSaveId) return;
+    if (!['saved', 'error', 'idle'].includes(status.state)) return;
+    this._pendingSaveId = null;
     if (status.state === 'saved') {
       this._dismissEditor();
     } else if (status.state === 'error') {
@@ -338,7 +338,7 @@ export default class AdminTemplate extends AIUXElement {
     this._tab = id;
     this._sort = null;
     this._editor = null;
-    this._savePending = false;
+    this._pendingSaveId = null;
     this._saving = false;
     this._saveError = null;
     this._deleting = null;
@@ -369,7 +369,7 @@ export default class AdminTemplate extends AIUXElement {
   }
 
   _openEditor(editor) {
-    this._savePending = false;
+    this._pendingSaveId = null;
     this._saving = false;
     this._saveError = null;
     this._editor = editor;
@@ -404,7 +404,7 @@ export default class AdminTemplate extends AIUXElement {
 
   // Closes the editor and returns focus to the control that opened it. A no-op when it is already closed.
   _dismissEditor() {
-    this._savePending = false;
+    this._pendingSaveId = null;
     this._saving = false;
     this._saveError = null;
     if (!this._editor) return;
@@ -416,15 +416,15 @@ export default class AdminTemplate extends AIUXElement {
     this.renderRoot.querySelector('[data-editor-form]')?.submit?.();
   }
 
-  // Emits the save and keeps the panel open in its saving state; the host answers through data.editor.saveStatus.
+  // Emits the save with a new saveId and keeps the panel open in its saving state; the host echoes the saveId in data.editor.saveStatus.
   _onSave(event) {
     const tab = this._current();
     const mode = this._editor?.mode ?? 'edit';
-    this._statusAtSave = this.data?.editor?.saveStatus ?? null;
-    this._savePending = true;
+    const saveId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++this._saveSeq}`;
+    this._pendingSaveId = saveId;
     this._saving = true;
     this._saveError = null;
-    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode});
+    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode, saveId});
   }
 
   _cancelDelete() {

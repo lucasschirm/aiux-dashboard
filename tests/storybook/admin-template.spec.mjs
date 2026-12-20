@@ -12,13 +12,29 @@ const RESUME_DELETE = /^Delete Resume learning/;
 // The inline save-failure alert. entity-form also renders role="alert" for its own validation summary, so filter by text.
 const saveAlert = (page) => page_(page).getByRole('alert').filter({hasText: 'Save failed'});
 
-// Host reports a save result the way a host does: a new saveStatus object in data.editor.
-async function setSaveStatus(page, saveStatus) {
-  await page.evaluate(async (status) => {
+// Records every dbp-admin:save detail, so a host answer can echo the saveId of the save it answers.
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    window.__saves = [];
+    document.addEventListener('dbp-admin:save', (event) => window.__saves.push(event.detail));
+  });
+});
+
+// The saveId of the latest dbp-admin:save, or null when none was emitted.
+async function latestSaveId(page) {
+  return page.evaluate(() => window.__saves.at(-1)?.saveId ?? null);
+}
+
+// Host reports a save result the way a host does: a new saveStatus object in data.editor. The saveId echoes the
+// latest save by default; pass another id to test a mismatch, or null to send a result with no saveId.
+async function setSaveStatus(page, saveStatus, saveId = 'latest') {
+  const id = saveId === 'latest' ? await latestSaveId(page) : saveId;
+  const status = id === null ? saveStatus : {...saveStatus, saveId: id};
+  await page.evaluate(async (value) => {
     const element = document.querySelector('#storybook-root').firstElementChild;
-    element.data = {...element.data, editor: {saveStatus: status}};
+    element.data = {...element.data, editor: {saveStatus: value}};
     await element.updateComplete;
-  }, saveStatus);
+  }, status);
 }
 
 // The entity-form's saving property inside the open editor.
@@ -28,13 +44,14 @@ async function editorSaving(page) {
   );
 }
 
-// Sends the status object stored on window, so the same object can be reused across results.
-async function sendStoredStatus(page) {
-  await page.evaluate(async () => {
+// Sends the same window.__status object each time, with the given saveId written onto that object.
+async function sendStoredStatus(page, saveId) {
+  await page.evaluate(async (id) => {
     const element = document.querySelector('#storybook-root').firstElementChild;
+    window.__status.saveId = id;
     element.data = {...element.data, editor: {saveStatus: window.__status}};
     await element.updateComplete;
-  });
+  }, saveId);
 }
 
 // Distinct x positions of a set of rendered boxes: the number of columns in a grid row.
@@ -184,7 +201,8 @@ test('Save emits the event and keeps the panel open in the saving state', async 
   await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
   const events = await captureEvents(page, 'dbp-admin:save');
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
-  expect(await events()).toHaveLength(1);
+  const [detail] = await events();
+  expect(detail.saveId).toEqual(expect.any(String));
   expect(await editorSaving(page)).toBe(true);
   await expect(page_(page).getByRole('button', {name: /^Saving/})).toHaveAttribute('aria-busy', 'true');
   await expect(page_(page).getByLabel('Short description')).toHaveValue('Shows the next lesson.');
@@ -220,23 +238,37 @@ test('Two consecutive errors with the same message both show and clear saving (f
   expect(await editorSaving(page)).toBe(false);
 });
 
-test('A reused status object is ignored, so Save stays saving until a new object arrives', async ({page}) => {
+test('Reusing the same object with the right saveId works', async ({page}) => {
   await openStory(page, DEFAULT);
   await page.evaluate(() => {
     window.__status = {state: 'error', message: 'Widget key already exists.'};
   });
   await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
-  await sendStoredStatus(page);
+  await sendStoredStatus(page, await latestSaveId(page));
   await expect(saveAlert(page)).toContainText('Widget key already exists.');
-  // Save again: the error object is still in data, so it is the previous result and must be ignored.
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
-  await sendStoredStatus(page);
   await expect(saveAlert(page)).toHaveCount(0);
+  // The same object, now carrying the second save's saveId: it is applied.
+  await sendStoredStatus(page, await latestSaveId(page));
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  expect(await editorSaving(page)).toBe(false);
+});
+
+test('A status with the wrong or missing saveId is ignored, and Save stays saving', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'}, 'not-this-save');
+  await setSaveStatus(page, {state: 'saved'}, null);
+  await setSaveStatus(page, {state: 'idle'}, 'not-this-save');
   await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  await expect(saveAlert(page)).toHaveCount(0);
   expect(await editorSaving(page)).toBe(true);
-  await setSaveStatus(page, {state: 'saved'});
-  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+  // The right saveId still ends the save.
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  expect(await editorSaving(page)).toBe(false);
 });
 
 test('A stale saved status does not close a freshly opened editor on an unrelated refresh', async ({page}) => {
@@ -253,26 +285,22 @@ test('A stale saved status does not close a freshly opened editor on an unrelate
   await expect(page_(page).getByLabel('Short description')).toBeVisible();
 });
 
-test('Save, error, Save again, an unrelated refresh that keeps the old error, then saved closes the editor', async ({page}) => {
+test('A rebuilt equal copy of an older error does not end the second save; the saved result with its own saveId closes the editor', async ({page}) => {
   await openStory(page, DEFAULT);
-  await page.evaluate(() => {
-    window.__status = {state: 'error', message: 'Widget key already exists.'};
-  });
   await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
-  await sendStoredStatus(page);
+  const first = await latestSaveId(page);
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'}, first);
   await expect(saveAlert(page)).toContainText('Widget key already exists.');
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
-  // Unrelated refresh: the data still carries the error object from the previous save.
-  await page.evaluate(async () => {
-    const element = document.querySelector('#storybook-root').firstElementChild;
-    element.data = {...element.data};
-    await element.updateComplete;
-  });
-  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  const second = await latestSaveId(page);
+  expect(second).not.toBe(first);
+  // The host re-renders with an equal copy of the first error, still carrying the first saveId.
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'}, first);
   await expect(saveAlert(page)).toHaveCount(0);
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
   expect(await editorSaving(page)).toBe(true);
-  await setSaveStatus(page, {state: 'saved'});
+  await setSaveStatus(page, {state: 'saved'}, second);
   await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
 });
 
