@@ -152,7 +152,9 @@ export function messages() {
         i18n.getMessage('Analytics snapshot is {0} minutes behind', [formatValue(minutes, 'integer')]),
       snapshotMeta: i18n.getMessage('Numbers stay visible; the newest conversations may be missing'),
       intentTitle: (users) =>
-        i18n.getMessage('Intent matching unavailable for {0} users', [formatValue(users, 'integer')]),
+        users === 1
+          ? i18n.getMessage('Intent matching unavailable for 1 user')
+          : i18n.getMessage('Intent matching unavailable for {0} users', [formatValue(users, 'integer')]),
       intentMeta: i18n.getMessage('Cards are still ranked, without intent signals'),
       widgetsTitle: (count, days) => {
         const shown = formatValue(count, 'integer');

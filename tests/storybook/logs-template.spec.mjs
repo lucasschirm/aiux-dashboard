@@ -132,10 +132,19 @@ test('Long text keeps the Message column inside the table at 1366', async ({page
 test('The count is hidden while loading and on error', async ({page}) => {
   for (const id of ['components-templates-logs-template--loading', 'components-templates-logs-template--error']) {
     await openStory(page, id);
-    await expect(root(page).getByText(/^[\d,]+ messages$|matching on this page$/)).toHaveCount(0);
+    await expect(root(page).getByText(/^[\d,]+ messages?$|matching on this page$/)).toHaveCount(0);
   }
   await openStory(page, DEFAULT);
   await expect(root(page).getByText(/^[\d,]+ messages$/)).toHaveCount(1);
+});
+
+test('A single message reads "1 message" in the count', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page.evaluate(() => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, table: {...element.data.table, total: 1}};
+  });
+  await expect(root(page).getByText('1 message', {exact: true})).toHaveCount(1);
 });
 
 test('Clear filters also clears the selected level', async ({page}) => {

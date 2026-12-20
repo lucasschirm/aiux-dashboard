@@ -206,7 +206,7 @@ test('max smaller than the applied count truncates the rows; a missing max falls
   await openStory(page, DEFAULT);
   await setProps(page, {max: 1});
   await expect(host(page).getByRole('combobox', {name: 'Filter 2 field'})).toHaveCount(0);
-  await expect(host(page).getByText('1 of 1 conditions')).toBeVisible();
+  await expect(host(page).getByText('1 of 1 condition', {exact: true})).toBeVisible();
   await expect(host(page).getByRole('button', {name: 'Add filter'})).toBeDisabled();
   await setProps(page, {max: undefined});
   await expect(host(page).getByText('1 of 12 conditions')).toBeVisible();

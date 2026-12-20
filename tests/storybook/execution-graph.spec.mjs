@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
-import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-execution-graph';
 const CARD = 'x-2350307-dashboar-dashboard-boilerplate-execution-node';
@@ -29,6 +29,31 @@ test('Each execution is drawn as a node card, and the caption says the failed pa
   await openStory(page, 'components-organisms-execution-graph--default');
   await expect(cards(page)).toHaveCount(18);
   await expect(graph(page).getByRole('status')).toHaveText('18 nodes · failed path highlighted');
+});
+
+test('A single execution reads "1 node" in the caption', async ({page}) => {
+  await openStory(page, 'components-organisms-execution-graph--default');
+  await setProps(page, {nodes: [{id: 'only', kind: 'STEP', label: 'Only step', status: 'ok', turn: 0}]});
+  await expect(graph(page).getByRole('status')).toHaveText('1 node');
+});
+
+test('A single failed node reads "1 node · failed path highlighted"', async ({page}) => {
+  await openStory(page, 'components-organisms-execution-graph--default');
+  await setProps(page, {nodes: [{id: 'bad', kind: 'STEP', label: 'Failed step', status: 'error', turn: 0}]});
+  await expect(graph(page).getByRole('status')).toHaveText('1 node · failed path highlighted');
+});
+
+test('One lit execution reads "1 execution lit; the rest are dimmed."', async ({page}) => {
+  await openStory(page, 'components-organisms-execution-graph--turn-filtered');
+  await setProps(page, {
+    nodes: [
+      {id: 'a', kind: 'STEP', label: 'Turn zero', status: 'ok', turn: 0},
+      {id: 'b', kind: 'STEP', label: 'Turn one', status: 'ok', turn: 1}
+    ],
+    turns: [{value: '0', label: 'Turn 0'}, {value: '1', label: 'Turn 1'}],
+    turnFilter: '0'
+  });
+  await expect(graph(page).getByRole('status')).toHaveText('1 execution lit; the rest are dimmed.');
 });
 
 test('The graph is a labelled group with a visible heading, a toolbar and a minimap', async ({page}) => {

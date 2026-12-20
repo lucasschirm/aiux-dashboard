@@ -6,6 +6,7 @@ import {i18n} from '@servicenow/aiux/aiux-services';
 import '@servicenow/aiux/aiux-components-coe-node-map';
 import {extensions} from '@servicenow/aiux/aiux-components-coe-node-map';
 import {emit} from '../../shared/events.js';
+import {formatValue} from '../../shared/format.js';
 import {datavizTokens} from '../../shared/dataviz.js';
 import '../../atoms/toggle-pill/toggle-pill.js';
 import '../../molecules/view-state/view-state.js';
@@ -517,9 +518,15 @@ export default class ExecutionGraph extends AIUXElement {
     const caption =
       this.turnFilter === 'all' || !this.turnFilter
         ? hasFailed
-          ? i18n.getMessage('{0} nodes · failed path highlighted', [nodes.length])
-          : i18n.getMessage('{0} nodes', [nodes.length])
-        : i18n.getMessage('{0} executions lit; the rest are dimmed.', [lit]);
+          ? nodes.length === 1
+            ? i18n.getMessage('1 node · failed path highlighted')
+            : i18n.getMessage('{0} nodes · failed path highlighted', [formatValue(nodes.length, 'integer')])
+          : nodes.length === 1
+            ? i18n.getMessage('1 node')
+            : i18n.getMessage('{0} nodes', [formatValue(nodes.length, 'integer')])
+        : lit === 1
+          ? i18n.getMessage('1 execution lit; the rest are dimmed.')
+          : i18n.getMessage('{0} executions lit; the rest are dimmed.', [formatValue(lit, 'integer')]);
     const turns = this._turns();
     const values = turns.map((turn) => turn.value);
     // The checked turn is the tab stop; with no matching turn, the first one is.

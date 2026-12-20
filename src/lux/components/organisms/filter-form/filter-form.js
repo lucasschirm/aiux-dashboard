@@ -230,7 +230,7 @@ export default class FilterForm extends AIUXElement {
   _dirtyLine(changes) {
     return changes === 1
       ? i18n.getMessage('1 change not applied. Nothing reloads until you apply.')
-      : i18n.getMessage('{0} changes not applied. Nothing reloads until you apply.', [changes]);
+      : i18n.getMessage('{0} changes not applied. Nothing reloads until you apply.', [formatValue(changes, 'integer')]);
   }
 
   _renderDesktop() {

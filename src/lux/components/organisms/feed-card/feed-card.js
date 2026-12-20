@@ -359,7 +359,7 @@ export default class FeedCard extends AIUXElement {
             <td class="points">${num(scores.core)}</td>
           </tr>
           <tr>
-            <th scope="row">${i18n.getMessage('Fatigue ({0} exposures)', [num(scores.exposures)])}</th>
+            <th scope="row">${scores.exposures === 1 ? i18n.getMessage('Fatigue (1 exposure)') : i18n.getMessage('Fatigue ({0} exposures)', [formatValue(scores.exposures, 'integer')])}</th>
             <td></td>
             <td class="points neg">${fatigue ? num(-fatigue) : num(fatigue)}</td>
           </tr>

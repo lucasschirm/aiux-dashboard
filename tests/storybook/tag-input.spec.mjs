@@ -95,6 +95,12 @@ test('At the maximum no suggestions are offered and a status says so', async ({p
   await expect(host(page).getByRole('status')).toHaveText('Maximum of 2 tags reached');
 });
 
+test('A maximum of one reads "Maximum of 1 tag reached"', async ({page}) => {
+  await openStory(page, 'components-molecules-tag-input--at-max');
+  await setProps(page, {max: 1});
+  await expect(host(page).getByRole('status')).toHaveText('Maximum of 1 tag reached');
+});
+
 test('Empty story renders its label and an input', async ({page}) => {
   await openStory(page, 'components-molecules-tag-input--empty');
   await expect(host(page).getByText('Intents', {exact: true})).toBeVisible();

@@ -545,7 +545,9 @@ export default class ConditionBuilder extends AIUXElement {
             ${icon({name: 'plus', size: 'sm'})}${i18n.getMessage('Add filter')}
           </button>
           <span class="count">
-            ${i18n.getMessage('{0} of {1} conditions', [formatValue(count, 'integer'), formatValue(limit, 'integer')])}
+            ${limit === 1
+              ? i18n.getMessage('{0} of 1 condition', [formatValue(count, 'integer')])
+              : i18n.getMessage('{0} of {1} conditions', [formatValue(count, 'integer'), formatValue(limit, 'integer')])}
           </span>
           <span class="actions">
             <button type="button" class="clear aiux-btn aiux-btn-sm aiux-btn-ghost ${FOCUS_RING}" @click=${this._clear}>

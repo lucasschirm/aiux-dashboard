@@ -111,6 +111,14 @@ describe('toOverviewData sections', () => {
     for (const item of data.attention.items) assert.ok(item.action.href.startsWith(BASE));
   });
 
+  it('passes one affected user to the intent title, so the one-user message is chosen', async () => {
+    const state = {range: 'last-28', users: 'all', compare: true};
+    const result = await loadOverview({range: rangeFromParam('last-28'), users: 'all', compare: true});
+    result.attention = [{id: 'intent', users: 1}];
+    const data = toOverviewData(result, state, messages, {basePath: BASE});
+    assert.equal(data.attention.items[0].title, 'm.attention.intentTitle(1)');
+  });
+
   it('maps recent conversations to record links under the base path', async () => {
     const data = await scenario();
     assert.equal(data.recent.items.length, 5);

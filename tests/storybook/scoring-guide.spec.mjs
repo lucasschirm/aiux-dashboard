@@ -40,6 +40,21 @@ test('The days slider moves with the keyboard and updates the final score', asyn
   await expect(guide(page).getByText('68', {exact: true})).toBeVisible();
 });
 
+test('One day and one exposure read in the singular for assistive technology', async ({page}) => {
+  await openStory(page, `${DAYS}--default`);
+  const days = guide(page).getByRole('slider', {name: 'Days to deadline'});
+  await tabTo(page, days);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(days).toHaveValue('1');
+  await expect(days).toHaveAttribute('aria-valuetext', '1 day');
+  const exposures = guide(page).getByRole('slider', {name: 'Exposures without engagement'});
+  await tabTo(page, exposures);
+  await page.keyboard.press('ArrowUp');
+  await expect(exposures).toHaveValue('1');
+  await expect(exposures).toHaveAttribute('aria-valuetext', '1 exposure');
+});
+
 test('A slider change reports priority, days, exposures and final score', async ({page}) => {
   await openStory(page, `${DAYS}--default`);
   const events = await captureEvents(page, 'dbp-scoring-guide:change');

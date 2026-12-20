@@ -77,6 +77,28 @@ test('The back face lists the score breakdown in a named table', async ({page}) 
   await expect(card(page).getByRole('img', {name: /Score composition/})).toBeVisible();
 });
 
+test('One exposure reads in the singular in the score breakdown', async ({page}) => {
+  await openStory(page, `${STORY}--flipped`);
+  await setProps(page, {
+    item: {
+      id: 'one',
+      title: 'Single exposure',
+      type: 'Action',
+      priority: 'P3',
+      ref: 'S-1',
+      isNew: false,
+      description: 'One exposure',
+      source: 'Marketing',
+      due: '',
+      rank: 1,
+      intentNote: '',
+      href: '',
+      scores: {importance: 4, intent: 5, time: 2, exposures: 1, core: 36, fatigue: 0, boost: 0, final: 36}
+    }
+  });
+  await expect(card(page).getByRole('row', {name: /^Fatigue \(1 exposure\)/})).toBeVisible();
+});
+
 test('A strategic boost is shown with a plus sign and a text label', async ({page}) => {
   await openStory(page, `${STORY}--flipped`);
   await setProps(page, {

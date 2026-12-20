@@ -315,7 +315,9 @@ export default class WaterfallChart extends AIUXElement {
         ? html`<p class="empty">${i18n.getMessage('No timed executions')}</p>`
         : html`${this._axis(span)}<ol>${timed.map((node) => this._row(node, span))}</ol>`}
       ${untimed > 0
-        ? html`<p class="caption">${i18n.getMessage('{0} node(s) have no recorded interval and are not charted.', [untimed])}</p>`
+        ? html`<p class="caption">${untimed === 1
+            ? i18n.getMessage('1 node has no recorded interval and is not charted.')
+            : i18n.getMessage('{0} nodes have no recorded interval and are not charted.', [formatValue(untimed, 'integer')])}</p>`
         : nothing}
     </div>`;
   }

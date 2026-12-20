@@ -8,6 +8,7 @@ import '../../molecules/select-field/select-field.js';
 import '../../molecules/cascade-select/cascade-select.js';
 import '../../molecules/tag-input/tag-input.js';
 import {emit} from '../../shared/events.js';
+import {formatValue} from '../../shared/format.js';
 
 // Focus ring for every focusable control in this component (conventions: explicit form).
 const FOCUS_RING =
@@ -574,7 +575,7 @@ export default class EntityForm extends AIUXElement {
     const text =
       count === 1
         ? i18n.getMessage('1 field needs attention before you can save.')
-        : i18n.getMessage('{0} fields need attention before you can save.', [String(count)]);
+        : i18n.getMessage('{0} fields need attention before you can save.', [formatValue(count, 'integer')]);
     return html`<div class="summary" role="alert" tabindex="-1">
       ${icon({name: 'triangle-exclamation', size: 'sm'})}
       <div class="min-w-0">

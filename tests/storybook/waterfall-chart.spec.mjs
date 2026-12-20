@@ -25,7 +25,7 @@ test('A failed bar uses the critical tone and its row says · failed', async ({p
 
 test('The untimed caption counts the nodes that are not charted', async ({page}) => {
   await openStory(page, 'components-organisms-waterfall-chart--default');
-  await expect(chart(page).getByText('1 node(s) have no recorded interval and are not charted.', {exact: true})).toBeVisible();
+  await expect(chart(page).getByText('1 node has no recorded interval and is not charted.', {exact: true})).toBeVisible();
 });
 
 test('Each row carries its start and duration as text for screen readers', async ({page}) => {
@@ -75,7 +75,7 @@ test('EdgeValues: zero span and untimed nodes give finite bars and a count', asy
   const styles = await chart(page).locator('.bar').evaluateAll((els) => els.map((el) => el.getAttribute('style')));
   expect(styles).toHaveLength(1);
   for (const style of styles) expect(style).not.toMatch(/NaN|Infinity/);
-  await expect(chart(page).getByText('1 node(s) have no recorded interval and are not charted.', {exact: true})).toBeVisible();
+  await expect(chart(page).getByText('1 node has no recorded interval and is not charted.', {exact: true})).toBeVisible();
 });
 
 test('Empty shows the no-timed text and no rows', async ({page}) => {

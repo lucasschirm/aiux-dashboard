@@ -201,9 +201,12 @@ export default class LogsTemplate extends AIUXElement {
 
   _toolbar(table, rows) {
     const filtered = Boolean(this._level || this._query);
+    const total = table.total ?? rows.length;
     const countText = filtered
       ? i18n.getMessage('{0} matching on this page', [formatValue(rows.length, 'integer')])
-      : i18n.getMessage('{0} messages', [formatValue(table.total ?? rows.length, 'integer')]);
+      : total === 1
+        ? i18n.getMessage('1 message')
+        : i18n.getMessage('{0} messages', [formatValue(total, 'integer')]);
     return html`<div class="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-3">
       <div class="min-w-0 flex-1 basis-[260px] @min-[40rem]:max-w-[420px]">
         <x-2350307-dashboar-dashboard-boilerplate-search-field

@@ -36,6 +36,7 @@ import '../../organisms/feed-card/feed-card.js';
 import '../../organisms/data-table/data-table.js';
 import '../../organisms/scoring-guide/scoring-guide.js';
 import {emit} from '../../shared/events.js';
+import {formatValue} from '../../shared/format.js';
 
 const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
@@ -362,7 +363,7 @@ export default class FeedTemplate extends AIUXElement {
     const badges = html`
       <x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone=${intent.available === false ? 'error' : 'success'} label=${intent.available === false ? intent.unavailableLabel : intent.activeLabel} tooltip=${intent.available === false ? intent.unavailableTip : intent.activeTip}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
       <x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="success" label=${i18n.getMessage('Access to portal')}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
-      <x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="neutral" label=${i18n.getMessage('{0} ranked items', [String(items.length)])}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
+      <x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="neutral" label=${items.length === 1 ? i18n.getMessage('1 ranked item') : i18n.getMessage('{0} ranked items', [formatValue(items.length, 'integer')])}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
       ${preview ? html`<x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="warning" dot label=${i18n.getMessage('Preview mode — changes not recorded')}></x-2350307-dashboar-dashboard-boilerplate-status-badge>` : nothing}
     `;
     return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${title} heading-level="2" state=${state} state-message=${i18n.getMessage('Nothing to rank yet')}>
