@@ -1,5 +1,20 @@
 # Dashboard Boilerplate
 
+## Pages
+
+Each route page reads its state from the URL, loads static mock data through an `async` service in `src/lux/data/`, and renders one template (see `docs/pages/conventions.md`). Navigation groups are separated by dividers in `src/lux/navigation.js`; `/home` redirects to `/overview`, the landing page.
+
+| Route | Nav item | Template | In the URL |
+|---|---|---|---|
+| `/overview` | Overview | `overview-template` | `range`, `users` |
+| `/analytics` | Analytics | `analytics-template` | `tab`, `range`, `users` |
+| `/leaderboard` | Leaderboard | `leaderboard-template` | `range`, `source`, `quick`, `widget` |
+| `/feed` | Feed | `feed-template` | `user` |
+| `/records` | Records | `records-template` | `q`, `user`, `agent`, `state`, `days`, `view`, `page`, `size` |
+| `/records/:id` | (from a Records row) | `record-detail-template` | `view`, `turn`, `node` |
+| `/admin` | Manage | `admin-template` | `tab`, `query`, `page` |
+| `/logs` | Logs | `logs-template` | `level`, `q`, `sort`, `page` |
+
 ## Component library
 
 The library follows atomic design (atoms, then molecules, then organisms); components are presentational, taking data through properties and emitting `dbp-<name>:<action>` events, and the full authoring rules are in `docs/components/conventions.md`.
@@ -90,10 +105,10 @@ Each template takes one `data` object and emits `dbp-<page>:<action>` events, wh
 
 | Component | What it does | When to use it |
 | --- | --- | --- |
-| `admin-template` | Administration page with a tab group of entity tables, field filters, an editor and a delete confirmation. Data: `header`, `tabs` (each with `columns`, `rows`, `pagination`), `forms`, `editor.saveStatus`, `toast`. Events: `tab-change`, `filters-apply`, `save` `{entity, values, mode, saveId}`, `delete`, `refresh`, `page-change`. Answer every `save` by setting `editor.saveStatus` to `{state: 'saved'|'error'|'idle', saveId, message?}` with the same `saveId`; until then the editor stays open in its saving state. | For create, edit and delete of several kinds of record in one page. |
+| `admin-template` | Administration page with a tab group of entity tables, field filters, an editor and a delete confirmation. Data: `header`, `tabs` (each with `columns`, `rows`, `pagination`), `forms`, `editor.saveStatus`, `toast`. Events: `tab-change`, `filters-apply`, `save` `{entity, values, mode, saveId, id}` (`id`: the row id the editor opened for in edit mode, `null` for new), `delete`, `refresh`, `page-change`. Answer every `save` by setting `editor.saveStatus` to `{state: 'saved'|'error'|'idle', saveId, message?}` with the same `saveId`; until then the editor stays open in its saving state. | For create, edit and delete of several kinds of record in one page. |
 | `analytics-template` | Analytics page with an overview, agents, tools and placeholder tabs, a filter bar and a topic drill-down. Data: `header`, `filters`, `tabs`, one object per tab. Events: `tab-change`, `topic-change`, `filter-change`, `refresh`, `empty-action`. | For usage and quality metrics across agents and tools. |
 | `feed-template` | Ranked feed preview with a user search, recent users, cards or table views and the scoring guide. Data: `page`, `intent`, `preview`, `directory`, `recentUsers`, `feed`, `ranking`, `guide`. Event: `preview-change` `{user}`. | To preview and explain a ranked feed for one user. |
-| `leaderboard-template` | Widget leaderboard with source switch, global filters, KPI strip, signal funnel, change timeline, a sortable table and a detail drawer. Data: `page`, `source`, `filters`, `kpis`, `funnel`, `changes`, `table`. Events: `source-change` `{value}`, `filter-change` `{id, value}`. | To rank and compare widgets by engagement and outcome. |
+| `leaderboard-template` | Widget leaderboard with source switch, global filters, KPI strip, signal funnel, change timeline, a sortable table and a detail drawer. Data: `page`, `source`, `filters`, `kpis`, `funnel`, `changes`, `table`, `initial` (`selectedId`, `quickFilter`: a new page value replaces the user's choice without an event; the same value sent again keeps it). Events: `source-change` `{value}`, `filter-change` `{id, value}`, `quick-filter-change` `{value}`, `detail-change` `{id}` (`null` when the drawer closes). | To rank and compare widgets by engagement and outcome. |
 | `logs-template` | Application log page with level cards, telemetry tiles, search, sort and a paged message table. Data: `header`, `level`, `query`, `levels`, `telemetry`, `table`. Events: `level-change`, `search`, `sort-change`, `page-change`, `refresh`. | For browsing and filtering a log stream by level and text. |
 | `overview-template` | Dashboard overview with filters, four KPIs, a trend chart, a health score, summary cards and activity lists. Data: `header`, `filters`, `kpis`, `trend`, `health`, `summaries`, `attention`, `recent`. Events: `filter-change`, `refresh`. | As the landing dashboard for a product or team. |
 | `record-detail-template` | Detail page for one conversation record with a summary, tabs for turns, tree, waterfall and graph views, node inspection and a score form. Data: `breadcrumbs`, `summary`, `alert`, `view`, `turns`, `trace`, `score`. Events: `view-change`, `node-select`, `lookup`, `score-save`. | To inspect one agent run and record a human score for a node. |

@@ -11,9 +11,13 @@
  * @property {{state: string, steps: object[], sideTiles: object[]}} funnel
  * @property {{state: string, items: {id: string, title: string, meta: string, date: string}[]}} changes
  * @property {{state: string, rows: object[], quickFilters: {value: string, label: string}[], healthMap: object, details: Record<string, object>, note: string}} table
- * @property {{selectedId?: string|null}} initial Starting drawer selection; the template owns it after the first render.
+ * @property {{selectedId?: string|null, quickFilter?: string}} initial Drawer row and quick filter from the page. A new
+ *   value from the page replaces the local choice (no event); the same value sent again keeps it. An unknown quick filter
+ *   falls back to 'all'; a seed that arrives before the quick filter list applies when the list arrives.
  *
- * Events: dbp-leaderboard:source-change {value}, dbp-leaderboard:filter-change {id, value}.
+ * Events: dbp-leaderboard:source-change {value}, dbp-leaderboard:filter-change {id, value},
+ * dbp-leaderboard:detail-change {id: string|null} (a row opens the drawer, or the drawer closes; only on a change),
+ * dbp-leaderboard:quick-filter-change {value}.
  * The template owns transient UI state only: the open drawer and its row, quick filter, sort and collapsed filters.
  */
 import {html, css, nothing} from 'lit';
@@ -54,7 +58,8 @@ export default class LeaderboardTemplate extends AIUXElement {
   @state() _sort = {key: 'shown', dir: 'desc'};
   @state() _filtersOpen = false;
 
-  _seeded = false;
+  // A page seed for the quick filter that arrived before the list did; applied when the list arrives.
+  _pendingQuick = null;
 
   static styles = [
     css`
@@ -240,11 +245,26 @@ export default class LeaderboardTemplate extends AIUXElement {
     `
   ];
 
-  willUpdate() {
-    // The starting selection comes from the first data that has content; later data changes leave the UI state alone.
-    if (!this._seeded && this.data && Object.keys(this.data).length > 0) {
-      this._seeded = true;
-      this._selectedId = this.data.initial?.selectedId ?? null;
+  willUpdate(changed) {
+    if (!changed.has('data')) return;
+    const data = this.data ?? {};
+    if (Object.keys(data).length === 0) return;
+    const next = data.initial ?? {};
+    const before = changed.get('data')?.initial ?? {};
+    // A page value that differs from the previous data replaces the local choice. It is not an event, and the
+    // same value sent again on a reload leaves the user's choice alone.
+    if ((next.selectedId ?? null) !== (before.selectedId ?? null)) {
+      this._selectedId = next.selectedId ?? null;
+    }
+    if (next.quickFilter !== before.quickFilter) {
+      this._pendingQuick = {value: next.quickFilter};
+    }
+    // The quick filter is validated against the list, so a seed waits for a render that carries the list.
+    const known = new Set((data.table?.quickFilters ?? []).map((filter) => filter.value));
+    if (this._pendingQuick && known.size > 0) {
+      const value = this._pendingQuick.value;
+      this._quick = typeof value === 'string' && known.has(value) ? value : 'all';
+      this._pendingQuick = null;
     }
   }
 
@@ -267,8 +287,22 @@ export default class LeaderboardTemplate extends AIUXElement {
     emit(this, 'dbp-leaderboard:filter-change', {id: 'testTraffic', value: event.target.checked});
   }
 
+  // Sets the open row and reports it; an unchanged value (closing a closed drawer, reselecting the open row) emits nothing.
+  setSelectedId(id) {
+    if (this._selectedId === id) return;
+    this._selectedId = id;
+    emit(this, 'dbp-leaderboard:detail-change', {id});
+  }
+
   closeDrawer() {
-    this._selectedId = null;
+    this.setSelectedId(null);
+  }
+
+  onQuickFilter(event) {
+    const value = event.detail.value;
+    if (value === this._quick) return;
+    this._quick = value;
+    emit(this, 'dbp-leaderboard:quick-filter-change', {value});
   }
 
   sectionState(section) {
@@ -396,9 +430,7 @@ export default class LeaderboardTemplate extends AIUXElement {
           value=${this._quick}
           shown-text=${String(rows.length)}
           .total=${table.rows?.length ?? 0}
-          @dbp-quick-filters:change=${(event) => {
-            this._quick = event.detail.value;
-          }}
+          @dbp-quick-filters:change=${this.onQuickFilter}
         ></x-2350307-dashboar-dashboard-boilerplate-quick-filters>
         <x-2350307-dashboar-dashboard-boilerplate-data-table
           caption=${i18n.getMessage('Leaderboard widgets')}
@@ -416,9 +448,7 @@ export default class LeaderboardTemplate extends AIUXElement {
           @dbp-data-table:sort-change=${(event) => {
             this._sort = event.detail;
           }}
-          @dbp-data-table:row-select=${(event) => {
-            this._selectedId = event.detail.id;
-          }}
+          @dbp-data-table:row-select=${(event) => this.setSelectedId(event.detail.id)}
         ></x-2350307-dashboar-dashboard-boilerplate-data-table>
         ${table.note ? html`<p class="footnote">${table.note}</p>` : nothing}
       </div>

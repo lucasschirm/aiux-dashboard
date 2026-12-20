@@ -39,3 +39,6 @@ export const LiveData = {args: {data: LEADERBOARD_LIVE}};
 export const RowSelected = {args: {data: LEADERBOARD_SELECTED}};
 
 export const EmptyTable = {args: {data: LEADERBOARD_EMPTY_TABLE}};
+
+// The quick filter starts on Under-performing; the rows show only that group.
+export const QuickFilterSeeded = {args: {data: {...LEADERBOARD, initial: {...LEADERBOARD.initial, quickFilter: 'under'}}}};

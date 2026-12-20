@@ -245,3 +245,104 @@ test('The host is not a size container, the inner root is, and the host keeps 32
   expect(sizes.rootType).toBe('inline-size');
   expect(sizes.width).toBeGreaterThanOrEqual(320);
 });
+
+test('Selecting a row emits detail-change with its id', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:detail-change');
+  await host(page).getByRole('button', {name: /^Resume learning/}).click();
+  expect(await events()).toEqual([{id: 'resume_learning'}]);
+});
+
+test('Closing the drawer emits detail-change with null', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const row = host(page).getByRole('button', {name: /^Resume learning/});
+  const events = await captureEvents(page, 'dbp-leaderboard:detail-change');
+  await row.click();
+  const drawer = host(page).getByRole('dialog', {name: 'Resume learning'});
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('button', {name: 'Close widget detail', exact: true}).click();
+  await expect(drawer).toBeHidden();
+  expect(await events()).toEqual([{id: 'resume_learning'}, {id: null}]);
+  await expect(row).toBeFocused();
+});
+
+test('Closing an already closed drawer emits no detail-change', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:detail-change');
+  await emitFrom(page, 'x-2350307-dashboar-dashboard-boilerplate-overlay-panel', 'dbp-overlay-panel:close', {reason: 'close'});
+  expect(await events()).toEqual([]);
+});
+
+test('Choosing a quick filter emits quick-filter-change', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:quick-filter-change');
+  await host(page).getByRole('radio', {name: /^Under-performing/}).click();
+  expect(await events()).toEqual([{value: 'under'}]);
+});
+
+test('initial.quickFilter starts with that filter checked and the rows filtered', async ({page}) => {
+  await openStory(page, ID('quick-filter-seeded'), {width: 1366});
+  await expect(host(page).getByRole('radio', {name: /^Under-performing/})).toHaveAttribute('aria-checked', 'true');
+  await expect(host(page).getByRole('radio', {name: /^All widgets/})).toHaveAttribute('aria-checked', 'false');
+  await expect(host(page).getByRole('button', {name: /^Upgrade available/})).toBeVisible();
+  await expect(host(page).getByRole('button', {name: /^Resume learning/})).toHaveCount(0);
+});
+
+// Replaces some of the page's `initial` values the way a reload does: a new data object with new values.
+const setInitial = (page, initial) =>
+  host(page).evaluate(async (el, patch) => {
+    el.data = {...el.data, initial: {...el.data.initial, ...patch}};
+    await el.updateComplete;
+  }, initial);
+
+test("A new initial.quickFilter from the page replaces the user's chip", async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await host(page).getByRole('radio', {name: /^Under-performing/}).click();
+  await setInitial(page, {quickFilter: 'dormant'});
+  await expect(host(page).getByRole('radio', {name: /^Dormant/})).toHaveAttribute('aria-checked', 'true');
+  await expect(host(page).getByRole('radio', {name: /^Under-performing/})).toHaveAttribute('aria-checked', 'false');
+});
+
+test("Re-sending the same initial.quickFilter keeps the user's chip", async ({page}) => {
+  await openStory(page, ID('quick-filter-seeded'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:quick-filter-change');
+  await host(page).getByRole('radio', {name: /^Dormant/}).click();
+  await setInitial(page, {quickFilter: 'under'});
+  await expect(host(page).getByRole('radio', {name: /^Dormant/})).toHaveAttribute('aria-checked', 'true');
+  expect(await events()).toEqual([{value: 'dormant'}]);
+});
+
+test('A new initial.selectedId from the page opens that row and null closes it, without emitting detail-change', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:detail-change');
+  await setInitial(page, {selectedId: 'resume_learning'});
+  await expect(host(page).getByRole('dialog', {name: 'Resume learning'})).toBeVisible();
+  await setInitial(page, {selectedId: null});
+  await expect(host(page).getByRole('dialog', {name: 'Resume learning'})).toBeHidden();
+  expect(await events()).toEqual([]);
+});
+
+test('An unknown initial.quickFilter falls back to All widgets', async ({page}) => {
+  await openStory(page, ID('quick-filter-seeded'), {width: 1366});
+  await setInitial(page, {quickFilter: 'no-such-filter'});
+  await expect(host(page).getByRole('radio', {name: /^All widgets/})).toHaveAttribute('aria-checked', 'true');
+  await expect(host(page).getByRole('radio', {name: /^Under-performing/})).toHaveAttribute('aria-checked', 'false');
+});
+
+test('A seed that arrives before the quick filter list applies once the list arrives', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:quick-filter-change');
+  const list = await host(page).evaluate((el) => el.data.table.quickFilters);
+  // A loading render: no list yet, but the page already sends the seed.
+  await host(page).evaluate(async (el) => {
+    el.data = {...el.data, table: {...el.data.table, quickFilters: []}, initial: {...el.data.initial, quickFilter: 'under'}};
+    await el.updateComplete;
+  });
+  await expect(host(page).getByRole('radio')).toHaveCount(0);
+  await host(page).evaluate(async (el, quickFilters) => {
+    el.data = {...el.data, table: {...el.data.table, quickFilters}};
+    await el.updateComplete;
+  }, list);
+  await expect(host(page).getByRole('radio', {name: /^Under-performing/})).toHaveAttribute('aria-checked', 'true');
+  expect(await events()).toEqual([]);
+});
