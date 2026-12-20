@@ -3,7 +3,12 @@
 
 /**
  * @typedef {{type: 'string'|'int'|'enum'|'bool'|'list', default: any,
- *   values?: string[], min?: number, max?: number}} UrlField
+ *   values?: string[], min?: number, max?: number,
+ *   normalize?: (value: string) => string|null|undefined}} UrlField
+ * `normalize` (string fields only) returns the canonical spelling of a valid
+ * value, or null/undefined for an invalid one, which then reads as the default.
+ * It keeps a hand-edited value (`sort=nope:up`) from being written back to the
+ * URL by the next push.
  * @typedef {Record<string, UrlField>} UrlSchema
  */
 
@@ -21,8 +26,11 @@ function parseField(raw, field) {
   const fallback = copyDefault(field.default);
   if (raw === undefined || raw === null) return fallback;
   switch (field.type) {
-    case 'string':
-      return String(raw);
+    case 'string': {
+      if (!field.normalize) return String(raw);
+      const value = field.normalize(String(raw));
+      return value === null || value === undefined ? fallback : String(value);
+    }
     case 'enum':
       return (field.values ?? []).includes(raw) ? raw : fallback;
     case 'int': {

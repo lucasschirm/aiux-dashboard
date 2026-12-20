@@ -29,7 +29,7 @@ Pure modules are what `node --test` can load: `@servicenow/aiux/aiux-services` t
 ## Page rules
 
 - `render()` returns exactly one template element with `.data=${toXData(...)}` and the template's event listeners. No other markup, classes or styles (`:host{display:contents}` comes from `DashboardPage`).
-- URL state: the schema lists every key from the brief's routes table for the route. Filter/search changes push, typing and view/node selection replace (`setUrlState(patch, {replace: true})`); a non-`page` change resets `page` to 1.
+- URL state: the schema lists every key from the brief's routes table for the route. A free-form `string` field whose value has a grammar (`sort=key:dir`, `range`) sets `normalize` (returns the canonical value or `null`), so an invalid hand-edited value reads as the default and is never written back; ranges use `normalize: (value) => rangeToParam(rangeFromParam(value))`. Filter/search changes push, typing and view/node selection replace (`setUrlState(patch, {replace: true})`); a non-`page` change resets `page` to 1.
 - Local state (presentation only) lives in the template; the page never mirrors it.
 - Never `Date.now()`, `window`, `document` or `localStorage` in services, view models or loaders. Per-viewer preferences: `connectedCallback` behind `isServer`, `try/catch`.
 - App links in data are `${basePath}/<route>`; templates pass them through `safeHref`.
@@ -66,5 +66,6 @@ PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -
 Further rules:
 
 - Tag `x-2350307-dashboar-dashboard-boilerplate-<route>-page`, decorated `@global(false)` (from `decorators` in `@servicenow/aiux/aiux-components-core`).
-- Raw numbers and ISO dates go to the template unformatted; templates format them.
+- Plurals: `i18n.getMessage` only substitutes `{0}` placeholders (no ICU plural). Write two complete messages, one for a count of 1 and one for the rest, and pick one by count in `messages.js` (`count === 1 ? i18n.getMessage('Compared with the previous day') : i18n.getMessage('Compared with the previous {0} days', [count])`). Never build a sentence from fragments.
+- Raw numbers and ISO dates go to the template unformatted; templates format them. A number embedded in a composed sentence ("733 answered · 30 users") is formatted in `messages.js` with `formatValue` from `src/lux/components/shared/format.js`, never in the pure view model.
 - While a reload runs the previous data stays on screen unchanged; only the first load of a page uses the templates' loading states (`loading` is exposed but not mapped to section states).

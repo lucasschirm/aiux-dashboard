@@ -74,6 +74,28 @@ describe('readUrlState', () => {
   });
 });
 
+describe('readUrlState with normalize', () => {
+  const sortField = {
+    type: 'string',
+    default: 'created:desc',
+    normalize: (value) => (/^(created|level):(asc|desc)$/.test(value) ? value : null)
+  };
+  it('keeps a value the field accepts', () => {
+    assert.deepEqual(readUrlState({sort: 'level:asc'}, {sort: sortField}), {sort: 'level:asc'});
+  });
+  it('turns a value the field rejects into the default', () => {
+    assert.deepEqual(readUrlState({sort: 'nope:up'}, {sort: sortField}), {sort: 'created:desc'});
+  });
+  it('uses the canonical spelling the field returns', () => {
+    const field = {type: 'string', default: 'last-28', normalize: (value) => value.replace(/^(\d+)d$/, 'last-$1')};
+    assert.deepEqual(readUrlState({range: '7d'}, {range: field}), {range: 'last-7'});
+  });
+  it('does not write a rejected value back to the URL', () => {
+    const state = readUrlState({sort: 'nope:up', level: 'x'}, {sort: sortField});
+    assert.deepEqual(toUrlQuery(state, {sort: sortField}), {});
+  });
+});
+
 describe('toUrlQuery', () => {
   it('omits keys equal to their default', () => {
     assert.deepEqual(toUrlQuery({page: 1, level: 'Error'}, fullSchema), {level: 'Error'});
