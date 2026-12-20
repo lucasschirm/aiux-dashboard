@@ -9,6 +9,18 @@ const WIDGET_ROW_EDIT = /^Edit Learning credits about to expire/;
 const RESUME_EDIT = /^Edit Resume learning/;
 const RESUME_DELETE = /^Delete Resume learning/;
 
+// Assigns a new data object with the page's tab changed, the way a page reload or back/forward does.
+const setDefaultTab = (page, id) =>
+  page.evaluate(async (value) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, defaultTab: value};
+    await element.updateComplete;
+  }, id);
+
+// True while the editor panel is open. The panel element stays rendered after it closes, so its open flag is read.
+const editorOpen = (page) =>
+  page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.shadowRoot.querySelector('[data-editor-panel]')?.open === true);
+
 // The inline save-failure alert. entity-form also renders role="alert" for its own validation summary, so filter by text.
 const saveAlert = (page) => page_(page).getByRole('alert').filter({hasText: 'Save failed'});
 
@@ -106,6 +118,17 @@ test('Saving the editor emits entity, values and mode', async ({page}) => {
   expect(detail.values.name).toBe('Resume learning');
 });
 
+test('An edit save carries the edited row\'s id', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  // The identity field changes: the page must still find the record by the row id the editor was opened for.
+  await page_(page).getByLabel('Widget key').fill('resume_learning_v2');
+  const events = await captureEvents(page, 'dbp-admin:save');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  const [detail] = await events();
+  expect(detail).toMatchObject({entity: 'widgets', mode: 'edit', id: 'resume_learning', values: {key: 'resume_learning_v2'}});
+});
+
 test('Delete emits entity and id only after confirmation', async ({page}) => {
   await openStory(page, DEFAULT);
   const events = await captureEvents(page, 'dbp-admin:delete');
@@ -190,7 +213,7 @@ test('Saving a new widget emits mode new and returns focus to New', async ({page
   const events = await captureEvents(page, 'dbp-admin:save');
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
   const [detail] = await events();
-  expect(detail).toMatchObject({entity: 'widgets', mode: 'new', values: {key: 'new_widget', name: 'New widget'}});
+  expect(detail).toMatchObject({entity: 'widgets', mode: 'new', id: null, values: {key: 'new_widget', name: 'New widget'}});
   await setSaveStatus(page, {state: 'saved'});
   await expect(create).toBeFocused();
 });
@@ -531,4 +554,65 @@ test('Mobile at 390 shows one list row per widget with an Edit action', async ({
 test('No horizontal overflow at 390', async ({page}) => {
   await openStory(page, 'components-templates-admin-template--long-text', {width: 390});
   await expectNoOverflow(page);
+});
+
+test('A new tab from the page replaces the user\'s choice', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('tab', {name: 'Taxonomy'}).click();
+  await expect(page_(page).getByRole('tab', {name: 'Taxonomy'})).toHaveAttribute('aria-selected', 'true');
+  // The page moves to Exposures (defaultTab was widgets): the page's tab replaces the user's Taxonomy choice.
+  await setDefaultTab(page, 'exposures');
+  await expect(page_(page).getByRole('tab', {name: /^Exposures/})).toHaveAttribute('aria-selected', 'true');
+  await expect(page_(page).getByRole('tab', {name: 'Taxonomy'})).toHaveAttribute('aria-selected', 'false');
+});
+
+test('Re-sending the same tab from the page keeps the user\'s choice', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('tab', {name: 'Taxonomy'}).click();
+  await expect(page_(page).getByRole('tab', {name: 'Taxonomy'})).toHaveAttribute('aria-selected', 'true');
+  // A reload re-sends the page's value (widgets, unchanged): the user's Taxonomy choice stays.
+  await setDefaultTab(page, 'widgets');
+  await expect(page_(page).getByRole('tab', {name: 'Taxonomy'})).toHaveAttribute('aria-selected', 'true');
+  await expect(page_(page).getByRole('tab', {name: 'Widgets'})).toHaveAttribute('aria-selected', 'false');
+});
+
+test('A page tab change closes an open editor without emitting tab-change', async ({page}) => {
+  await openStory(page, 'components-templates-admin-template--editor-open');
+  const events = await captureEvents(page, 'dbp-admin:tab-change');
+  expect(await editorOpen(page)).toBe(true);
+  await setDefaultTab(page, 'taxonomy');
+  await expect(page_(page).getByRole('tab', {name: 'Taxonomy'})).toHaveAttribute('aria-selected', 'true');
+  expect(await editorOpen(page)).toBe(false);
+  expect(await events()).toEqual([]);
+});
+
+test('An editor opened from the page (initialEditor) saves with that row id', async ({page}) => {
+  await openStory(page, 'components-templates-admin-template--editor-open');
+  await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
+  const events = await captureEvents(page, 'dbp-admin:save');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  const [detail] = await events();
+  expect(detail).toMatchObject({entity: 'widgets', mode: 'edit', id: 'learning_credits'});
+});
+
+test('Edit row A, cancel, then edit row B and save emits row B\'s id', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: WIDGET_ROW_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Cancel', exact: true}).click();
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
+  const events = await captureEvents(page, 'dbp-admin:save');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  const [detail] = await events();
+  expect(detail).toMatchObject({mode: 'edit', id: 'resume_learning'});
+});
+
+test('A page tab change closes an open delete confirmation without emitting delete', async ({page}) => {
+  await openStory(page, 'components-templates-admin-template--delete-confirm');
+  const events = await captureEvents(page, 'dbp-admin:delete');
+  await expect(page_(page).getByRole('button', {name: 'Delete', exact: true})).toBeVisible();
+  await setDefaultTab(page, 'taxonomy');
+  await expect(page_(page).getByRole('button', {name: 'Delete', exact: true})).toHaveCount(0);
+  expect(await events()).toEqual([]);
 });

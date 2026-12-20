@@ -158,6 +158,13 @@ Found while briefing wave B: four templates keep a URL-bound value as their own 
 
 - [ ] **Step 1: Failing spec tests per template:** "A new <value> from the page replaces the user's choice" and "Re-sending the same <value> keeps the user's choice". **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** each template's spec, smoke and visual → pass. **Step 5: Commit** `git commit -m "Let a new page value replace a template's local choice"`
 
+### Task 3c: Template gaps found by the pages
+
+Approved fixes to committed components, each reviewed like a component task.
+
+- **A (Feed, Overview):** feed-template `previewNotice` for an unknown preview user; feed-card formats an ISO `due` with a new shared `'date-short'` format; overview-template spans an odd last summary card at tablet; trend-chart wraps its strip label.
+- **B (Record detail, Records, Leaderboard):** record-detail-template gets a lookup-error state, a heading for section states (not found), a score-save error state and a data path for the graph turn filter (`turn` in the URL); filter-form resets its draft only when `applied`/`fields` change by value; leaderboard-template's empty table offers a clear-filters action and its period meta follows the range instead of a hardcoded "previous 30 days". The pages drop their workarounds.
+
 ---
 
 ### Page tasks (4–11) — common shape

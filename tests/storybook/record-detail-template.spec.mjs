@@ -6,6 +6,23 @@ const HOST = 'x-2350307-dashboar-dashboard-boilerplate-record-detail-template';
 const page$ = (page) => page.locator(HOST);
 const tab = (page, name) => page$(page).getByRole('tab', {name});
 
+// Assigns a new data object with the given top-level fields changed, the way a page reload does.
+const setData = (page, patch) =>
+  page.evaluate((next) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, ...next};
+  }, patch);
+
+// Assigns a new data object whose trace.selectedId is the given node, the way a page reload does.
+const setSelectedNode = (page, id) =>
+  page.evaluate(async (node) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    const data = structuredClone(element.data);
+    data.trace.selectedId = node;
+    element.data = data;
+    await element.updateComplete;
+  }, id);
+
 // Track sizes (px) of the computed grid-template-columns of the split layout.
 async function splitTracks(page) {
   return page.evaluate(() => {
@@ -84,7 +101,7 @@ test('A score picked on one node is cleared when another node is selected', asyn
   await expect(save).toBeDisabled();
 });
 
-test('A score draft is cleared when the host moves the selected node', async ({page}) => {
+test('A page-driven node change clears the score draft', async ({page}) => {
   await openStory(page, 'components-templates-record-detail-template--graph-view');
   const select = page$(page).getByLabel('Assessment');
   const save = page$(page).getByRole('button', {name: 'Save score'});
@@ -250,4 +267,39 @@ test('Record detail does not overflow horizontally at 390', async ({page}) => {
 test('Long text does not overflow at 320', async ({page}) => {
   await openStory(page, 'components-templates-record-detail-template--long-text', {width: 320});
   await expectNoOverflow(page, '.page');
+});
+
+test('A new view from the page replaces the user\'s choice', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await tab(page, 'Graph').click();
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+  const events = await captureEvents(page, 'dbp-record-detail:view-change');
+  // The page moves to the tree (view was turns): the page's view replaces the user's Graph choice.
+  await setData(page, {view: 'tree'});
+  await expect(tab(page, 'Execution tree')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'false');
+  expect(await events()).toEqual([]);
+});
+
+test('Re-sending the same view from the page keeps the user\'s choice', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  await tab(page, 'Graph').click();
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+  // A reload re-sends the page's value (turns, unchanged): the user's Graph choice stays.
+  await setData(page, {view: 'turns'});
+  await expect(tab(page, 'Graph')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, 'Session turns')).toHaveAttribute('aria-selected', 'false');
+});
+
+test('A new selected node from the page replaces the user\'s choice', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--tree-view');
+  const node = (id) => page$(page).locator(`button[data-id="${id}"]`);
+  await node('t3').click();
+  await expect(node('t3')).toHaveAttribute('aria-pressed', 'true');
+  const events = await captureEvents(page, 'dbp-record-detail:node-select');
+  // The page selects t0 (the selected node was gsdr): t0 replaces the user's t3 choice, with no node-select event.
+  await setSelectedNode(page, 't0');
+  await expect(node('t0')).toHaveAttribute('aria-pressed', 'true');
+  await expect(node('t3')).toHaveAttribute('aria-pressed', 'false');
+  expect(await events()).toEqual([]);
 });

@@ -10,6 +10,12 @@ const template = (page) => page.locator(HOST);
 const tab = (page, name) => template(page).getByRole('tab', {name});
 // Number of columns in a grid element located by its accessible name.
 const columnsOf = (locator) => locator.evaluate((el) => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+// Assigns a new data object with the given fields changed, the way a page reload does.
+const setData = (page, patch) =>
+  page.evaluate((next) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, ...next};
+  }, patch);
 
 test('Default shows five tabs with Overview selected and the flow sections', async ({page}) => {
   await openStory(page, STORY('default'));
@@ -397,4 +403,28 @@ test('At 390 the compare switch is absent while compare is null, and a click emi
   // The host did not update, so the switch resyncs to its value (true) with aria-checked matching.
   await expect(compare).toBeChecked();
   expect(await compare.evaluate((el) => el.checked === (el.getAttribute('aria-checked') === 'true'))).toBe(true);
+});
+
+test('A new tab from the page replaces the user\'s choice', async ({page}) => {
+  await openStory(page, STORY('default'));
+  await tab(page, 'Tools (7)').click();
+  await expect(tab(page, 'Tools (7)')).toHaveAttribute('aria-selected', 'true');
+  const events = await captureEvents(page, 'dbp-analytics:tab-change');
+  // The page moves to Agents (activeTab was overview): the page's tab replaces the user's Tools choice.
+  await setData(page, {activeTab: 'agents'});
+  await expect(tab(page, 'Agents (6)')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, 'Tools (7)')).toHaveAttribute('aria-selected', 'false');
+  await expect(template(page).getByRole('heading', {name: 'Agent performance'})).toBeVisible();
+  expect(await events()).toEqual([]);
+});
+
+test('Re-sending the same tab from the page keeps the user\'s choice', async ({page}) => {
+  await openStory(page, STORY('default'));
+  await tab(page, 'Tools (7)').click();
+  await expect(tab(page, 'Tools (7)')).toHaveAttribute('aria-selected', 'true');
+  // A reload re-sends the page's value (overview, unchanged): the user's Tools choice stays.
+  await setData(page, {activeTab: 'overview'});
+  await expect(tab(page, 'Tools (7)')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'false');
+  await expect(template(page).getByRole('table', {name: 'Tool health'})).toBeVisible();
 });

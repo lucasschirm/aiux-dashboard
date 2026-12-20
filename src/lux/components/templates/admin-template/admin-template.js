@@ -81,7 +81,7 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * `data` (Object) is the page's data; the host owns rows, applied filters and the
  * toast, the template owns the open tab, sort, editor, delete target and draft filters.
  *
- * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode, saveId}`,
+ * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode, saveId, id}`,
  * `:delete` `{entity, id}`, `:refresh` `{tab}` (Refresh and the table's retry), `:page-change` `{tab, page}` (only when the tab has more than one page).
  * Save is host-driven: after `:save` the panel stays open with the form in its saving state until the host
  * reports the result in `data.editor.saveStatus` (see AdminTemplateData). `saveId` is new for each save (`detail.saveId`);
@@ -109,12 +109,16 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @typedef {Object} AdminTemplateData
  * @property {{eyebrow: string, title: string, lead: string}} header Page header
  * @property {AdminTabData[]} tabs Tabs in display order
- * @property {string} [defaultTab] Tab shown first; defaults to the first tab
+ * @property {string} [defaultTab] Tab shown first; defaults to the first tab. A new value from the page replaces the
+ *   local choice (the tab, and any open editor or delete confirmation closes as on a user tab change, with no event);
+ *   the same value re-sent on a reload leaves the user's choice alone.
  * @property {Object<string, {fields: Array<Object>}>} forms Editor fields per tab id, entity-form field shape
  * @property {{tone?: 'success'|'error'|'info'|'warning', message: string} | null} [toast] Result of the last save or delete. The host sets a new object after each result; the toast closes when it is dismissed and comes back only for a new object.
  * @property {{mode: 'edit'|'new', id?: string}} [initialEditor] Opens the editor on the first render (for hosts that restore it from the URL)
  * @property {{id: string}} [initialDelete] Opens the delete confirmation for a row on the first render
  * @property {{saveStatus?: {state: 'idle'|'saving'|'saved'|'error', message?: string, saveId?: string}}} [editor] Save result, read on every data change.
+ *   Events: `dbp-admin:save` detail is `{entity, values, mode, saveId, id}`; `id` is the row id the editor was opened for in
+ *   `edit` mode (the identity field may change in `values`), and `null` in `new` mode.
  *   Answer each `dbp-admin:save` with a status whose `saveId` is the `detail.saveId` of that event. Results without the
  *   pending `saveId` are ignored, so a rebuilt copy of an older result never counts; send a new object for each result.
  *   The host must always answer a save with `saved`, `error` or `idle`, including on a timeout; until then the editor cannot be dismissed.
@@ -236,10 +240,16 @@ export default class AdminTemplate extends AIUXElement {
       const editor = this.data?.initialEditor;
       if (editor) {
         const row = this._rows().find((candidate) => candidate.id === editor.id);
-        this._editor = {mode: editor.mode ?? 'edit', values: editor.mode === 'new' ? {} : {...(row ?? {})}};
+        const mode = editor.mode ?? 'edit';
+        this._editor = {mode, id: mode === 'edit' ? (editor.id ?? null) : null, values: mode === 'new' ? {} : {...(row ?? {})}};
       }
       const del = this.data?.initialDelete;
       if (del) this._deleting = this._rows().find((candidate) => candidate.id === del.id) ?? null;
+    } else if (changed.has('data') && this._initialised && (changed.get('data')?.defaultTab ?? null) !== (this.data?.defaultTab ?? null)) {
+      // A new defaultTab from the page replaces the local choice (invalid values fall back to the first tab).
+      const tabs = this._tabs();
+      const wanted = this.data?.defaultTab;
+      this._switchTab(tabs.some((tab) => tab.id === wanted) ? wanted : (tabs[0]?.id ?? ''));
     }
     if (!this._tabs().some((tab) => tab.id === this._tab)) {
       this._tab = this._tabs()[0]?.id ?? '';
@@ -335,6 +345,14 @@ export default class AdminTemplate extends AIUXElement {
   _onTabChange(event) {
     const id = event.detail?.id;
     if (!id || id === this._tab) return;
+    this._switchTab(id);
+    emit(this, 'dbp-admin:tab-change', {tab: id});
+  }
+
+  // Shows another tab and closes what belonged to the previous one: sort, editor, save state and delete confirmation.
+  // Used by a user tab change and by a new defaultTab from the page, which emits nothing.
+  _switchTab(id) {
+    if (id === this._tab) return;
     this._tab = id;
     this._sort = null;
     this._editor = null;
@@ -343,7 +361,6 @@ export default class AdminTemplate extends AIUXElement {
     this._saveError = null;
     this._deleting = null;
     this._pendingDelete = null;
-    emit(this, 'dbp-admin:tab-change', {tab: id});
   }
 
   _onSort(event) {
@@ -357,7 +374,7 @@ export default class AdminTemplate extends AIUXElement {
     if (index < 0) return;
     this._trigger = {kind: 'row', id, action, index};
     if (action === 'edit') {
-      this._openEditor({mode: 'edit', values: {...tab.rows[index]}});
+      this._openEditor({mode: 'edit', id, values: {...tab.rows[index]}});
     } else if (action === 'delete') {
       this._deleting = tab.rows[index];
     }
@@ -424,7 +441,9 @@ export default class AdminTemplate extends AIUXElement {
     this._pendingSaveId = saveId;
     this._saving = true;
     this._saveError = null;
-    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode, saveId});
+    // The row the editor was opened for (edit mode), so the page can find it even when the identity field changed.
+    const id = mode === 'edit' ? (this._editor?.id ?? null) : null;
+    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode, saveId, id});
   }
 
   _cancelDelete() {

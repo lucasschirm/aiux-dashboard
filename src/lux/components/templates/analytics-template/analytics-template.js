@@ -23,7 +23,8 @@ import {safeHref} from '../../shared/url.js';
 
 /**
  * @typedef {object} AnalyticsData
- * @property {string} [activeTab] Tab selected on first render: overview, agents, tools, conversations or quality.
+ * @property {string} [activeTab] Selected tab: overview, agents, tools, conversations or quality. A new value from the
+ *   page replaces the local choice; the same value re-sent on a reload leaves the user's choice alone.
  * @property {{breadcrumbs: {label: string, href?: string}[], heading: string, lead?: string, caption?: string,
  *   badges?: {tone?: string, label: string, href?: string, icon?: string}[]}} header Page header.
  * @property {{range?: object, presets?: object[], selects?: object[], compare?: boolean | null,
@@ -55,7 +56,7 @@ const SORT_KEYS = {runs: 'runs', failed: 'failed', median: 'median'};
 /**
  * Analytics page: breadcrumbs and badges, the report filter bar, and five tabs
  * (Overview, Agents, Tools, Conversations, Quality). The template owns the active
- * tab, the selected case topic, the Agents and Tools toolbar state and the inline
+ * tab (a new `activeTab` from the page replaces the user's choice), the selected case topic, the Agents and Tools toolbar state and the inline
  * filter panel. It re-emits `dbp-analytics:tab-change`, `dbp-analytics:topic-change`,
  * `dbp-analytics:filter-change`, `dbp-analytics:empty-action` (topic panel) and
  * `dbp-analytics:refresh` (a section's Retry, and the filter bar's refresh button).
@@ -72,7 +73,7 @@ export default class AnalyticsTemplate extends AIUXElement {
   /** Whether the inline filter panel is open below 40rem. */
   @state() _filtersOpen = false;
 
-  /** Active tab chosen by the user; null until the first switch. */
+  /** Active tab chosen by the user; null until the first switch. A new activeTab from the page replaces it. */
   @state() _tab = null;
 
   /** Case topic chosen by the user; null until the first click. */
@@ -261,6 +262,13 @@ export default class AnalyticsTemplate extends AIUXElement {
 
   currentTab() {
     return this._tab ?? this.data?.activeTab ?? 'overview';
+  }
+
+  // A new value from the page replaces the local choice. Re-sending the same value (a reload) keeps it.
+  willUpdate(changed) {
+    if (changed.has('data') && (changed.get('data')?.activeTab ?? null) !== (this.data?.activeTab ?? null)) {
+      this._tab = this.data?.activeTab ?? null;
+    }
   }
 
   currentTopic() {

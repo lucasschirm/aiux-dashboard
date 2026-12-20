@@ -29,8 +29,10 @@ import '../../organisms/waterfall-chart/waterfall-chart.js';
  * @property {{state: string, stateMessage: string, heading: string, meta: string, copyValue: string,
  *   copyLabel: string, chips: {tone: string, label: string}[], stats: Object[]}} summary Record header section.
  * @property {{message: string}|null} alert Warning shown above the tabs; null hides it.
- * @property {'turns'|'tree'|'waterfall'|'graph'} view Starting tab; the template owns the tab after that.
- * @property {string} selectedId Starting selected node, shared by the tree, waterfall and graph views.
+ * @property {'turns'|'tree'|'waterfall'|'graph'} view Selected tab. A new value from the page replaces the local
+ *   choice; the same value re-sent on a reload leaves the user's choice alone.
+ * @property {string} selectedId Selected node, shared by the tree, waterfall and graph views. A new value from the
+ *   page (`trace.selectedId`, else this) replaces the local choice, and the score draft is dropped.
  * @property {{state: string, stateMessage: string, items: Object[]}} turns Session turns section.
  * @property {{state: string, stateMessage: string, nodes: Object[], edges: {from: string, to: string}[],
  *   turns: {value: string, label: string, n?: number}[], span: number, inspectors: Object<string, Object>}} trace
@@ -250,10 +252,24 @@ export default class RecordDetailTemplate extends AIUXElement {
     emit(this, 'dbp-record-detail:node-select', {id});
   }
 
-  // The score draft belongs to the node it was picked on. A change of the selected node, from a
-  // node-select event or from the host's data, drops the draft so Save cannot write it to another node.
+  // The page's selected node: trace.selectedId, else selectedId.
+  _pageSelected(data) {
+    return data?.trace?.selectedId ?? data?.selectedId ?? null;
+  }
+
+  // A new value from the page replaces the local choice (view and selected node); the same value re-sent on a
+  // reload leaves the user's choice alone. The score draft belongs to the node it was picked on. A change of the
+  // selected node, from a node-select event or from the host's data, drops the draft so Save cannot write it to
+  // another node.
   willUpdate(changed) {
     super.willUpdate?.(changed);
+    if (changed.has('data')) {
+      const previous = changed.get('data') ?? {};
+      if ((previous.view ?? null) !== (this.data?.view ?? null)) this._view = this.data?.view ?? null;
+      if (this._pageSelected(previous) !== this._pageSelected(this.data)) {
+        this._selectedId = this._pageSelected(this.data);
+      }
+    }
     const selected = this._currentSelected();
     if (selected !== this._draftNode) {
       this._draftNode = selected;
