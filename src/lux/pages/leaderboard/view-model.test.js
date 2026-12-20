@@ -22,6 +22,7 @@ function stubMessages() {
     lead: 'Lead',
     preview: 'Preview',
     dataAsOf: (text) => `As of ${text}`,
+    period: (days) => (days === 1 ? 'vs previous day' : `vs previous ${days} days`),
     notices: {
       sample: {title: 'Sample data', message: 'Sample message'},
       live: {title: 'Partial', message: (rows) => `Scan limit ${rows}`}
@@ -237,5 +238,45 @@ describe('toLeaderboardData filters', () => {
 
   it('builds the Admin link with the base path', () => {
     assert.equal(adminEditHref('', 'resume_learning'), '/admin?tab=widgets&query=key%3Aequals%3Aresume_learning');
+  });
+});
+
+describe('toLeaderboardData period and filtered flag', () => {
+  it('builds the KPI period text from the range length', () => {
+    const data = toLeaderboardData(null, withState({}), stubMessages(), {basePath: BASE});
+    assert.equal(data.kpis.periodText, 'vs previous 28 days');
+    const week = toLeaderboardData(null, withState({range: 'last-7'}), stubMessages(), {basePath: BASE});
+    assert.equal(week.kpis.periodText, 'vs previous 7 days');
+  });
+
+  it('counts a custom span inclusively and uses the singular for one day', () => {
+    const span = toLeaderboardData(null, withState({range: '2026-12-01..2026-12-10'}), stubMessages(), {basePath: BASE});
+    assert.equal(span.kpis.periodText, 'vs previous 10 days');
+    const one = toLeaderboardData(null, withState({range: '2026-12-10..2026-12-10'}), stubMessages(), {basePath: BASE});
+    assert.equal(one.kpis.periodText, 'vs previous day');
+  });
+
+  it('is not filtered at the defaults, and a loading or error table keeps the flag false', () => {
+    assert.equal(toLeaderboardData(null, withState({}), stubMessages(), {basePath: BASE}).table.filtered, false);
+    assert.equal(toLeaderboardData(null, withState({}), stubMessages(), {basePath: BASE, error: true}).table.filtered, false);
+  });
+
+  it('is filtered when any filter leaves its default, and ignores the order of the source and JTBD lists', () => {
+    const filtered = (patch) => toLeaderboardData(null, withState(patch), stubMessages(), {basePath: BASE}).table.filtered;
+    assert.equal(filtered({range: 'last-7'}), true);
+    assert.equal(filtered({range: '2026-12-01..2026-12-10'}), true);
+    assert.equal(filtered({type: 'action'}), true);
+    assert.equal(filtered({audience: 'internal'}), true);
+    assert.equal(filtered({sources: ['Customer Service']}), true);
+    assert.equal(filtered({sources: ['Now Learning', 'Customer Service', 'Store']}), true);
+    assert.equal(filtered({jtbd: ['learn', 'support']}), true);
+    assert.equal(filtered({test: true}), true);
+    assert.equal(filtered({quick: 'under'}), true);
+    assert.equal(filtered({sources: ['Customer Service', 'Now Learning']}), false);
+  });
+
+  it('is not filtered by the source mode or the open widget', () => {
+    const data = toLeaderboardData(null, withState({source: 'live', widget: 'nope'}), stubMessages(), {basePath: BASE});
+    assert.equal(data.table.filtered, false);
   });
 });

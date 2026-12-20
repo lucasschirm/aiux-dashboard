@@ -56,6 +56,26 @@ test('Clear filters clears the level and the search text', async ({page}) => {
   expect(await levelEvents()).toEqual([]);
 });
 
+test('Clear filters moves focus to the search box, which now holds no text', async ({page}) => {
+  await openStory(page, 'components-templates-logs-template--searching');
+  const search = root(page).getByRole('searchbox', {name: 'Filter messages'});
+  const clear = root(page).getByRole('button', {name: 'Clear filters'});
+  await clear.focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+});
+
+test('The empty table Clear filters action moves focus to the search box too', async ({page}) => {
+  await openStory(page, 'components-templates-logs-template--no-results');
+  const search = root(page).getByRole('searchbox', {name: 'Filter messages'});
+  // The empty table's action is the last Clear filters button (the toolbar's comes first).
+  const action = root(page).getByRole('button', {name: 'Clear filters'}).last();
+  await action.focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+});
+
 test('Sort change emits the column and direction, then flips on repeat', async ({page}) => {
   await openStory(page, DEFAULT);
   const events = await captureEvents(page, 'dbp-logs:sort-change');

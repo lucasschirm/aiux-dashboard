@@ -3,6 +3,7 @@ import './leaderboard-template.js';
 import {
   LEADERBOARD,
   LEADERBOARD_EMPTY,
+  LEADERBOARD_EMPTY_FILTERED,
   LEADERBOARD_EMPTY_TABLE,
   LEADERBOARD_ERROR,
   LEADERBOARD_LIVE,
@@ -39,6 +40,9 @@ export const LiveData = {args: {data: LEADERBOARD_LIVE}};
 export const RowSelected = {args: {data: LEADERBOARD_SELECTED}};
 
 export const EmptyTable = {args: {data: LEADERBOARD_EMPTY_TABLE}};
+
+// No rows under a filter that is off its default: the table offers Clear filters.
+export const EmptyFiltered = {args: {data: LEADERBOARD_EMPTY_FILTERED}};
 
 // The quick filter starts on Under-performing; the rows show only that group.
 export const QuickFilterSeeded = {args: {data: {...LEADERBOARD, initial: {...LEADERBOARD.initial, quickFilter: 'under'}}}};

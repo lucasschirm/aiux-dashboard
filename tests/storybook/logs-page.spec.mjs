@@ -61,6 +61,8 @@ test('Empty shows the no-match state, and clearing the filters restores the resu
 
   await root(page).getByRole('button', {name: 'Clear filters'}).first().click();
   expect((await navigations(page)).at(-1)).toEqual({path: '/logs', query: {}, shallow: true, replace: true});
+  // Focus moves to the search box, which reflects the reset text.
+  await expect(search(page)).toBeFocused();
   await expect(root(page).getByText('1,642 messages', {exact: true})).toBeVisible();
   const restored = await data(page);
   expect(restored.query).toBe('');

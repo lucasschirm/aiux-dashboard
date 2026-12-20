@@ -18,6 +18,9 @@ import {formatValue} from '../../shared/format.js';
 const FOCUS_RING =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
+// The search field's tag: Clear filters moves focus into its input (the control that shows the cleared text).
+const SEARCH_FIELD_TAG = 'x-2350307-dashboar-dashboard-boilerplate-search-field';
+
 // Search waits this long after the last keystroke before it emits.
 const SEARCH_DEBOUNCE_MS = 400;
 
@@ -119,7 +122,8 @@ export default class LogsTemplate extends AIUXElement {
     emit(this, 'dbp-logs:search', {query});
   }
 
-  // Clears the level and the search text; each change emits only if it changed something.
+  // Clears the level and the search text; each change emits only if it changed something. Clear filters removes
+  // the button that had focus (toolbar or empty table), so focus moves to the search box, which shows the cleared text.
   _clearFilters() {
     if (this._level !== null) {
       this._level = null;
@@ -129,6 +133,7 @@ export default class LogsTemplate extends AIUXElement {
       this._query = '';
       emit(this, 'dbp-logs:search', {query: ''});
     }
+    this.renderRoot.querySelector(SEARCH_FIELD_TAG)?.shadowRoot?.querySelector('input')?.focus();
   }
 
   _onSort(event) {

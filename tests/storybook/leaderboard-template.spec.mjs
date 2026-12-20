@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
-import {captureEvents, expectNoOverflow} from './support/components.mjs';
+import {captureEvents, expectNoOverflow, tabTo} from './support/components.mjs';
 
 const HOST = 'x-2350307-dashboar-dashboard-boilerplate-leaderboard-template';
 const FILTER_BAR = 'x-2350307-dashboar-dashboard-boilerplate-filter-bar';
@@ -345,4 +345,101 @@ test('A seed that arrives before the quick filter list applies once the list arr
   }, list);
   await expect(host(page).getByRole('radio', {name: /^Under-performing/})).toHaveAttribute('aria-checked', 'true');
   expect(await events()).toEqual([]);
+});
+
+const CLEAR = (page) => host(page).getByRole('button', {name: 'Clear filters', exact: true});
+
+test('EmptyFiltered offers Clear filters, and a click emits clear-filters with no detail', async ({page}) => {
+  await openStory(page, ID('empty-filtered'), {width: 1366});
+  await expect(host(page).getByText('No widgets match these filters', {exact: true})).toBeVisible();
+  const events = await captureEvents(page, 'dbp-leaderboard:clear-filters');
+  await CLEAR(page).click();
+  expect(await events()).toEqual([{}]);
+});
+
+test('Clear filters is a keyboard target: Tab reaches it with a visible focus ring and Enter emits once', async ({page}) => {
+  await openStory(page, ID('empty-filtered'), {width: 1366});
+  const events = await captureEvents(page, 'dbp-leaderboard:clear-filters');
+  await tabTo(page, CLEAR(page));
+  expect(await CLEAR(page).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  await page.keyboard.press('Enter');
+  expect(await events()).toEqual([{}]);
+});
+
+test('An empty table without an active filter shows no Clear filters action', async ({page}) => {
+  await openStory(page, ID('empty-table'), {width: 1366});
+  await expect(host(page).getByText('No widgets match these filters', {exact: true})).toBeVisible();
+  await expect(CLEAR(page)).toHaveCount(0);
+});
+
+test('At 390 the Clear filters action is a 44px target and the empty table does not overflow at 320', async ({page}) => {
+  await openStory(page, ID('empty-filtered'), {width: 390});
+  const box = await CLEAR(page).boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await openStory(page, ID('empty-filtered'), {width: 320});
+  await expectNoOverflow(page);
+});
+
+test('The period text in the Portfolio meta comes from the data, not from the template', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const setPeriod = (periodText) =>
+    host(page).evaluate(async (el, text) => {
+      el.data = {...el.data, kpis: {...el.data.kpis, periodText: text}};
+      await el.updateComplete;
+    }, periodText);
+  await setPeriod('vs previous day');
+  await expect(host(page).getByText('12 widgets · based on the filters above · vs previous day', {exact: true})).toBeVisible();
+  await setPeriod('vs previous 7 days');
+  await expect(host(page).getByText('12 widgets · based on the filters above · vs previous 7 days', {exact: true})).toBeVisible();
+  await setPeriod('');
+  await expect(host(page).getByText('12 widgets · based on the filters above', {exact: true})).toBeVisible();
+});
+
+// Sends rows back into an empty table, the way a reload after Clear filters does.
+const setRows = (page, rows, filtered = false) =>
+  host(page).evaluate(
+    async (el, [nextRows, nextFiltered]) => {
+      el.data = {...el.data, table: {...el.data.table, rows: nextRows, filtered: nextFiltered}};
+      await el.updateComplete;
+    },
+    [rows, filtered]
+  );
+const allWidgetsChip = (page) => host(page).getByRole('radio', {name: /^All widgets/});
+
+test('Clear filters keeps focus in the widget: once rows arrive, focus moves to the All widgets chip', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const rows = await host(page).evaluate((el) => el.data.table.rows);
+  await openStory(page, ID('empty-filtered'), {width: 1366});
+  await tabTo(page, CLEAR(page));
+  await page.keyboard.press('Enter');
+  // No rows yet: the button stays where it is.
+  await expect(CLEAR(page)).toBeFocused();
+  await setRows(page, rows);
+  await expect(CLEAR(page)).toHaveCount(0);
+  await expect(allWidgetsChip(page)).toBeFocused();
+});
+
+test('Rows arriving without a Clear filters press leave focus where it is', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const rows = await host(page).evaluate((el) => el.data.table.rows);
+  const live = host(page).getByRole('button', {name: 'Live data'});
+  await live.focus();
+  await setRows(page, rows.slice(0, 3));
+  await expect(live).toBeFocused();
+});
+
+test('A clear that leaves the table empty ends the wait: later rows do not take focus', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const rows = await host(page).evaluate((el) => el.data.table.rows);
+  await openStory(page, ID('empty-filtered'), {width: 1366});
+  await tabTo(page, CLEAR(page));
+  await page.keyboard.press('Enter');
+  // The page applies the reset, but nothing matches even without filters.
+  await setRows(page, [], false);
+  await expect(allWidgetsChip(page)).toBeFocused();
+  // Later the user works elsewhere; data that brings rows must not pull focus back.
+  const live = host(page).getByRole('button', {name: 'Live data'});
+  await live.focus();
+  await setRows(page, rows, false);
+  await expect(live).toBeFocused();
 });

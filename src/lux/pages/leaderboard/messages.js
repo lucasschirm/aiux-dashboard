@@ -23,6 +23,9 @@ export function messages() {
     lead: i18n.getMessage('Which cards users see, act on and finish, per widget, over the selected period.'),
     preview: i18n.getMessage('Preview'),
     dataAsOf: (text) => i18n.getMessage('Data as of {0}', [text]),
+    // Two complete messages: i18n.getMessage has no plural rule, so the count picks one.
+    period: (days) =>
+      days === 1 ? i18n.getMessage('vs previous day') : i18n.getMessage('vs previous {0} days', [formatValue(days, 'integer')]),
     notices: {
       sample: {
         title: i18n.getMessage('Sample data'),

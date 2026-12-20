@@ -4,7 +4,7 @@
 // embeds them (share texts, the rank average).
 import {encodeConditions} from '../../data/admin-query.js';
 import {MOCK_NOW} from '../../data/mock/now.js';
-import {rangeFromParam, rangePresets} from '../../data/range.js';
+import {DEFAULT_RANGE_TOKEN, rangeDays, rangeFromParam, rangePresets} from '../../data/range.js';
 import {HEALTH_KEYS, JTBD, LIVE_SCAN_LIMIT, SOURCES, WIDGET_TYPES} from '../../data/widgets-mock.js';
 
 export const QUICK_FILTERS = Object.freeze(['all', 'healthy', 'under', 'ignored', 'rejected', 'dormant', 'hidden', 'low']);
@@ -12,6 +12,18 @@ export const TYPES = Object.freeze(['all', ...WIDGET_TYPES]);
 export const AUDIENCE_VALUES = Object.freeze(['external', 'internal', 'all']);
 export const JTBD_VALUES = Object.freeze(JTBD);
 export const SOURCE_NAMES = SOURCES;
+/** Default of every filter URL key except source and widget (the page's schema and clear-filters read these). */
+export const DEFAULT_SOURCES = Object.freeze(['Now Learning', 'Customer Service']);
+export const DEFAULT_JTBD = Object.freeze(['learn']);
+export const FILTER_DEFAULTS = Object.freeze({
+  range: DEFAULT_RANGE_TOKEN,
+  type: 'all',
+  audience: 'external',
+  sources: DEFAULT_SOURCES,
+  jtbd: DEFAULT_JTBD,
+  test: false,
+  quick: 'all'
+});
 /** Ids of the filter-bar controls that are not selects, as the template reports them. */
 export const SOURCES_SELECT_ID = 'sources';
 export const JTBD_SELECT_ID = 'jtbd';
@@ -31,6 +43,22 @@ const HEALTH_TONE = Object.freeze({
 const DASH = '—';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+const sortedKey = (values) => [...values].sort().join('\u0000');
+
+// Whether a filter (range, type, audience, sources, JTBD, test traffic or quick filter) is off its default.
+// Source mode and the open widget are not filters.
+function isFiltered(state) {
+  return (
+    state.range !== FILTER_DEFAULTS.range ||
+    state.type !== FILTER_DEFAULTS.type ||
+    state.audience !== FILTER_DEFAULTS.audience ||
+    sortedKey(state.sources) !== sortedKey(FILTER_DEFAULTS.sources) ||
+    sortedKey(state.jtbd) !== sortedKey(FILTER_DEFAULTS.jtbd) ||
+    state.test === true ||
+    state.quick !== FILTER_DEFAULTS.quick
+  );
+}
 
 // The Admin link for one widget: its widget-table record filtered to its key. The Admin query codec writes `field:operator:value`.
 export function adminEditHref(basePath, key) {
@@ -83,8 +111,9 @@ function tableFor(result, state, m, basePath, sectionState) {
   const healthMap = Object.fromEntries(
     HEALTH_KEYS.map((key) => [key, {tone: HEALTH_TONE[key].badge, label: m.health[key].label}])
   );
+  const filtered = isFiltered(state);
   if (!result) {
-    return {state: sectionState, rows: [], quickFilters, healthMap, details: {}, note: ''};
+    return {state: sectionState, filtered, rows: [], quickFilters, healthMap, details: {}, note: ''};
   }
   const rows = result.rows.map((row) => ({
     id: row.id,
@@ -103,7 +132,7 @@ function tableFor(result, state, m, basePath, sectionState) {
   const details = Object.fromEntries(
     Object.entries(result.details).map(([id, detail]) => [id, detailFor(detail, basePath, m)])
   );
-  return {state: 'ready', rows, quickFilters, healthMap, details, note: m.table.note};
+  return {state: 'ready', filtered, rows, quickFilters, healthMap, details, note: m.table.note};
 }
 
 /**
@@ -116,6 +145,7 @@ function tableFor(result, state, m, basePath, sectionState) {
 export function toLeaderboardData(result, state, m, {basePath = '', error = false} = {}) {
   const sectionState = result ? 'ready' : error ? 'error' : 'loading';
   const live = state.source === 'live';
+  const range = rangeFromParam(state.range);
   const notice = live
     ? {type: 'warning', title: m.notices.live.title, message: m.notices.live.message(m.fmt.integer(LIVE_SCAN_LIMIT))}
     : {type: 'info', title: m.notices.sample.title, message: m.notices.sample.message};
@@ -135,7 +165,7 @@ export function toLeaderboardData(result, state, m, {basePath = '', error = fals
     },
     source: {mode: live ? 'live' : 'sample', notice},
     filters: {
-      range: rangeFromParam(state.range),
+      range,
       presets: rangePresets(m.presets),
       selects: [
         {
@@ -160,6 +190,7 @@ export function toLeaderboardData(result, state, m, {basePath = '', error = fals
     },
     kpis: {
       state: sectionState,
+      periodText: m.period(rangeDays(range)),
       items: result
         ? result.kpis.map((kpi) => ({
             label: m.kpi[kpi.key],

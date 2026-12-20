@@ -190,6 +190,9 @@ const BASE_FILTERS = {
 
 const section = (state, extra = {}) => ({state, ...extra});
 
+// The board's comparison period (the KPI deltas compare with the previous 30 days).
+const PERIOD_TEXT = 'vs previous 30 days';
+
 export const LEADERBOARD = {
   page: {
     breadcrumbs: [{label: 'Overview', href: 'overview'}, {label: 'Insights'}, {label: 'Leaderboard'}],
@@ -203,11 +206,12 @@ export const LEADERBOARD = {
     notice: {type: 'info', title: 'Sample data', message: "You're viewing sample data. Values are illustrative until the analytics source is connected."}
   },
   filters: BASE_FILTERS,
-  kpis: section('ready', {items: KPIS}),
+  kpis: section('ready', {items: KPIS, periodText: PERIOD_TEXT}),
   funnel: section('ready', {steps: FUNNEL, sideTiles: SIDE_TILES}),
   changes: section('ready', {items: CHANGES}),
   table: section('ready', {
     rows: ROWS,
+    filtered: false,
     quickFilters: QUICK_FILTERS,
     healthMap: HEALTH_MAP,
     details: DETAILS,
@@ -229,7 +233,7 @@ export const LEADERBOARD_LOADING = withStates('loading');
 
 export const LEADERBOARD_EMPTY = {
   ...withStates('empty'),
-  kpis: section('empty', {items: []}),
+  kpis: section('empty', {items: [], periodText: PERIOD_TEXT}),
   funnel: section('empty', {steps: [], sideTiles: []}),
   changes: section('empty', {items: []}),
   table: {...LEADERBOARD.table, rows: [], state: 'ready'}
@@ -261,3 +265,6 @@ export const LEADERBOARD_LIVE = {
 export const LEADERBOARD_SELECTED = {...LEADERBOARD, initial: {selectedId: 'learning_credits'}};
 
 export const LEADERBOARD_EMPTY_TABLE = {...LEADERBOARD, table: {...LEADERBOARD.table, rows: []}};
+
+// No rows because a filter is set (a source, JTBD, quick filter or range off its default): the table offers Clear filters.
+export const LEADERBOARD_EMPTY_FILTERED = {...LEADERBOARD, table: {...LEADERBOARD.table, rows: [], filtered: true}};

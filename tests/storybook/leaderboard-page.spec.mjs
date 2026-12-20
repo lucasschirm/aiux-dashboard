@@ -73,6 +73,49 @@ test('Empty shows the empty table for a filter set with no widgets', async ({pag
   expect((await data(page)).kpis.items.find((item) => item.format === 'percent').value).toBeNull();
 });
 
+test('Empty shows Clear filters, and clearing records the default query and restores the rows and page 1 of the view', async ({page}) => {
+  await openStory(page, story('empty'), {width: 1366});
+  expect((await data(page)).table.filtered).toBe(true);
+  // Enter on the button: the page resets, the rows return, and focus lands on the All widgets chip.
+  await template(page).getByRole('button', {name: 'Clear filters', exact: true}).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/leaderboard', query: {}, shallow: true, replace: false}
+  ]);
+  await expect(chip(page, 'All widgets')).toBeFocused();
+  await expect(template(page).getByText('No widgets match these filters', {exact: true})).toHaveCount(0);
+  const current = await data(page);
+  expect(current.table.rows.length).toBe(15);
+  expect(current.table.filtered).toBe(false);
+  expect(current.filters.sources.value).toEqual(['Now Learning', 'Customer Service']);
+  expect(current.filters.jtbd.value).toEqual(['learn']);
+  expect(current.filters.selects.find((select) => select.id === 'type').value).toBe('all');
+  await expect(chip(page, 'All widgets')).toHaveAttribute('aria-checked', 'true');
+  await expect(template(page).getByRole('button', {name: 'Clear filters', exact: true})).toHaveCount(0);
+});
+
+test('Clear filters resets the range and the quick filter and keeps the source mode', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await dispatchFilterBar(page, {range: {start: '2026-12-12', end: '2026-12-18', dynamicTimeRange: 'last-7'}});
+  await expect.poll(() => navigations(page)).toHaveLength(1);
+  await template(page).getByRole('button', {name: 'Live data'}).click();
+  await expect(template(page).getByText('Partial', {exact: true})).toBeVisible();
+  await chip(page, 'Under-performing').click();
+  await expect(chip(page, 'Under-performing')).toHaveAttribute('aria-checked', 'true');
+  expect(await navigations(page)).toHaveLength(3);
+  // The action shows only on an empty table, so this sends the template's clear event directly.
+  await template(page).evaluate((el) => {
+    el.dispatchEvent(new CustomEvent('dbp-leaderboard:clear-filters', {bubbles: true, composed: true, detail: {}}));
+  });
+  await expect.poll(() => navigations(page)).toHaveLength(4);
+  expect(await lastNavigation(page)).toEqual({path: '/leaderboard', query: {source: 'live'}, shallow: true, replace: false});
+  await expect(chip(page, 'All widgets')).toHaveAttribute('aria-checked', 'true');
+  const current = await data(page);
+  expect(current.source.mode).toBe('live');
+  expect(current.filters.range.dynamicTimeRange).toBe('last-28');
+  expect(current.table.rows.length).toBe(15);
+});
+
 test('Live shows the partial notice and the live source is marked in the template', async ({page}) => {
   await openStory(page, story('live'), {width: 1366});
   await expect(template(page).getByText('Partial', {exact: true})).toBeVisible();
@@ -173,6 +216,7 @@ test('Choosing a range from the filter bar records the range param', async ({pag
     {path: '/leaderboard', query: {range: 'last-7'}, shallow: true, replace: false}
   ]);
   expect((await data(page)).filters.range.dynamicTimeRange).toBe('last-7');
+  await expect(template(page).getByText(/ · vs previous 7 days$/)).toBeVisible();
 });
 
 test('A custom date span from the filter bar records the span as the range param', async ({page}) => {
@@ -181,6 +225,13 @@ test('A custom date span from the filter bar records the span as the range param
   await expect.poll(() => navigations(page)).toEqual([
     {path: '/leaderboard', query: {range: '2026-12-01..2026-12-10'}, shallow: true, replace: false}
   ]);
+  await expect(template(page).getByText(/ · vs previous 10 days$/)).toBeVisible();
+});
+
+test('The Portfolio meta compares with the previous 28 days at the default range, from the page data', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  expect((await data(page)).kpis.periodText).toBe('vs previous 28 days');
+  await expect(template(page).getByText('15 widgets · based on the filters above · vs previous 28 days', {exact: true})).toBeVisible();
 });
 
 test('Choosing a widget type records type in the URL and reloads the rows', async ({page}) => {
