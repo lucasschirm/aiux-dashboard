@@ -52,6 +52,14 @@ Use the `aiux-storybook-testing` skill to write and maintain these. A component 
 - Agents: `.claude/agents/` defines `task-orchestrator` (coordinates the work), `component-developer` (haiku), `component-reviewer` (sonnet) and `pr-reviewer` (opus); the process is in the build plan's *Execution process* and the rules in `docs/components/conventions.md`.
 - Visual check: `pnpm run test:visual` screenshots every component story at several widths in light and dark (`visual-results/`, git-ignored) and runs axe in dark mode.
 
+## Pages
+
+`src/lux/pages/<route>/page.js` are thin route pages: each extends `DashboardPage` (`src/lux/pages/shared/dashboard-page.js`), reads its state from the URL, loads mock data through an `async` service in `src/lux/data/` (static mock only, no platform calls), maps it with a pure view model and renders exactly one template. Strings live in the route's `messages.js`.
+
+- Rules, file set and gate: `docs/pages/conventions.md`. Build plan: `docs/superpowers/plans/2026-12-20-dashboard-pages.md`.
+- Services and view models are pure and tested with `node --test`; pages are rendered in Storybook as `Pages/<Name>` stories through their real loader (a stub router records `navigate` calls), so the smoke, axe and visual suites cover them.
+- The same agents do page work: `component-developer` builds a page task, `component-reviewer` reviews it.
+
 ## Commands
 
 ```bash
@@ -73,13 +81,13 @@ CI: `.github/workflows/storybook-tests.yml` runs lint, unit tests, and the Playw
 ## App Shell Defaults
 
 - `application.js` uses the shared `aiux-nav-layout` with the unified sidebar and user menu (`unifiedExperience: true`). Reuse the shell rather than copying Core UI components.
-- Other nav features (global Search/Browse menus, notifications, session controls, theme toggle, density picker) are on by default, so `application.js` doesn't list them. Keep the app-owned Home and Incidents items alongside the shared menus.
+- Other nav features (global Search/Browse menus, notifications, session controls, theme toggle, density picker) are on by default, so `application.js` doesn't list them. The app-owned items (Overview, Analytics, Leaderboard, Feed, Records, Manage, Logs) come from `src/lux/navigation.js`; keep them alongside the shared menus.
 - To turn a default feature off, add it to `features` in `application.js` as `false` (for example `notifications: false`). Platform permissions still govern privileged actions; menu visibility does not grant roles. Colors and shape are configured separately in `theme.js`.
 
 ## Verification and Generated Files
 
 - SDK installation success does not verify runtime access or rendering. Check authenticated SSR responses and browser behavior; an unauthenticated HTTP 302 only confirms an authentication redirect.
-- The starter Home and Incidents pages have no explicit page ACL decorators. Review intended page access before deployment; do not disable ACL checks to fix routing problems.
+- The dashboard pages have no explicit page ACL decorators. Review intended page access before deployment; do not disable ACL checks to fix routing problems.
 - Build output, `.aiux-runtime/`, `<srcDir>/pages/.widget-sandbox*/`, `storybook-static/`, `test-results/`, `playwright-report/`, `visual-results/`, `.storybook/.generated/`, and `.storybook/storybook.lock` are generated. `<srcDir>` is the value of `srcDir` in this app's `aiux.json` (scaffolded as `src/lux`). Git and ESLint exclude the runtime cache and sandbox directories; keep authored pages and widgets under all existing lint rules.
 
 ## Optional Local Karuna Checkout

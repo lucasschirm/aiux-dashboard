@@ -11,3 +11,60 @@ Verified on 2026-12-20 against `@servicenow/aiux` 23.41.7 (Task 0).
 3. **Shallow navigation only writes the URL.** `navigate(path, {shallow: true, query, replace})` commits the history entry and returns; loaders do not run. A non-shallow navigation fetches route data and re-runs loaders. (`inPlace: true` with `shallow` re-runs route data on the server without remounting; pages do not use it, because mock data is local.)
 4. **Back and forward re-run the loader.** The router's `popstate` handler calls a full `navigate(path, {pushState: false, query})` when the path or query differs, so the page receives new `loaderData`. Pages must adopt a changed `loaderData` (compare by identity in `willUpdate`) and must not add their own `popstate` listener.
 5. **Nested dynamic routes build.** `pages/records/page.js` next to `pages/records/[id]/page.js` builds (`pnpm run build`); the dynamic segment is emitted as `_id_` and read as `ctx.params.id`.
+
+## File set per route
+
+| File | Role | Imports allowed |
+|---|---|---|
+| `src/lux/data/<domain>-mock.js` | Seeded dataset (`createRandom(seed)`, timestamps from `MOCK_NOW`) | `src/lux/data/**` only |
+| `src/lux/data/<domain>-service.js` (+ `.test.js`) | `async` queries and mutations; awaits `mockLatency()` once per call; in-memory state registers with `registerStore` | `src/lux/data/**` only |
+| `src/lux/pages/<route>/messages.js` | `export function messages()` returning every page string as `i18n.getMessage('<literal>', [params])` | `@servicenow/aiux/aiux-services` |
+| `src/lux/pages/<route>/view-model.js` (+ `.test.js`) | Pure `to<Name>Data(result, state, messages, {basePath, loading, error})` → the template's `data` | none from `@servicenow/aiux` or `lit` |
+| `src/lux/pages/<route>/page.js` | `DashboardPage` subclass: schema, `loadResult`, `title`, `render()` of one template, event handlers | page base, messages, view model, service, template |
+| `src/lux/pages/<route>/<route>-page.stories.js` | `Pages/<Name>` stories via `pageStory(Page, {query, params, pagePath})` | `@playbook/story` |
+| `tests/storybook/<route>-page.spec.mjs` | Behaviour spec | `./support/story.mjs`, `./support/pages.mjs` |
+
+Pure modules are what `node --test` can load: `@servicenow/aiux/aiux-services` throws "document is not defined" under node.
+
+## Page rules
+
+- `render()` returns exactly one template element with `.data=${toXData(...)}` and the template's event listeners. No other markup, classes or styles (`:host{display:contents}` comes from `DashboardPage`).
+- URL state: the schema lists every key from the brief's routes table for the route. Filter/search changes push, typing and view/node selection replace (`setUrlState(patch, {replace: true})`); a non-`page` change resets `page` to 1.
+- Local state (presentation only) lives in the template; the page never mirrors it.
+- Never `Date.now()`, `window`, `document` or `localStorage` in services, view models or loaders. Per-viewer preferences: `connectedCallback` behind `isServer`, `try/catch`.
+- App links in data are `${basePath}/<route>`; templates pass them through `safeHref`.
+- The page handles every event its template emits. An event that needs no data change still gets a handler comment explaining why (for example, Analytics `topic-change` stays in the template).
+
+## Story set and spec per page
+
+Stories: `Default`, `DeepLinked`, `Empty`, `InvalidUrl`, plus the page-specific ones in the plan. Spec: the common tests in the plan's *Page tasks — common shape* plus the page's own. Read recorded navigations with `navigations(page)` and the template's current data with `templateData(page, tag)`.
+
+## Gate per page
+
+```bash
+pnpm exec eslint src/lux/pages/<route> src/lux/data tests/storybook/<route>-page.spec.mjs
+node --test "src/lux/pages/<route>/**/*.test.js" "src/lux/data/<domain>*.test.js"
+PW_REUSE_STORYBOOK=1 pnpm exec playwright test tests/storybook/<route>-page.spec.mjs --workers=2 --output=test-results/<route>
+PW_REUSE_STORYBOOK=1 pnpm exec playwright test tests/storybook/all-stories.spec.mjs -g "pages-<route>--" --workers=2 --output=test-results/<route>s
+PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -g "pages-<route>--" --workers=2 --output=test-results/<route>v
+```
+
+## DashboardPage contract
+
+`src/lux/pages/shared/dashboard-page.js`, extended by every route page.
+
+| Member | Kind | Meaning |
+|---|---|---|
+| `static urlSchema` | subclass | `UrlSchema` for `readUrlState` / `toUrlQuery`; every key is a lower-case URL param |
+| `static async loadResult(state, {params, basePath})` | subclass | Calls the route's service; may reject |
+| `static title()` | subclass | `i18n.getMessage('<Page>')`; set as the document title in `firstUpdated` (WCAG 2.4.2) |
+| `static async loader(ctx)` | base | `{state, result, error, params, basePath, pagePath}`; a rejected `loadResult` gives `result: null, error: true`, never a throw |
+| `state`, `result`, `loadError`, `loading`, `params`, `basePath`, `pagePath` | base, reactive | Adopted from `loaderData` whenever its identity changes, then updated by `setUrlState` / `reload` |
+| `setUrlState(patch, {replace = false})` | base | Merges the patch, resets `page` to 1 when another key changes, `navigate(pagePath, {shallow: true, replace, query})`, then `reload()` |
+| `reload()` | base | Re-runs `loadResult` through `createLatest()`: only the newest call may set `result`; a current rejection sets `loadError` and keeps the previous `result` |
+
+Further rules:
+
+- Tag `x-2350307-dashboar-dashboard-boilerplate-<route>-page`, decorated `@global(false)` (from `decorators` in `@servicenow/aiux/aiux-components-core`).
+- Raw numbers and ISO dates go to the template unformatted; templates format them.
+- While a reload runs the previous data stays on screen unchanged; only the first load of a page uses the templates' loading states (`loading` is exposed but not mapped to section states).

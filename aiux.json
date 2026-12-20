@@ -3,7 +3,7 @@
   "projectId": "x-2350307-dashboar-dashboard-boilerplate",
   "basename": "dashboard-boilerplate",
   "srcDir": "src/lux",
-  "landing": "/home",
+  "landing": "/overview",
   "createAnalyticsApp": true,
   "development": {
     "token": ""

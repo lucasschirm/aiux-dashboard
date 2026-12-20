@@ -62,16 +62,22 @@ runtime requests it. Add an empty stub whenever the runtime requests a missing
   `z.any()` as the dev server does. `.parse()` on them would throw. Only matters
   once a visualisation story exists; fix the stub then.
 
+## Route pages
+
+A page takes its data from `static loader(ctx)` through `this.loaderData`, a
+getter over `window.__COMPONENT_DATA__[localName]`. Storybook never runs the
+runtime, so `pageStory()` (`.storybook/story-helpers.mjs`) calls the loader in
+a story loader and hands the result to the element with the public
+`setLoaderData(data)` before it connects. `navigate()` would do a full page load
+without a router, so `.storybook/preview.js` installs a stub with
+`setGlobalRouter` that records each call in `window.__aiuxMocks.navigations`.
+Details: `docs/pages/conventions.md` (Routing facts).
+
 ## Not supported yet
 
-Do not write stories or specs for these until the harness supports them. The
-harness has no hook for either.
+Do not write stories or specs for this until the harness supports it. The
+harness has no hook for it.
 
-- **Route pages (`page.js`).** A page takes its data from `static loader(ctx)`
-  through `this.loaderData`. On the client that reads
-  `window.__COMPONENT_DATA__[localName]` (`node_modules/@servicenow/aiux/components/core/src/index.js`, around lines 1744-1760). Storybook never runs the loader
-  and never sets that global, so a page story would render with no data.
-  Pages also mount components that make their own platform calls.
 - **Layouts (`aiux-app-layout`).** `AIUXAppLayoutElement.connectedCallback` calls
   `registerFetchInterceptor(...)` (around lines 2400 and 2477 of the same file).
   The interceptor is a single slot (`components/core/src/aiux-fetch.js`,
