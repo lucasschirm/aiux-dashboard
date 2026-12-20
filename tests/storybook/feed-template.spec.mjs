@@ -81,6 +81,16 @@ test('Once a preview starts, focus moves to the search combobox', async ({page})
   await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toBeFocused();
 });
 
+test('A preview the page sets on its own leaves focus where it is', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const tableView = host(page).getByRole('button', {name: 'Table', exact: true});
+  await tableView.focus();
+  await setData(page, {preview: {user: 'onecx_user018'}});
+  await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toHaveCount(0);
+  await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).not.toBeFocused();
+  await expect(tableView).toBeFocused();
+});
+
 test('Previewing shows the degraded intent notice', async ({page}) => {
   await openStory(page, ID('previewing'), {width: 1366});
   await expect(host(page).getByRole('alert').filter({hasText: 'Intent matching is off'})).toBeVisible();

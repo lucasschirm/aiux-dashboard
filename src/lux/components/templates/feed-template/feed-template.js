@@ -224,10 +224,12 @@ export default class FeedTemplate extends AIUXElement {
 
   updated(changed) {
     super.updated(changed);
-    // A preview change removes the control that had focus (a user tile or Back to my feed). Focus moves to the
-    // search combobox, which stays on the page in both states.
+    // A preview change the user made here removes the control that had focus (a user tile or Back to my feed).
+    // Focus then moves to the search combobox, which stays on the page in both states. A change the page makes on
+    // its own (first data, URL or history) leaves focus where it is.
     const current = this.data?.preview?.user ?? null;
-    if (this._lastPreview !== undefined && this._lastPreview !== current) {
+    if (this._focusOnPreview && this._lastPreview !== undefined && this._lastPreview !== current) {
+      this._focusOnPreview = false;
       const combo = this.renderRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-combobox');
       combo?.renderRoot?.querySelector('input')?.focus();
     }
@@ -245,6 +247,7 @@ export default class FeedTemplate extends AIUXElement {
   }
 
   onPreview(user) {
+    this._focusOnPreview = true;
     emit(this, 'dbp-feed:preview-change', {user});
   }
 
