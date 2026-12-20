@@ -71,6 +71,7 @@ pnpm run storybook
 pnpm run test:unit
 pnpm run test:stories
 pnpm run test:visual
+pnpm run test:app   # real-app smoke: needs `pnpm dev` running and APP_USER / APP_PASSWORD for the instance
 pnpm test
 ```
 

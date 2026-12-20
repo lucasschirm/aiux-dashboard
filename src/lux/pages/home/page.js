@@ -1,7 +1,8 @@
 import {nothing, css} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
-import {navigate} from '@servicenow/aiux/aiux-client';
+import {navigate, getGlobalRouter} from '@servicenow/aiux/aiux-client';
+import {redirectFor} from '../../navigation.js';
 
 const {global} = decorators;
 
@@ -16,8 +17,20 @@ export default class HomePage extends AIUXElement {
     }
   `;
 
+  static async loader(ctx) {
+    return {basePath: ctx.basePath ?? ''};
+  }
+
+  // A direct load of /home reaches this page before the app router is ready;
+  // `navigate` would then fall back to a full load of the path without the app's
+  // base path, so the redirect uses the base path itself in that case.
   firstUpdated() {
-    navigate('/overview', {replace: true});
+    const target = redirectFor('/home');
+    if (getGlobalRouter()) {
+      navigate(target, {replace: true});
+    } else {
+      window.location.replace(`${this.loaderData?.basePath ?? ''}${target}`);
+    }
   }
 
   render() {

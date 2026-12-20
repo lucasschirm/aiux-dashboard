@@ -56,3 +56,19 @@ export function withActive(items, pagePath) {
     return {...item, active: index === activeIndex};
   });
 }
+
+// Old app paths and where they live now. /home was the scaffold's landing page.
+const REDIRECTS = Object.freeze({'/home': '/overview'});
+
+/**
+ * The app path a navigation to `appPath` should go to instead, or undefined.
+ * Used by application.js `navigate()` (client navigations) and the /home page
+ * (a direct load).
+ * @param {string|undefined} appPath
+ * @returns {string|undefined}
+ */
+export function redirectFor(appPath) {
+  if (typeof appPath !== 'string') return undefined;
+  const path = appPath.length > 1 ? appPath.replace(/\/+$/, '') : appPath;
+  return REDIRECTS[path];
+}

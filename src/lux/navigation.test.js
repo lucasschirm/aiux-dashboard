@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {NAV_ITEMS, withActive} from './navigation.js';
+import {NAV_ITEMS, redirectFor, withActive} from './navigation.js';
 
 const TITLES = {
   overview: 'Overview',
@@ -91,3 +91,12 @@ test('every page item hides the shell toolbar, because the templates render thei
   assert.ok(items.length > 0);
   for (const item of items) assert.equal(item.hideToolbar, true, item.action.path);
 });
+
+test('redirectFor sends /home to /overview and leaves other paths alone', () => {
+  assert.equal(redirectFor('/home'), '/overview');
+  assert.equal(redirectFor('/home/'), '/overview');
+  assert.equal(redirectFor('/overview'), undefined);
+  assert.equal(redirectFor('/homework'), undefined);
+  assert.equal(redirectFor(undefined), undefined);
+});
+

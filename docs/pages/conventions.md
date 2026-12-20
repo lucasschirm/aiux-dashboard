@@ -72,3 +72,8 @@ Further rules:
 - Plurals: `i18n.getMessage` only substitutes `{0}` placeholders (no ICU plural). Write two complete messages, one for a count of 1 and one for the rest, and pick one by count in `messages.js` (`count === 1 ? i18n.getMessage('Compared with the previous day') : i18n.getMessage('Compared with the previous {0} days', [count])`). Never build a sentence from fragments.
 - Raw numbers and ISO dates go to the template unformatted; templates format them. A number embedded in a composed sentence ("733 answered · 30 users") is formatted in `messages.js` with `formatValue` from `src/lux/components/shared/format.js`, never in the pure view model.
 - While a reload runs the previous data stays on screen unchanged; only the first load of a page uses the templates' loading states (`loading` is exposed but not mapped to section states).
+
+## Real-app smoke
+
+`pnpm run test:app` (`playwright.app.config.mjs`, `tests/app/`) drives the running app: start `pnpm dev` (port 8029, platform calls pass through to the instance), then run it with `APP_USER` and `APP_PASSWORD` set in the environment (never in a file in the repo). It deep-links every route in the routes table, checks the template received the URL state, uses the sidebar, and checks Back. Add a deep link there for any new route or URL key. It is not part of `pnpm test` because it needs the instance.
+
