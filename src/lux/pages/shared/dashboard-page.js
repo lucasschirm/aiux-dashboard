@@ -56,6 +56,28 @@ export const DashboardPage = (Base) => class extends Base {
   }
 
   /**
+   * URL keys whose value changes what `loadResult` returns. A change to any other
+   * key (a drawer row, a selected node, a tab of data already loaded) updates the
+   * URL and `state` without reloading and without resetting `page`. null: every
+   * key affects the data.
+   * @type {string[]|null}
+   */
+  static dataKeys = null;
+
+  /**
+   * Returns `state` with values the loaded `result` shows to be invalid replaced
+   * by their defaults (an unknown widget id, record node or saved view), so a
+   * hand-edited URL value is not written back by the next push. Runs before every
+   * push; keys set by that push are kept as given. Default: unchanged.
+   * @param {Record<string, any>} state
+   * @param {any} _result
+   * @returns {Record<string, any>}
+   */
+  static canonicalState(state, _result) {
+    return state;
+  }
+
+  /**
    * Route loader. Never throws: a failed load returns `error: true`. The
    * runtime's standalone self-run calls it unbound; without a page class there is
    * nothing to load, so it returns an empty error result.
@@ -116,25 +138,28 @@ export const DashboardPage = (Base) => class extends Base {
 
   /**
    * Merges `patch` into the state, writes the URL (shallow) when the URL
-   * changes, and reloads. Changing any key other than `page` resets `page` to 1
-   * unless the patch sets it.
+   * changes, and reloads when a data key changed (see `dataKeys`) or nothing
+   * changed (a refresh). Changing a data key other than `page` resets `page` to 1
+   * unless the patch sets it. Values `canonicalState` rejects are not written.
    * @param {Record<string, any>} patch
    * @param {{replace?: boolean}} [options]
    */
   async setUrlState(patch, {replace = false} = {}) {
-    const schema = this.constructor.urlSchema;
-    const changesOtherKey = Object.keys(patch).some(
-      (key) => key !== 'page' && !sameValue(this.state[key], patch[key])
-    );
-    const next = {...this.state, ...patch};
-    if ('page' in schema && !('page' in patch) && changesOtherKey) next.page = 1;
+    const Page = this.constructor;
+    const schema = Page.urlSchema;
+    const isDataKey = (key) => Page.dataKeys === null || Page.dataKeys.includes(key);
+    const changed = Object.keys(patch).filter((key) => !sameValue(this.state[key], patch[key]));
+    const next = {...Page.canonicalState({...this.state}, this.result), ...patch};
+    if ('page' in schema && !('page' in patch) && changed.some((key) => key !== 'page' && isDataKey(key))) {
+      next.page = 1;
+    }
     const before = toUrlQuery(this.state, schema);
     const query = toUrlQuery(next, schema);
     this.state = next;
     if (!sameQuery(before, query)) {
       navigate(this.pagePath, {shallow: true, replace, query});
     }
-    await this.reload();
+    if (changed.length === 0 || changed.some(isDataKey)) await this.reload();
   }
 
   /** Reloads the current state. Only the newest reload may set the result. */

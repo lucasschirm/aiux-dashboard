@@ -184,3 +184,26 @@ test('the base path is the app path in the loader data', async ({page}) => {
   );
   expect(basePath).toBe(BASE_PATH);
 });
+
+const loads = async (page) => Number(await demo(page).getByTestId('loads').textContent());
+
+test('A change to a key outside dataKeys writes the URL without reloading or resetting the page', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  const before = await loads(page);
+  await demo(page).getByRole('button', {name: 'Pick the first entry'}).click();
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/demo', query: {level: 'b', page: '2', pick: 'Entry 12'}, shallow: true, replace: true}
+  ]);
+  await demo(page).getByRole('button', {name: 'Next page'}).click();
+  await expect(demo(page).getByText('Page 3 of 3', {exact: true})).toBeVisible();
+  // The pick caused no load; the page change caused exactly one.
+  expect(await loads(page)).toBe(before + 1);
+});
+
+test('A value canonicalState rejects is not written back by the next push', async ({page}) => {
+  await openStory(page, story('junk-pick'));
+  await levelA(page).click();
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/demo', query: {level: 'a'}, shallow: true, replace: false}
+  ]);
+});

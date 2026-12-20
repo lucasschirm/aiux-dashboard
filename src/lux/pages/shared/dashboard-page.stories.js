@@ -27,14 +27,26 @@ class DemoPage extends DashboardPage(AIUXElement) {
     level: {type: 'enum', values: ['a', 'b'], default: null},
     q: {type: 'string', default: ''},
     page: {type: 'int', default: 1, min: 1},
-    fail: {type: 'bool', default: false}
+    fail: {type: 'bool', default: false},
+    // A presentation key: which entry is highlighted. It never changes the data.
+    pick: {type: 'string', default: ''}
   };
+
+  static dataKeys = ['level', 'q', 'page', 'fail'];
+
+  // An entry that is not on the current page is not a valid pick.
+  static canonicalState(state, result) {
+    return result?.items?.includes(state.pick) ? state : {...state, pick: ''};
+  }
+
+  static loads = 0;
 
   static title() {
     return i18n.getMessage('Demo page');
   }
 
   static async loadResult(state) {
+    DemoPage.loads += 1;
     await mockLatency();
     if (state.fail) throw new Error('Demo load failed');
     const matching = ENTRIES.filter(
@@ -71,7 +83,11 @@ class DemoPage extends DashboardPage(AIUXElement) {
         <button type="button" @click=${() => this.setUrlState({fail: true})}>
           ${i18n.getMessage('Break the next load')}
         </button>
+        <button type="button" @click=${() => this.setUrlState({pick: result.items[0] ?? ''}, {replace: true})}>
+          ${i18n.getMessage('Pick the first entry')}
+        </button>
         <p>${i18n.getMessage('Page {0} of {1}', [result.page, result.pageCount])}</p>
+        <p data-testid="loads">${DemoPage.loads}</p>
         ${this.loadError
           ? html`<p role="alert">${i18n.getMessage('Could not load the entries.')}</p>`
           : nothing}
@@ -105,3 +121,6 @@ export const LoadError = {...demo({fail: 'true'})};
 // Latency: the first value is this story's own loader call; the two searches
 // that follow are slow, then fast. A stale response must not overwrite the newer one.
 export const Race = {...demo({}, [0, 400, 0])};
+
+// A hand-edited pick that is not on the page: the page shows no pick and never writes it back.
+export const JunkPick = {...demo({pick: 'Entry 99'})};

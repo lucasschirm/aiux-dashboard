@@ -10,9 +10,9 @@ Verified on 2026-12-20 against `@servicenow/aiux` 23.41.7 (Task 0).
 2. **`navigate()` needs a router.** Without a global router, `navigate` from `@servicenow/aiux/aiux-client` falls back to `window.location.href = path` (a full page load). Storybook installs a stub with `setGlobalRouter` in `.storybook/preview.js` that records each call (`{path, query, shallow, replace}`) in `window.__aiuxMocks.navigations`, reset before every story, and never changes the iframe URL.
 3. **Shallow navigation only writes the URL.** `navigate(path, {shallow: true, query, replace})` commits the history entry and returns; loaders do not run. A non-shallow navigation fetches route data and re-runs loaders. (`inPlace: true` with `shallow` re-runs route data on the server without remounting; pages do not use it, because mock data is local.)
 4. **Back and forward re-run the loader.** The router's `popstate` handler calls a full `navigate(path, {pushState: false, query})` when the path or query differs, so the page receives new `loaderData`. Pages must adopt a changed `loaderData` (compare by identity in `willUpdate`) and must not add their own `popstate` listener.
+5. **Nested dynamic routes build.** `pages/records/page.js` next to `pages/records/[id]/page.js` builds (`pnpm run build`); the dynamic segment is emitted as `_id_` and read as `ctx.params.id`.
 6. **The build only routes a `page.js` whose class visibly extends a page base.** `findPages` in the SDK tests the file text against `class X extends AIUXElement` (or `AIUXDashboard`, `AIUXComposedPage`) or `class X extends Mixin(AIUXElement)`; any other `page.js` is skipped silently as a helper. So `DashboardPage` is a mixin and every page reads `export default class LogsPage extends DashboardPage(AIUXElement)`. Found by `pnpm run build` (Storybook renders pages either way), which is why the build is part of every page gate.
 7. **The runtime floor.** `pnpm run build` fails when a page uses a component attribute or property that no production zone serves yet (`[platform] … not served by the floor`, data in `node_modules/@servicenow/aiux/core/sdk/vendor/runtime-floor.json`). Use the floor-served alternative (e.g. node-map `node-component-tag` instead of per-node `component` + `allowedComponentTags`) or drop the feature with a comment.
-5. **Nested dynamic routes build.** `pages/records/page.js` next to `pages/records/[id]/page.js` builds (`pnpm run build`); the dynamic segment is emitted as `_id_` and read as `ctx.params.id`.
 
 ## File set per route
 
@@ -64,6 +64,8 @@ PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -
 | `static async loader(ctx)` | base | `{state, result, error, params, basePath, pagePath}`; a rejected `loadResult` gives `result: null, error: true`, never a throw |
 | `state`, `result`, `loadError`, `loading`, `params`, `basePath`, `pagePath` | base, reactive | Adopted from `loaderData` whenever its identity changes, then updated by `setUrlState` / `reload` |
 | `setUrlState(patch, {replace = false})` | base | Merges the patch, resets `page` to 1 when another key changes, `navigate(pagePath, {shallow: true, replace, query})`, then `reload()` |
+| `static dataKeys` | subclass, optional | URL keys that change what `loadResult` returns; a change to any other key (drawer row, selected node, a tab of data already loaded) writes the URL without reloading or resetting `page`. Default `null`: every key |
+| `static canonicalState(state, result)` | subclass, optional | Returns `state` with values the loaded result proves invalid (unknown widget id, node, saved view) set to their defaults; runs before every push so a hand-edited value is never written back |
 | `reload()` | base | Re-runs `loadResult` through `createLatest()`: only the newest call may set `result`; a current rejection sets `loadError` and keeps the previous `result` |
 
 Further rules:
