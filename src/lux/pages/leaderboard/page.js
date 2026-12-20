@@ -1,0 +1,124 @@
+// Leaderboard route (/leaderboard). Reads its state from the URL, loads the widget
+// result through the mock service and hands it to the leaderboard template.
+// Renders the template and nothing else.
+import {html} from 'lit';
+import {customElement} from 'lit/decorators.js';
+import {decorators} from '@servicenow/aiux/aiux-components-core';
+import {DashboardPage} from '../shared/dashboard-page.js';
+import '../../components/templates/leaderboard-template/leaderboard-template.js';
+import {loadLeaderboard} from '../../data/widgets-service.js';
+import {DEFAULT_RANGE_TOKEN, rangeFromParam, rangeToParam} from '../../data/range.js';
+import {messages} from './messages.js';
+import {
+  AUDIENCE_VALUES,
+  JTBD_SELECT_ID,
+  JTBD_VALUES,
+  QUICK_FILTERS,
+  SOURCE_NAMES,
+  SOURCES_SELECT_ID,
+  TEST_SELECT_ID,
+  toLeaderboardData,
+  TYPES
+} from './view-model.js';
+
+const {global} = decorators;
+
+const SOURCE_MODES = ['sample', 'live'];
+const DEFAULT_SOURCES = ['Now Learning', 'Customer Service'];
+const DEFAULT_JTBD = ['learn'];
+
+/** Keeps the values a multi-select reports that the schema knows, in the order it reports them. */
+const known = (values, allowed) => (Array.isArray(values) ? values.filter((value) => allowed.includes(value)) : []);
+
+@customElement('x-2350307-dashboar-dashboard-boilerplate-leaderboard-page')
+@global(false)
+export default class LeaderboardPage extends DashboardPage {
+  static urlSchema = {
+    range: {type: 'string', default: DEFAULT_RANGE_TOKEN, normalize: (value) => rangeToParam(rangeFromParam(value))},
+    source: {type: 'enum', values: SOURCE_MODES, default: 'sample'},
+    quick: {type: 'enum', values: [...QUICK_FILTERS], default: 'all'},
+    widget: {type: 'string', default: ''},
+    type: {type: 'enum', values: [...TYPES], default: 'all'},
+    audience: {type: 'enum', values: [...AUDIENCE_VALUES], default: 'external'},
+    sources: {type: 'list', values: [...SOURCE_NAMES], default: [...DEFAULT_SOURCES]},
+    jtbd: {type: 'list', values: [...JTBD_VALUES], default: [...DEFAULT_JTBD]},
+    test: {type: 'bool', default: false}
+  };
+
+  static title() {
+    return messages().title;
+  }
+
+  static async loadResult(state) {
+    return loadLeaderboard({
+      range: rangeFromParam(state.range),
+      source: state.source,
+      filters: {
+        type: state.type,
+        audience: state.audience,
+        sources: state.sources,
+        jtbd: state.jtbd,
+        test: state.test
+      }
+    });
+  }
+
+  // Source is URL state: it changes which data loads, and a choice pushes history.
+  onSourceChange = (event) => {
+    const value = event.detail?.value;
+    if (SOURCE_MODES.includes(value)) return this.setUrlState({source: value});
+    return undefined;
+  };
+
+  // The filter bar's range, the selects, the two multi-selects and test traffic change which data
+  // loads, so they are URL state (a choice pushes history).
+  onFilterChange = (event) => {
+    const detail = event.detail ?? {};
+    switch (detail.id) {
+      case 'range': {
+        const range = rangeToParam(detail.value);
+        return range ? this.setUrlState({range}) : undefined;
+      }
+      case 'type':
+        return TYPES.includes(detail.value) ? this.setUrlState({type: detail.value}) : undefined;
+      case 'audience':
+        return AUDIENCE_VALUES.includes(detail.value) ? this.setUrlState({audience: detail.value}) : undefined;
+      case SOURCES_SELECT_ID:
+        return this.setUrlState({sources: known(detail.value, SOURCE_NAMES)});
+      case JTBD_SELECT_ID:
+        return this.setUrlState({jtbd: known(detail.value, JTBD_VALUES)});
+      case TEST_SELECT_ID:
+        return this.setUrlState({test: detail.value === true});
+      default:
+        return undefined;
+    }
+  };
+
+  // The quick filter narrows the table in the template, but the URL keeps it so a link opens the same
+  // view. It is a choice of the view, so it replaces the history entry.
+  onQuickFilterChange = (event) => {
+    const value = event.detail?.value;
+    if (QUICK_FILTERS.includes(value)) return this.setUrlState({quick: value}, {replace: true});
+    return undefined;
+  };
+
+  // The drawer's row is URL state: opening a row or closing the drawer records it with replace.
+  onDetailChange = (event) => {
+    const id = event.detail?.id;
+    return this.setUrlState({widget: typeof id === 'string' ? id : ''}, {replace: true});
+  };
+
+  render() {
+    const data = toLeaderboardData(this.result, this.state, messages(), {
+      basePath: this.basePath,
+      error: this.loadError
+    });
+    return html`<x-2350307-dashboar-dashboard-boilerplate-leaderboard-template
+      .data=${data}
+      @dbp-leaderboard:source-change=${this.onSourceChange}
+      @dbp-leaderboard:filter-change=${this.onFilterChange}
+      @dbp-leaderboard:quick-filter-change=${this.onQuickFilterChange}
+      @dbp-leaderboard:detail-change=${this.onDetailChange}
+    ></x-2350307-dashboar-dashboard-boilerplate-leaderboard-template>`;
+  }
+}
