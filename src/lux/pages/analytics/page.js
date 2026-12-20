@@ -24,6 +24,9 @@ export default class AnalyticsPage extends DashboardPage(AIUXElement) {
     users: {type: 'enum', values: [...USERS], default: 'all'}
   };
 
+  // `loadAnalytics` returns every tab's section, so `tab` changes only which one shows: it writes the URL without a reload.
+  static dataKeys = ['range', 'users'];
+
   static title() {
     return i18n.getMessage('Analytics');
   }

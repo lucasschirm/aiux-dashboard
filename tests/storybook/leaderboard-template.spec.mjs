@@ -443,3 +443,18 @@ test('A clear that leaves the table empty ends the wait: later rows do not take 
   await setRows(page, rows, false);
   await expect(live).toBeFocused();
 });
+
+test('One widget in the portfolio meta reads in the singular, with and without the period text', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  // Keep one row of the default data: the count is the table's rows, the period text comes from kpis.
+  await host(page).evaluate((el) => {
+    const rows = el.data.table.rows.slice(0, 1);
+    el.data = {...el.data, table: {...el.data.table, rows}};
+  });
+  await expect(host(page).getByText('1 widget · based on the filters above · vs previous 30 days', {exact: true})).toBeVisible();
+  await expect(host(page).getByText('1 widgets', {exact: false})).toHaveCount(0);
+  await host(page).evaluate((el) => {
+    el.data = {...el.data, kpis: {...el.data.kpis, periodText: ''}};
+  });
+  await expect(host(page).getByText('1 widget · based on the filters above', {exact: true})).toBeVisible();
+});

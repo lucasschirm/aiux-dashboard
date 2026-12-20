@@ -20,7 +20,11 @@ export function messages() {
     heading: i18n.getMessage('Conversation analytics'),
     lead: i18n.getMessage('Conversations, agent activity, tool performance and user outcomes for the selected cohort.'),
     dataThrough: (text) => i18n.getMessage('Data through {0}', [text]),
-    dataQuality: (count) => i18n.getMessage('Data quality: {0} notices', [count]),
+    // Two complete messages per count form: i18n.getMessage has no plural rule.
+    dataQuality: (count) =>
+      count === 1
+        ? i18n.getMessage('Data quality: 1 notice')
+        : i18n.getMessage('Data quality: {0} notices', [formatValue(count, 'integer')]),
     period: (start, endExclusive) =>
       i18n.getMessage('Applied period (UTC): {0} 00:00 to {1} 00:00 (end exclusive)', [start, endExclusive]),
     refresh: i18n.getMessage('Refresh'),
@@ -52,7 +56,10 @@ export function messages() {
       activeUsersSub: i18n.getMessage('Distinct users in the loaded cohort'),
       flow1: i18n.getMessage('Started flow 1 (resolve)'),
       flow2: i18n.getMessage('Started flow 2 (case)'),
-      flowSub: (agent, users) => i18n.getMessage('{0} · {1} users', [agent, users]),
+      flowSub: (agent, users) =>
+        users === 1
+          ? i18n.getMessage('{0} · 1 user', [agent])
+          : i18n.getMessage('{0} · {1} users', [agent, formatValue(users, 'integer')]),
       asked: i18n.getMessage('Asked a question'),
       askedSub: i18n.getMessage('Users with a run by either agent')
     },
@@ -61,7 +68,10 @@ export function messages() {
       note: i18n.getMessage('Rates use answered questions as the denominator'),
       rateHelp: i18n.getMessage('Rates use answered questions as the denominator.'),
       asked: i18n.getMessage('Questions asked'),
-      askedSub: (answered, users) => i18n.getMessage('{0} answered · {1} users', [answered, users]),
+      askedSub: (answered, users) =>
+        users === 1
+          ? i18n.getMessage('{0} answered · 1 user', [formatValue(answered, 'integer')])
+          : i18n.getMessage('{0} answered · {1} users', [formatValue(answered, 'integer'), formatValue(users, 'integer')]),
       resolved: i18n.getMessage('Resolved'),
       resolvedSub: i18n.getMessage('“This resolved my issue”'),
       createCase: i18n.getMessage('Create a case'),
@@ -151,7 +161,9 @@ export function messages() {
     agents: {
       heading: i18n.getMessage('Agent performance'),
       description: (count) =>
-        i18n.getMessage('{0} distinct conversations. Agent counts overlap and must not be summed.', [count]),
+        count === 1
+          ? i18n.getMessage('1 distinct conversation. Agent counts overlap and must not be summed.')
+          : i18n.getMessage('{0} distinct conversations. Agent counts overlap and must not be summed.', [formatValue(count, 'integer')]),
       search: i18n.getMessage('Search agents'),
       show: i18n.getMessage('Show'),
       sort: i18n.getMessage('Sort'),
@@ -179,7 +191,10 @@ export function messages() {
       heading: i18n.getMessage('Tool health'),
       search: i18n.getMessage('Search tools'),
       searchPlaceholder: i18n.getMessage('Search tools or errors'),
-      noticeTitle: (count) => i18n.getMessage('{0} tool executions in this cohort', [count]),
+      noticeTitle: (count) =>
+        count === 1
+          ? i18n.getMessage('1 tool execution in this cohort')
+          : i18n.getMessage('{0} tool executions in this cohort', [formatValue(count, 'integer')]),
       noticeBody: (shared) =>
         i18n.getMessage('{0} of them ran in shared or no-run plans. Tool metrics are linked to plans, so totals per agent must not be summed.', [shared]),
       columns: {

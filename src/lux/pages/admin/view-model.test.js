@@ -8,10 +8,10 @@ import {encodeConditions} from '../../data/admin-query.js';
 const messages = {
   header: {eyebrow: 'Admin', title: 'Administration', lead: 'Lead'},
   tabs: {
-    widgets: {label: 'Widgets', title: 'Manage widgets', description: 'D', entity: 'widget', tableLabel: 'Widget records', emptyHeading: 'No widgets', emptyBody: 'Add one.', noMatchBody: 'No widget matches.'},
-    taxonomy: {label: 'Taxonomy', title: 'Manage intent taxonomy', description: 'D', entity: 'taxonomy entry', tableLabel: 'Taxonomy records', emptyHeading: 'No taxonomy entries', emptyBody: 'Add an intent.', noMatchBody: 'No intent matches.'},
-    config: {label: 'Config', title: 'Manage scoring rules', description: 'D', entity: 'config rule', tableLabel: 'Config records', emptyHeading: 'No rules', emptyBody: 'None.', noMatchBody: 'No rule matches.'},
-    exposures: {label: 'Exposures', title: 'Manage exposures', description: 'D', entity: 'exposure', tableLabel: 'Exposure records', emptyHeading: 'No exposures', emptyBody: 'None yet.', noMatchBody: 'No exposure matches.'}
+    widgets: {label: 'Widgets', title: 'Manage widgets', description: 'D', entity: 'widget', tableLabel: 'Widget records', emptyHeading: 'No widgets', emptyBody: 'Add one.', noMatchBody: 'No widget matches.', sentences: {saved: 'Saved widget.', deleted: 'Deleted the widget.', deleteFailed: 'The widget could not be deleted.', notFound: 'This widget no longer exists.', saveFailed: 'The widget was not saved.'}, labels: {new: 'New widget', edit: 'Edit widget', save: 'Save widget', deleteHeading: 'Delete this widget?'}},
+    taxonomy: {label: 'Taxonomy', title: 'Manage intent taxonomy', description: 'D', entity: 'taxonomy entry', tableLabel: 'Taxonomy records', emptyHeading: 'No taxonomy entries', emptyBody: 'Add an intent.', noMatchBody: 'No intent matches.', sentences: {saved: 'Saved taxonomy entry.', deleted: 'Deleted the taxonomy entry.', deleteFailed: 'The taxonomy entry could not be deleted.', notFound: 'This taxonomy entry no longer exists.', saveFailed: 'The taxonomy entry was not saved.'}, labels: {new: 'New taxonomy entry', edit: 'Edit taxonomy entry', save: 'Save taxonomy entry', deleteHeading: 'Delete this taxonomy entry?'}},
+    config: {label: 'Config', title: 'Manage scoring rules', description: 'D', entity: 'config rule', tableLabel: 'Config records', emptyHeading: 'No rules', emptyBody: 'None.', noMatchBody: 'No rule matches.', sentences: {saved: 'Saved config rule.', deleted: 'Deleted the config rule.', deleteFailed: 'The config rule could not be deleted.', notFound: 'This config rule no longer exists.', saveFailed: 'The config rule was not saved.'}, labels: {new: 'New config rule', edit: 'Edit config rule', save: 'Save config rule', deleteHeading: 'Delete this config rule?'}},
+    exposures: {label: 'Exposures', title: 'Manage exposures', description: 'D', entity: 'exposure', tableLabel: 'Exposure records', emptyHeading: 'No exposures', emptyBody: 'None yet.', noMatchBody: 'No exposure matches.', sentences: {saved: 'Saved exposure.', deleted: 'Deleted the exposure.', deleteFailed: 'The exposure could not be deleted.', notFound: 'This exposure no longer exists.', saveFailed: 'The exposure was not saved.'}, labels: {new: 'New exposure', edit: 'Edit exposure', save: 'Save exposure', deleteHeading: 'Delete this exposure?'}}
   },
   columns: {
     widgets: {name: 'Name', key: 'Widget key', type: 'Type', contentType: 'Content type', source: 'Source system', boost: 'Boost tier', active: 'Active'},
@@ -28,13 +28,11 @@ const messages = {
   boostOptions: {'': 'No strategic boost', 1: 'Tier 1', 2: 'Tier 2', 3: 'Tier 3'},
   yes: 'Yes',
   no: 'No',
-  toast: {saved: (e) => `Saved ${e}.`, deleted: (e) => `Deleted the ${e}.`, deleteFailed: (e) => `${e} failed.`},
   saveError: {
     required: (f) => `${f} is required`,
-    duplicate: (e, f) => `A ${e} with this ${f} already exists.`,
-    notFound: (e) => `This ${e} no longer exists.`,
+    duplicate: (f) => `${f} must be unique`,
     invalid: (f) => `${f} must be a number`,
-    failed: (e) => `The ${e} was not saved.`
+    generic: 'The record was not saved.'
   }
 };
 
@@ -174,6 +172,11 @@ describe('toAdminData', () => {
     assert.equal(fields.find((field) => field.name === 'cat').required, undefined);
   });
 
+  it('passes the tab labels from the messages, so the template builds no entity sentence', () => {
+    const data = toAdminData(result(), state(), messages);
+    assert.deepEqual(data.tabs[0].labels, {new: 'New widget', edit: 'Edit widget', save: 'Save widget', deleteHeading: 'Delete this widget?'});
+  });
+
   it('passes the save status and the toast through', () => {
     const saveStatus = {state: 'error', saveId: 'abc', message: 'A widget with this Widget key already exists.'};
     const toast = {tone: 'success', message: 'Saved widget.'};
@@ -184,17 +187,19 @@ describe('toAdminData', () => {
 });
 
 describe('saveErrorMessage', () => {
-  it('maps each service code to its message, naming the entity and the field', () => {
+  it('maps each service code to its message, naming the field or the entity where the sentence needs it', () => {
     assert.equal(saveErrorMessage(messages, 'taxonomy', {code: 'required', field: 'tid'}), 'Taxonomy ID is required');
     assert.equal(
       saveErrorMessage(messages, 'taxonomy', {code: 'duplicate', field: 'name'}),
-      'A taxonomy entry with this Intent already exists.'
+      'Intent must be unique'
     );
     assert.equal(saveErrorMessage(messages, 'widgets', {code: 'notFound', field: 'key'}), 'This widget no longer exists.');
+    assert.equal(saveErrorMessage(messages, 'exposures', {code: 'failed'}), 'The exposure was not saved.');
   });
 
   it('reads an unknown or missing code as a generic failure', () => {
     assert.equal(saveErrorMessage(messages, 'config', {code: 'weird'}), 'The config rule was not saved.');
     assert.equal(saveErrorMessage(messages, 'config', undefined), 'The config rule was not saved.');
+    assert.equal(saveErrorMessage(messages, 'nope', {code: 'failed'}), 'The record was not saved.');
   });
 });

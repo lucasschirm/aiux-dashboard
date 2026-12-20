@@ -31,10 +31,13 @@ export function messages() {
         title: i18n.getMessage('Sample data'),
         message: i18n.getMessage("You're viewing sample data. Values are illustrative until the analytics source is connected.")
       },
+      // Two complete messages chosen by count: i18n.getMessage has no plural rule.
       live: {
         title: i18n.getMessage('Partial'),
         message: (rows) =>
-          i18n.getMessage('Scan limit reached ({0} rows). Live mode shows shown and engaged signals only; click, dismiss and completion splits need event logging.', [rows])
+          rows === 1
+            ? i18n.getMessage('Scan limit reached (1 row). Live mode shows shown and engaged signals only; click, dismiss and completion splits need event logging.')
+            : i18n.getMessage('Scan limit reached ({0} rows). Live mode shows shown and engaged signals only; click, dismiss and completion splits need event logging.', [formatValue(rows, 'integer')])
       }
     },
     presets: {

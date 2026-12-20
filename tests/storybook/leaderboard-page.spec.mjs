@@ -279,3 +279,57 @@ test('Default at 390 has no horizontal overflow', async ({page}) => {
   // The page element stays a display: contents wrapper around the one template.
   await expect(page.locator(PAGE)).toHaveCSS('display', 'contents');
 });
+
+test('An unknown widget in the URL is not written back by the next push', async ({page}) => {
+  await openStory(page, story('invalid-url'), {width: 1366});
+  expect(await navigations(page)).toEqual([]);
+  // The URL names widget=nope, which no loaded row has: a type change pushes the query without it.
+  await template(page).getByLabel('Widget type').selectOption('action');
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/leaderboard', query: {type: 'action'}, shallow: true, replace: false}
+  ]);
+  expect((await data(page)).initial.selectedId).toBeNull();
+});
+
+test('A quick filter push from the unknown-widget URL also drops widget', async ({page}) => {
+  await openStory(page, story('invalid-url'), {width: 1366});
+  await chip(page, 'Under-performing').click();
+  await expect(chip(page, 'Under-performing')).toHaveAttribute('aria-checked', 'true');
+  expect(await navigations(page)).toEqual([
+    {path: '/leaderboard', query: {quick: 'under'}, shallow: true, replace: true}
+  ]);
+});
+
+test('Opening a row and closing the drawer keep the loaded result: no reload', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await expect(row(page, 'Resume learning')).toBeVisible();
+  await page.evaluate(() => {
+    window.__loadedBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  await row(page, 'Resume learning').click();
+  await expect(drawer(page, 'Resume learning')).toBeVisible();
+  await closeDrawer(page, 'Resume learning').click();
+  await expect(drawer(page, 'Resume learning')).toBeHidden();
+  await chip(page, 'Under-performing').click();
+  await expect(chip(page, 'Under-performing')).toHaveAttribute('aria-checked', 'true');
+  expect(await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result === window.__loadedBefore)).toBe(true);
+});
+
+test('A filter that the data depends on reloads: the loaded result is replaced', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await expect(row(page, 'Resume learning')).toBeVisible();
+  await page.evaluate(() => {
+    window.__loadedBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  await template(page).getByLabel('Widget type').selectOption('action');
+  await expect.poll(() => page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result === window.__loadedBefore)).toBe(false);
+});
+
+test('One widget in the portfolio reads in the singular with the period text', async ({page}) => {
+  await openStory(page, story('one-widget'), {width: 1366});
+  await expect(template(page).getByText('1 widget · based on the filters above · vs previous 28 days', {exact: true})).toBeVisible();
+  await expect(template(page).getByText('1 widgets', {exact: false})).toHaveCount(0);
+  expect((await data(page)).table.rows.length).toBe(1);
+  const [only] = (await data(page)).table.rows;
+  await expect(row(page, only.name)).toBeVisible();
+});

@@ -250,3 +250,29 @@ describe('toAnalyticsData before a result (first load, failure, degenerate)', ()
     assert.equal(data.filters.selects[0].value, 'martians');
   });
 });
+
+describe('counts of one reach the messages raw, so the singular form is chosen', () => {
+  it('passes a count of 1 for the notices, users, distinct conversations and executions', async () => {
+    const base = await resultFor();
+    const answered = base.overview.questions.answered;
+    const result = {
+      ...base,
+      agents: {...base.agents, distinct: 1},
+      tools: {...base.tools, executions: 1},
+      overview: {...base.overview, notices: 1, flowUsers: 1}
+    };
+    const data = toAnalyticsData(result, STATE, m, {basePath: BASE});
+    assert.equal(str(data.header.badges[0].label), 'dataQuality(1)');
+    assert.equal(str(data.overview.engagement.items[1].sub), `engagement.flowSub(${base.overview.flowAgents.flow1},1)`);
+    assert.equal(str(data.overview.engagement.items[2].sub), `engagement.flowSub(${base.overview.flowAgents.flow2},1)`);
+    assert.equal(str(data.overview.flow1.tiles[0].sub), `flow1.askedSub(${answered},1)`);
+    assert.equal(str(data.agents.description), 'agents.description(1)');
+    assert.equal(str(data.tools.notice.title), 'tools.noticeTitle(1)');
+  });
+
+  it('passes a count of 2 or more the same way, so the plural form is chosen', async () => {
+    const data = toAnalyticsData(await resultFor(), STATE, m, {basePath: BASE});
+    assert.equal(str(data.header.badges[0].label), 'dataQuality(2)');
+    assert.match(str(data.agents.description), /^agents\.description\(\d{2,}\)$/);
+  });
+});

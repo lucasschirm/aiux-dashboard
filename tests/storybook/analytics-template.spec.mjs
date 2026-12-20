@@ -428,3 +428,17 @@ test('Re-sending the same tab from the page keeps the user\'s choice', async ({p
   await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'false');
   await expect(template(page).getByRole('table', {name: 'Tool health'})).toBeVisible();
 });
+
+test('A cohort of one agent reads its status line in the singular, with both counts formatted', async ({page}) => {
+  await openStory(page, STORY('agents-tab'));
+  await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    el.data = {...el.data, agents: {...el.data.agents, rows: el.data.agents.rows.slice(0, 1)}};
+  });
+  await expect(template(page).getByText('1 of 1 agent shown; cohort totals don’t change.', {exact: true})).toBeVisible();
+});
+
+test('More than one agent keeps the plural status line', async ({page}) => {
+  await openStory(page, STORY('agents-tab'));
+  await expect(template(page).getByText('6 of 6 agents shown; cohort totals don’t change.', {exact: true})).toBeVisible();
+});

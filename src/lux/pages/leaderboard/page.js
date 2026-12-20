@@ -49,6 +49,17 @@ export default class LeaderboardPage extends DashboardPage(AIUXElement) {
     test: {type: 'bool', default: FILTER_DEFAULTS.test}
   };
 
+  // Only these keys change what loadLeaderboard returns (range, source and the filters it reads). Quick filter and
+  // the open widget narrow or open the loaded rows, so changing them writes the URL without a reload.
+  static dataKeys = ['range', 'source', 'type', 'audience', 'sources', 'jtbd', 'test'];
+
+  // A widget that is not among the loaded rows is not written back: the next push drops it.
+  // With no result yet nothing is proven invalid, so the state is kept.
+  static canonicalState(state, result) {
+    if (!result || !state.widget) return state;
+    return Object.prototype.hasOwnProperty.call(result.details, state.widget) ? state : {...state, widget: ''};
+  }
+
   static title() {
     return messages().title;
   }

@@ -73,19 +73,19 @@ function rowFor(row, keys) {
  * @returns {string}
  */
 export function saveErrorMessage(messages, entity, outcome) {
-  const entityLabel = messages.tabs[entity]?.entity ?? entity;
+  const tab = messages.tabs[entity];
   const fieldLabel = messages.fields[entity]?.[outcome?.field] ?? outcome?.field ?? '';
   switch (outcome?.code) {
     case 'required':
       return messages.saveError.required(fieldLabel);
     case 'duplicate':
-      return messages.saveError.duplicate(entityLabel, fieldLabel);
+      return messages.saveError.duplicate(fieldLabel);
     case 'invalid':
       return messages.saveError.invalid(fieldLabel);
     case 'notFound':
-      return messages.saveError.notFound(entityLabel);
+      return tab?.sentences.notFound ?? messages.saveError.generic;
     default:
-      return messages.saveError.failed(entityLabel);
+      return tab?.sentences.saveFailed ?? messages.saveError.generic;
   }
 }
 
@@ -117,6 +117,7 @@ export function toAdminData(result, state, messages, {error = false, saveStatus 
       title: meta.title,
       description: meta.description,
       entity: meta.entity,
+      labels: meta.labels,
       tableLabel: meta.tableLabel,
       nameKey: schema.nameKey,
       mobileKeys: [...schema.mobileKeys],

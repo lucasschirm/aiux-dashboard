@@ -184,3 +184,52 @@ test('Narrow at 390 has no horizontal overflow', async ({page}) => {
   await expect(template(page).getByRole('heading', {level: 1, name: 'Conversation analytics'})).toBeVisible();
   await expectNoOverflow(page);
 });
+
+test('Switching a tab keeps the loaded result: the tab is not a data key, so no reload', async ({page}) => {
+  await openStory(page, story('default'));
+  await expect(tab(page, 'Tools (7)')).toBeVisible();
+  await page.evaluate(() => {
+    window.__loadedBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  await tab(page, 'Tools (7)').click();
+  await expect(template(page).getByRole('table', {name: 'Tool health'})).toBeVisible();
+  expect(await navigations(page)).toEqual([
+    {path: '/analytics', query: {tab: 'tools'}, shallow: true, replace: true}
+  ]);
+  expect(await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result === window.__loadedBefore)).toBe(true);
+});
+
+test('Changing the users cohort still reloads: the loaded result is replaced', async ({page}) => {
+  await openStory(page, story('default'));
+  await expect(tab(page, 'Tools (7)')).toBeVisible();
+  await page.evaluate(() => {
+    window.__loadedBefore = document.querySelector('#storybook-root').firstElementChild.result;
+  });
+  await template(page).getByRole('combobox', {name: 'Users'}).selectOption('internal');
+  await expect.poll(() => page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.result === window.__loadedBefore)).toBe(false);
+});
+
+test('Counts of one read in the singular: notices, the users subs, distinct conversations and tool executions', async ({page}) => {
+  await openStory(page, story('default'));
+  await expect(template(page).getByText('Users active in chat')).toBeVisible();
+  // Sets the loaded result's counts to one; the page renders from its result, as it does after a reload.
+  const names = await page.evaluate(() => {
+    const el = document.querySelector('#storybook-root').firstElementChild;
+    const r = el.result;
+    el.result = {
+      ...r,
+      overview: {...r.overview, notices: 1, flowUsers: 1},
+      agents: {...r.agents, distinct: 1},
+      tools: {...r.tools, executions: 1}
+    };
+    return {flow1: r.overview.flowAgents.flow1, answered: r.overview.questions.answered};
+  });
+  await expect(template(page).getByText('Data quality: 1 notice', {exact: true})).toBeVisible();
+  await expect(template(page).getByText(`${names.flow1} · 1 user`, {exact: true})).toBeVisible();
+  await expect(template(page).getByText(`${names.answered} answered · 1 user`, {exact: true})).toBeVisible();
+  // Tab changes write the URL without a reload, so the counts set above stay on screen.
+  await tab(page, 'Agents (6)').click();
+  await expect(template(page).getByText('1 distinct conversation. Agent counts overlap and must not be summed.', {exact: true})).toBeVisible();
+  await tab(page, 'Tools (7)').click();
+  await expect(template(page).getByText('1 tool execution in this cohort', {exact: true})).toBeVisible();
+});

@@ -192,7 +192,7 @@ describe('toLeaderboardData with a result', () => {
     const live = toLeaderboardData(result, withState({source: 'live'}), stubMessages(), {basePath: BASE});
     assert.equal(live.source.mode, 'live');
     assert.equal(live.source.notice.type, 'warning');
-    assert.equal(live.source.notice.message, 'Scan limit int(50001)');
+    assert.equal(live.source.notice.message, 'Scan limit 50001');
   });
 
   it('maps an empty result to empty rows and null rates without throwing', async () => {
@@ -217,7 +217,7 @@ describe('toLeaderboardData with a result', () => {
 
   it('shows the live scan limit from the mock constant', () => {
     const data = toLeaderboardData(null, withState({source: 'live'}), stubMessages(), {basePath: BASE});
-    assert.equal(data.source.notice.message, `Scan limit int(${LIVE_SCAN_LIMIT})`);
+    assert.equal(data.source.notice.message, `Scan limit ${LIVE_SCAN_LIMIT}`);
   });
 });
 

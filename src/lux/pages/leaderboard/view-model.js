@@ -147,7 +147,7 @@ export function toLeaderboardData(result, state, m, {basePath = '', error = fals
   const live = state.source === 'live';
   const range = rangeFromParam(state.range);
   const notice = live
-    ? {type: 'warning', title: m.notices.live.title, message: m.notices.live.message(m.fmt.integer(LIVE_SCAN_LIMIT))}
+    ? {type: 'warning', title: m.notices.live.title, message: m.notices.live.message(LIVE_SCAN_LIMIT)}
     : {type: 'info', title: m.notices.sample.title, message: m.notices.sample.message};
   const table = tableFor(result, state, m, basePath, sectionState);
   const selectedId = result && hasOwn(result.details, state.widget) ? state.widget : null;

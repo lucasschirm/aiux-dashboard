@@ -27,6 +27,26 @@ const TABLE_MIN_WIDTH = 860;
 // Index of each row action among a row's action buttons (edit first, delete second).
 const ROW_ACTION_INDEX = {edit: 0, delete: 1};
 
+// Generic complete labels, used when a tab carries no `labels` from the page. A sentence never gets the entity noun
+// inserted, so each label is a whole message (see AdminTabData.labels).
+const GENERIC_LABELS = Object.freeze({
+  new: 'New record',
+  edit: 'Edit record',
+  save: 'Save record',
+  deleteHeading: 'Delete this record?'
+});
+
+// The tab's labels with the generic fallback for each one the page did not supply.
+function labelsOf(tab) {
+  const labels = tab?.labels ?? {};
+  return {
+    new: labels.new || GENERIC_LABELS.new,
+    edit: labels.edit || GENERIC_LABELS.edit,
+    save: labels.save || GENERIC_LABELS.save,
+    deleteHeading: labels.deleteHeading || GENERIC_LABELS.deleteHeading
+  };
+}
+
 function operatorLabel(operator) {
   switch (operator) {
     case 'contains':
@@ -93,7 +113,11 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @property {string} icon Icon name shown before the label (for example `ai-sparkle`)
  * @property {string} title Section heading
  * @property {string} description Section description
- * @property {string} entity Entity name in button labels and dialogs (for example `widget`)
+ * @property {string} entity Entity name for the editor form (for example `widget`); no button or heading text is built from it
+ * @property {{new: string, edit: string, save: string, deleteHeading: string}} [labels] Complete strings for the tab's
+ *   New button, the editor heading in edit mode, the Save button and the delete confirmation heading (for example
+ *   'New widget', 'Edit widget', 'Save widget', 'Delete this widget?'). A missing one falls back to a generic complete
+ *   string ('New record', 'Edit record', 'Save record', 'Delete this record?'). The editor heading in new mode is `new`.
  * @property {string} tableLabel Accessible name of the table
  * @property {string} nameKey Row key shown in the delete confirmation and the mobile title
  * @property {string[]} [mobileKeys] Row keys shown as lines in the mobile list
@@ -267,7 +291,7 @@ export default class AdminTemplate extends AIUXElement {
     } else if (status.state === 'error') {
       this._saving = false;
       if (!this._editor) return;
-      this._saveError = status.message || i18n.getMessage('The {0} was not saved. Try again.', [this._current()?.entity ?? '']);
+      this._saveError = status.message || i18n.getMessage('The record was not saved. Try again.');
       // The alert renders at the top of the panel body; bring it into view without moving focus off Save.
       this.updateComplete.then(() => this.renderRoot.querySelector('.save-error')?.scrollIntoView({block: 'nearest'}));
     } else {
@@ -501,8 +525,8 @@ export default class AdminTemplate extends AIUXElement {
   _editorPanel(tab) {
     const editor = this._editor;
     const form = this.data?.forms?.[tab.id] ?? {fields: []};
-    const heading =
-      editor?.mode === 'new' ? i18n.getMessage('New {0}', [tab.entity]) : i18n.getMessage('Edit {0}', [tab.entity]);
+    const labels = labelsOf(tab);
+    const heading = editor?.mode === 'new' ? labels.new : labels.edit;
     const saving = this._saving;
     return html`<x-2350307-dashboar-dashboard-boilerplate-overlay-panel
       data-editor-panel
@@ -548,7 +572,7 @@ export default class AdminTemplate extends AIUXElement {
           @click=${() => this._submitEditor()}
         >
           ${saving ? html`<span class="spin" aria-hidden="true">${icon({name: 'arrow-clockwise', size: 'sm'})}</span>` : nothing}
-          <span>${saving ? i18n.getMessage('Saving…') : i18n.getMessage('Save {0}', [tab.entity])}</span>
+          <span>${saving ? i18n.getMessage('Saving…') : labelsOf(tab).save}</span>
         </button>
       </div>
     </x-2350307-dashboar-dashboard-boilerplate-overlay-panel>`;
@@ -559,7 +583,7 @@ export default class AdminTemplate extends AIUXElement {
     const name = row ? String(row[tab.nameKey] ?? row.id) : '';
     return html`<x-2350307-dashboar-dashboard-boilerplate-confirm-dialog
       ?open=${Boolean(row)}
-      heading=${i18n.getMessage('Delete this {0}?', [tab.entity])}
+      heading=${labelsOf(tab).deleteHeading}
       message=${i18n.getMessage('“{0}” will be removed for everyone. This can’t be undone.', [name])}
       confirm-label=${i18n.getMessage('Delete')}
       cancel-label=${i18n.getMessage('Cancel')}
@@ -598,6 +622,13 @@ export default class AdminTemplate extends AIUXElement {
         : nothing}`;
   }
 
+  // The record count in words: one complete message for one record, another for the rest.
+  _recordCount(count) {
+    return count === 1
+      ? i18n.getMessage('1 record found')
+      : i18n.getMessage('{0} records found', [formatValue(count, 'integer')]);
+  }
+
   _section(tab) {
     const rows = Array.isArray(tab.rows) ? tab.rows : [];
     const pagination = tab.pagination ?? {page: 1, pageCount: 1, pageSize: 25};
@@ -610,7 +641,7 @@ export default class AdminTemplate extends AIUXElement {
     >
       <div slot="actions" class="flex flex-wrap items-center gap-2">
         ${showCount
-          ? html`<span class="hidden text-[13px] text-text-secondary @min-[40rem]:inline" role="status">${i18n.getMessage('{0} records found', [formatValue(rows.length, 'integer')])}</span>`
+          ? html`<span class="hidden text-[13px] text-text-secondary @min-[40rem]:inline" role="status">${this._recordCount(rows.length)}</span>`
           : nothing}
         <button
           type="button"
@@ -623,7 +654,7 @@ export default class AdminTemplate extends AIUXElement {
           data-new
           class="aiux-btn aiux-btn-sm aiux-btn-primary btn-target ${FOCUS_RING}"
           @click=${() => this._onNew()}
-        >${icon({name: 'plus', size: 'sm'})}${i18n.getMessage('New {0}', [tab.entity])}</button>
+        >${icon({name: 'plus', size: 'sm'})}${labelsOf(tab).new}</button>
       </div>
       <div class="flex flex-col gap-3">
         ${this._filters(tab)}

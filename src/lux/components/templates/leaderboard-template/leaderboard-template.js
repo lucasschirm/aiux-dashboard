@@ -342,12 +342,19 @@ export default class LeaderboardTemplate extends AIUXElement {
 
   renderKpis(kpis, count) {
     const items = Array.isArray(kpis?.items) ? kpis.items : [];
+    // Two complete messages per count form (one widget, or the rest), each with and without the period text.
+    const number = formatValue(count, 'integer');
+    const meta = count === 1
+      ? kpis?.periodText
+        ? i18n.getMessage('{0} widget · based on the filters above · {1}', [number, kpis.periodText])
+        : i18n.getMessage('{0} widget · based on the filters above', [number])
+      : kpis?.periodText
+        ? i18n.getMessage('{0} widgets · based on the filters above · {1}', [number, kpis.periodText])
+        : i18n.getMessage('{0} widgets · based on the filters above', [number]);
     return html`<section class="section" aria-labelledby="h-portfolio">
       <div class="section-head">
         <h2 id="h-portfolio" class="head-title">${i18n.getMessage('Portfolio')}</h2>
-        <p class="section-meta">${kpis?.periodText
-          ? i18n.getMessage('{0} widgets · based on the filters above · {1}', [formatValue(count, 'integer'), kpis.periodText])
-          : i18n.getMessage('{0} widgets · based on the filters above', [formatValue(count, 'integer')])}</p>
+        <p class="section-meta">${meta}</p>
       </div>
       ${this.sectionState(kpis) === 'ready'
         ? html`<ul class="kpis" aria-label=${i18n.getMessage('Portfolio KPIs')}>

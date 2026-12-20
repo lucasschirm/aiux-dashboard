@@ -137,7 +137,8 @@ function overviewData(r, state, m) {
   }
   const o = r.overview;
   const q = o.questions;
-  const flowUsers = m.fmt.integer(o.flowUsers);
+  // Counts go to the messages raw: a sentence picks its one or other form by count (messages.js).
+  const flowUsers = o.flowUsers;
   const pct = (value, digits = 0) => (value === null ? DASH : m.fmt.percent(value, digits));
   const rate = (count) => ratio(count, q.answered);
   const sourceTotal = o.sources.reduce((total, source) => total + source.questions, 0);
@@ -176,7 +177,7 @@ function overviewData(r, state, m) {
         {
           label: m.flow1.asked,
           valueText: m.fmt.integer(q.asked),
-          sub: m.flow1.askedSub(m.fmt.integer(q.answered), flowUsers),
+          sub: m.flow1.askedSub(q.answered, flowUsers),
           accent: '',
           help: {heading: m.flow1.asked, body: m.flow1.rateHelp}
         },
@@ -259,7 +260,7 @@ function agentsSection(r, state, m) {
   return {
     state,
     heading: m.agents.heading,
-    description: r ? m.agents.description(m.fmt.integer(r.agents.distinct)) : '',
+    description: r ? m.agents.description(r.agents.distinct) : '',
     toolbar: {
       search: {label: m.agents.search, placeholder: m.agents.search, value: ''},
       selects: [
@@ -294,7 +295,7 @@ function toolsSection(r, state, m) {
       r && rows.length > 0
         ? {
             type: 'info',
-            title: m.tools.noticeTitle(m.fmt.integer(r.tools.executions)),
+            title: m.tools.noticeTitle(r.tools.executions),
             message: m.tools.noticeBody(m.fmt.integer(r.tools.shared))
           }
         : null,
@@ -350,7 +351,7 @@ export function toAnalyticsData(result, state, m, {basePath = '', error = false}
       lead: m.lead,
       caption: m.dataThrough(m.fmt.dateTime(MOCK_NOW)),
       badges: result
-        ? [{tone: 'warning', label: m.dataQuality(m.fmt.integer(result.overview.notices)), href: `${basePath}/logs`}]
+        ? [{tone: 'warning', label: m.dataQuality(result.overview.notices), href: `${basePath}/logs`}]
         : []
     },
     filters: {

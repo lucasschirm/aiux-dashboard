@@ -164,7 +164,7 @@ test('a failed save shows the error inline and keeps the editor open with the ed
   await root(page).getByLabel(/^JTBD tag\s*\*?$/).selectOption('Get support');
   await settleTemplate(page);
   await root(page).getByRole('button', {name: 'Save taxonomy entry'}).click();
-  await expect(root(page).getByText('A taxonomy entry with this Intent already exists.', {exact: true})).toBeVisible();
+  await expect(root(page).getByText('Intent must be unique', {exact: true})).toBeVisible();
   expect(await editorOpen(page)).toBe(true);
   await expect(root(page).getByLabel(/^Intent\s*\*?$/)).toHaveValue('resume_course');
 });
@@ -264,7 +264,7 @@ test('a save for an unknown entity is answered with an error carrying its saveId
   await expect.poll(async () => (await pageStatus(page)).saveStatus?.saveId).toBe('unknown-1');
   const {saveStatus} = await pageStatus(page);
   expect(saveStatus.state).toBe('error');
-  expect(saveStatus.message).toBe('The nope was not saved. Try again.');
+  expect(saveStatus.message).toBe('The record was not saved. Try again.');
 });
 
 test('a save in edit mode for a record that no longer exists is answered with an error and its saveId', async ({page}) => {

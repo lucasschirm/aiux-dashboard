@@ -136,7 +136,7 @@ const TABS = [
   {
     id: 'widgets', label: 'Widgets', icon: 'ai-sparkle', title: 'Manage widgets',
     description: 'Configure card templates, intent targeting, eligibility and strategic boosts.',
-    entity: 'widget', tableLabel: 'Widget records', nameKey: 'name', mobileKeys: ['key', 'type'],
+    entity: 'widget', labels: {new: 'New widget', edit: 'Edit widget', save: 'Save widget', deleteHeading: 'Delete this widget?'}, tableLabel: 'Widget records', nameKey: 'name', mobileKeys: ['key', 'type'],
     columns: WIDGET_COLUMNS, rows: WIDGET_ROWS, filterFields: WIDGET_FILTER_FIELDS,
     applied: [
       {field: 'active', operator: 'equals', value: 'true'},
@@ -147,21 +147,21 @@ const TABS = [
   {
     id: 'taxonomy', label: 'Taxonomy', icon: 'tree-flow', title: 'Manage intent taxonomy',
     description: 'Maintain the JTBD, category, sub-category and intent hierarchy used for matching.',
-    entity: 'taxonomy entry', tableLabel: 'Taxonomy records', nameKey: 'name', mobileKeys: ['tid', 'jtbd'],
+    entity: 'taxonomy entry', labels: {new: 'New taxonomy entry', edit: 'Edit taxonomy entry', save: 'Save taxonomy entry', deleteHeading: 'Delete this taxonomy entry?'}, tableLabel: 'Taxonomy records', nameKey: 'name', mobileKeys: ['tid', 'jtbd'],
     columns: TAXONOMY_COLUMNS, rows: TAXONOMY_ROWS, filterFields: TAXONOMY_COLUMNS.map(({key, label}) => ({key, label, type: 'text'})),
     applied: [], pagination: {page: 1, pageCount: 1, pageSize: 25}, emptyHeading: 'No taxonomy entries', emptyBody: 'Add an intent to start matching.'
   },
   {
     id: 'config', label: 'Config', icon: 'sliders', title: 'Manage scoring rules',
     description: 'Review and tune the configuration that controls ranking weights and penalties.',
-    entity: 'config rule', tableLabel: 'Config records', nameKey: 'name', mobileKeys: ['value', 'type'],
+    entity: 'config rule', labels: {new: 'New config rule', edit: 'Edit config rule', save: 'Save config rule', deleteHeading: 'Delete this config rule?'}, tableLabel: 'Config records', nameKey: 'name', mobileKeys: ['value', 'type'],
     columns: CONFIG_COLUMNS, rows: CONFIG_ROWS, filterFields: CONFIG_COLUMNS.map(({key, label}) => ({key, label, type: 'text'})),
     applied: [], pagination: {page: 1, pageCount: 1, pageSize: 25}, emptyHeading: 'No rules', emptyBody: 'No scoring rule is configured.'
   },
   {
     id: 'exposures', label: 'Exposures', icon: 'chart-speedometer', title: 'Manage exposures',
     description: 'Inspect per-user exposure counters and the latest engagement timestamps.',
-    entity: 'exposure', tableLabel: 'Exposure records', nameKey: 'name', mobileKeys: ['widget', 'seen'],
+    entity: 'exposure', labels: {new: 'New exposure', edit: 'Edit exposure', save: 'Save exposure', deleteHeading: 'Delete this exposure?'}, tableLabel: 'Exposure records', nameKey: 'name', mobileKeys: ['widget', 'seen'],
     columns: EXPOSURE_COLUMNS, rows: EXPOSURE_ROWS, filterFields: EXPOSURE_COLUMNS.map(({key, label}) => ({key, label, type: 'text'})),
     applied: [], pagination: {page: 1, pageCount: 1, pageSize: 25}, emptyHeading: 'No exposures', emptyBody: 'No user has been exposed to a widget yet.'
   }

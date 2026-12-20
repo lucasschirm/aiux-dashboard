@@ -31,3 +31,6 @@ export const InvalidUrl = {
 };
 
 export const Live = {...page({source: 'live'})};
+
+// One widget matches (an awareness card from ITSM for the support job), so the count reads in the singular.
+export const OneWidget = {...page({type: 'awareness', audience: 'external', sources: 'ITSM', jtbd: 'support'})};

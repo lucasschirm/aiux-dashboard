@@ -616,3 +616,40 @@ test('A page tab change closes an open delete confirmation without emitting dele
   await expect(page_(page).getByRole('button', {name: 'Delete', exact: true})).toHaveCount(0);
   expect(await events()).toEqual([]);
 });
+
+test('A tab with one record reads its count in the singular', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1366});
+  await page_(page).evaluate((el) => {
+    const tabs = el.data.tabs.map((tab) => (tab.id === 'widgets' ? {...tab, rows: tab.rows.slice(0, 1)} : tab));
+    el.data = {...el.data, tabs};
+  });
+  await expect(page_(page).getByText('1 record found', {exact: true})).toBeVisible();
+  await expect(page_(page).getByText('records found', {exact: false})).toHaveCount(0);
+  await expect(page_(page).getByRole('status').filter({hasText: 'record found'})).toHaveCount(1);
+});
+
+test('A tab without labels uses the generic complete labels, never an entity noun', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1366});
+  await page_(page).evaluate((el) => {
+    const tabs = el.data.tabs.map((tab) => {
+      const copy = {...tab};
+      delete copy.labels;
+      return copy;
+    });
+    el.data = {...el.data, tabs};
+  });
+  await expect(page_(page).getByRole('button', {name: 'New record', exact: true})).toBeVisible();
+  await expect(page_(page).getByRole('button', {name: 'New widget', exact: true})).toHaveCount(0);
+  await page_(page).getByRole('button', {name: 'New record', exact: true}).click();
+  await expect(page_(page).getByRole('button', {name: 'Save record', exact: true})).toBeVisible();
+  await expect(page_(page).getByRole('button', {name: 'Save widget', exact: true})).toHaveCount(0);
+  await page_(page).getByRole('button', {name: 'Cancel', exact: true}).click();
+  await page_(page).getByRole('button', {name: RESUME_DELETE}).click();
+  await expect(page_(page).getByText('Delete this record?', {exact: true})).toBeVisible();
+});
+
+test('The page labels of a tab replace the generic ones', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1366});
+  await expect(page_(page).getByRole('button', {name: 'New widget', exact: true})).toBeVisible();
+  await expect(page_(page).getByRole('button', {name: 'New record', exact: true})).toHaveCount(0);
+});

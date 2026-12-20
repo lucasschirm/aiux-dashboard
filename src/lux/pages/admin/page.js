@@ -80,7 +80,7 @@ export default class AdminPage extends DashboardPage(AIUXElement) {
       return;
     }
     this._saveStatus = {state: 'saved', saveId};
-    this._toast = {tone: 'success', message: text.toast.saved(text.tabs[entity].entity)};
+    this._toast = {tone: 'success', message: text.tabs[entity].sentences.saved};
     await this.reload();
   }
 
@@ -88,7 +88,9 @@ export default class AdminPage extends DashboardPage(AIUXElement) {
   // page to the last one left, and the URL follows it.
   async _onDelete({entity, id}) {
     const text = messages();
-    const label = text.tabs[entity]?.entity ?? entity;
+    const sentences = text.tabs[entity]?.sentences;
+    // Only the four entities have a delete sentence; any other entity is not a record of this page.
+    if (!sentences) return;
     let outcome;
     try {
       outcome = await deleteRecord({entity, id});
@@ -96,11 +98,11 @@ export default class AdminPage extends DashboardPage(AIUXElement) {
       outcome = {ok: false};
     }
     if (!outcome.ok) {
-      this._toast = {tone: 'error', message: text.toast.deleteFailed(label)};
+      this._toast = {tone: 'error', message: sentences.deleteFailed};
       await this.reload();
       return;
     }
-    this._toast = {tone: 'success', message: text.toast.deleted(label)};
+    this._toast = {tone: 'success', message: sentences.deleted};
     await this.reload();
     const shown = this.result?.pagination?.page;
     if (shown && shown !== this.state.page) {

@@ -20,6 +20,7 @@ import '../../organisms/outcome-levels/outcome-levels.js';
 import '../../organisms/share-breakdown/share-breakdown.js';
 import {emit} from '../../shared/events.js';
 import {safeHref} from '../../shared/url.js';
+import {formatValue} from '../../shared/format.js';
 
 /**
  * @typedef {object} AnalyticsData
@@ -656,7 +657,7 @@ export default class AnalyticsTemplate extends AIUXElement {
             ></x-2350307-dashboar-dashboard-boilerplate-select-field>`
           )}
         </div>
-        <p class="note" role="status">${i18n.getMessage('{0} of {1} agents shown; cohort totals don’t change.', [rows.length, (agents.rows ?? []).length])}</p>
+        <p class="note" role="status">${this._agentsShownText(rows.length, (agents.rows ?? []).length)}</p>
         <x-2350307-dashboar-dashboard-boilerplate-data-table
           caption=${agents.heading ?? ''}
           .columns=${agents.columns ?? []}
@@ -665,6 +666,13 @@ export default class AnalyticsTemplate extends AIUXElement {
         ></x-2350307-dashboar-dashboard-boilerplate-data-table>
       </div>`
     });
+  }
+
+  // "N of M agents shown" with both counts formatted; a total of one has its own complete message.
+  _agentsShownText(shown, total) {
+    return total === 1
+      ? i18n.getMessage('{0} of 1 agent shown; cohort totals don’t change.', [formatValue(shown, 'integer')])
+      : i18n.getMessage('{0} of {1} agents shown; cohort totals don’t change.', [formatValue(shown, 'integer'), formatValue(total, 'integer')]);
   }
 
   renderTools(tools) {
