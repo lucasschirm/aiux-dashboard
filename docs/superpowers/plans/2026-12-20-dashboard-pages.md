@@ -38,6 +38,7 @@
 | Mutations | Admin save/delete and the record-detail score mutate an in-memory store for the session (module-level, reset by `resetMockStore()` for tests). Saved views (Records) do the same. |
 | Admin `query` param | Conditions serialise as `field:operator:value` joined by `;` with each part `encodeURIComponent`-ed; parsing drops any condition whose field or operator is not in that entity's allowlist. |
 | Leaderboard source | `source` is in the URL (it changes which data loads), in addition to the brief's `range`, `quick`, `widget`. |
+| Runtime floor | `pnpm run build` rejects component features no production zone serves yet. The execution graph uses node-map's `node-component-tag` (served) instead of per-node `component` + `allowedComponentTags`; the confirm dialog drops `dialog-role="alertdialog"` (no served equivalent) and is a plain dialog until the floor serves it — a known deviation from the Admin board. |
 | Density preference | Records density is a per-viewer convenience in `localStorage` key `dbp.records.density` (try/catch, falls back to `table`). |
 
 ## Review Focus

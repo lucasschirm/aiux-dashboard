@@ -453,7 +453,6 @@ export default class ExecutionGraph extends AIUXElement {
     return this._nodes().map((node) => ({
       id: node.id,
       label: node.label,
-      component: CARD_TAG,
       componentSize: {width: 190, height: 40},
       componentProps: {
         kind: node.kind,
@@ -549,7 +548,7 @@ export default class ExecutionGraph extends AIUXElement {
         height="560px"
         max-node-screen-ratio="0.3"
         popover-trigger="none"
-        .allowedComponentTags=${[CARD_TAG]}
+        node-component-tag=${CARD_TAG}
         .nodes=${this._mapNodes(path)}
         .edges=${this._mapEdges(path)}
         @aiux-node-map:node-click=${this._onNodeClick}
