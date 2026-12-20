@@ -70,6 +70,31 @@ test('Escape requests close with reason escape and the host closes the panel', a
   expect(await dialog(page).evaluate((d) => d.open)).toBe(false);
 });
 
+test('A native close while open is true emits escape once, and a later open=true reopens the dialog', async ({page}) => {
+  await openStory(page, 'components-molecules-overlay-panel--default');
+  const events = await captureEvents(page, 'dbp-overlay-panel:close');
+  await dialog(page).evaluate((d) => d.close());
+  await expect.poll(async () => events()).toEqual([{reason: 'escape'}]);
+  expect(await dialog(page).evaluate((d) => d.open)).toBe(false);
+  // The host closes in response (open false), then reopens (open true): the dialog must show again.
+  await setProps(page, {open: false});
+  await setProps(page, {open: true});
+  await expect(host(page).getByRole('dialog', {name: 'Widget detail'})).toBeVisible();
+  expect(await dialog(page).evaluate((d) => d.open && d.matches(':modal'))).toBe(true);
+  // The reopen itself is not a close request.
+  expect(await events()).toEqual([{reason: 'escape'}]);
+});
+
+test('A host close does not emit a close request', async ({page}) => {
+  await openStory(page, 'components-molecules-overlay-panel--default');
+  const events = await captureEvents(page, 'dbp-overlay-panel:close');
+  await setProps(page, {open: false});
+  await expect.poll(async () => dialog(page).evaluate((d) => d.open)).toBe(false);
+  // The close event is queued after the close; wait for a frame so it has dispatched before reading.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  expect(await events()).toEqual([]);
+});
+
 test('A press and release on the scrim requests close with reason scrim', async ({page}) => {
   await openStory(page, 'components-molecules-overlay-panel--drawer');
   const events = await captureEvents(page, 'dbp-overlay-panel:close');

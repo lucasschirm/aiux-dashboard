@@ -5,6 +5,7 @@ import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import '@servicenow/aiux/aiux-components-tabs';
 import '@servicenow/aiux/aiux-components-toast';
+import '@servicenow/aiux/aiux-components-alert';
 import '../../molecules/page-header/page-header.js';
 import '../../molecules/section-card/section-card.js';
 import '../../molecules/pagination/pagination.js';
@@ -82,6 +83,8 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  *
  * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode}`,
  * `:delete` `{entity, id}`, `:refresh` `{tab}` (Refresh and the table's retry), `:page-change` `{tab, page}` (only when the tab has more than one page).
+ * Save is host-driven: after `:save` the panel stays open with the form in its saving state until the host
+ * reports the result in `data.editor.saveStatus` (see AdminTemplateData).
  *
  * @typedef {Object} AdminTabData
  * @property {string} id Tab id, also the `entity` of the events (`widgets`, `taxonomy`, ...)
@@ -110,6 +113,15 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @property {{tone?: 'success'|'error'|'info'|'warning', message: string} | null} [toast] Result of the last save or delete. The host sets a new object after each result; the toast closes when it is dismissed and comes back only for a new object.
  * @property {{mode: 'edit'|'new', id?: string}} [initialEditor] Opens the editor on the first render (for hosts that restore it from the URL)
  * @property {{id: string}} [initialDelete] Opens the delete confirmation for a row on the first render
+ * @property {{saveStatus?: {state: 'idle'|'saving'|'saved'|'error', message?: string}}} [editor] Save result, read on every data change.
+ *   Send a new `saveStatus` object for each result; the object present when Save was pressed is ignored.
+ *   Results that arrive while no save is pending are ignored too. The host must always answer a save with `saved`, `error`
+ *   or `idle`, including on a timeout; until then the editor cannot be dismissed. `saving` is optional, since the panel
+ *   already shows the saving state after Save.
+ *   `saved` closes the panel and returns focus to the control that opened it.
+ *   `error` keeps the panel open with the user's edits, shows `message` inline (a generic message when it is empty) and scrolls it into view.
+ *   `idle` clears the pending save and leaves the panel open.
+ *   While saving, Escape, the scrim and the close button are ignored and Cancel is `aria-disabled`, so a late result is never lost.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-admin-template')
 export default class AdminTemplate extends AIUXElement {
@@ -129,6 +141,18 @@ export default class AdminTemplate extends AIUXElement {
   // The toast object the user dismissed; a new toast object shows again.
   @state() _toastDone = null;
 
+  // True from a Save click (or a host `saving` status) until the host reports saved, error or idle.
+  @state() _saving = false;
+
+  // Message of the last save error while the editor is open; null hides the inline alert.
+  @state() _saveError = null;
+
+  // True from a Save click until the host answers with saved, error or idle. Results outside a pending save are ignored.
+  _savePending = false;
+
+  // The saveStatus object present when Save was pressed: the previous result, which a pending save ignores.
+  _statusAtSave = null;
+
   _initialised = false;
 
   // Where focus goes when an overlay closes: {kind: 'row', id, action, index} or {kind: 'new'}.
@@ -140,8 +164,14 @@ export default class AdminTemplate extends AIUXElement {
   static styles = css`
     :host {
       display: block;
-      container-type: inline-size;
       min-width: 0;
+    }
+    /* Inner root is the size container, so the @min-[...] layout rules below resolve against the template's width. */
+    .root {
+      container-type: inline-size;
+      contain-intrinsic-inline-size: 20rem;
+      min-width: 0;
+      max-width: 100%;
     }
     /* Touch targets: 44px tall below a 40rem viewport. */
     @media (max-width: 39.99rem) {
@@ -161,6 +191,39 @@ export default class AdminTemplate extends AIUXElement {
     details > summary::-webkit-details-marker {
       display: none;
     }
+    /* Saving: Save and Cancel stay focusable (aria-disabled, not disabled) but read as unavailable. !important beats the
+       page's aiux-btn cursor, which comes from outside the shadow root. */
+    .save-btn[aria-disabled='true'],
+    .cancel-btn[aria-disabled='true'] {
+      opacity: 0.6 !important;
+      cursor: not-allowed !important;
+    }
+    .spin {
+      display: inline-flex;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .spin {
+        animation: spin calc(var(--duration-3xl) * 2) linear infinite;
+      }
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (forced-colors: active) {
+      .save-btn[aria-disabled='true'],
+      .cancel-btn[aria-disabled='true'] {
+        opacity: 1 !important;
+        forced-color-adjust: none;
+        border-style: dashed !important;
+        border-color: ButtonText !important;
+        color: ButtonText !important;
+      }
+      .spin {
+        forced-color-adjust: none;
+      }
+    }
   `;
 
   willUpdate(changed) {
@@ -179,6 +242,26 @@ export default class AdminTemplate extends AIUXElement {
     }
     if (!this._tabs().some((tab) => tab.id === this._tab)) {
       this._tab = this._tabs()[0]?.id ?? '';
+    }
+    if (changed.has('data')) this._applySaveStatus(this.data?.editor?.saveStatus);
+  }
+
+  // Applies a host save result, but only while a save is pending. Setting state here does not schedule another update.
+  _applySaveStatus(status) {
+    if (!status || !this._savePending) return;
+    if (status === this._statusAtSave || !['saved', 'error', 'idle'].includes(status.state)) return;
+    this._savePending = false;
+    this._statusAtSave = null;
+    if (status.state === 'saved') {
+      this._dismissEditor();
+    } else if (status.state === 'error') {
+      this._saving = false;
+      if (!this._editor) return;
+      this._saveError = status.message || i18n.getMessage('The {0} was not saved. Try again.', [this._current()?.entity ?? '']);
+      // The alert renders at the top of the panel body; bring it into view without moving focus off Save.
+      this.updateComplete.then(() => this.renderRoot.querySelector('.save-error')?.scrollIntoView({block: 'nearest'}));
+    } else {
+      this._saving = false;
     }
   }
 
@@ -255,6 +338,9 @@ export default class AdminTemplate extends AIUXElement {
     this._tab = id;
     this._sort = null;
     this._editor = null;
+    this._savePending = false;
+    this._saving = false;
+    this._saveError = null;
     this._deleting = null;
     this._pendingDelete = null;
     emit(this, 'dbp-admin:tab-change', {tab: id});
@@ -271,7 +357,7 @@ export default class AdminTemplate extends AIUXElement {
     if (index < 0) return;
     this._trigger = {kind: 'row', id, action, index};
     if (action === 'edit') {
-      this._editor = {mode: 'edit', values: {...tab.rows[index]}};
+      this._openEditor({mode: 'edit', values: {...tab.rows[index]}});
     } else if (action === 'delete') {
       this._deleting = tab.rows[index];
     }
@@ -279,14 +365,48 @@ export default class AdminTemplate extends AIUXElement {
 
   _onNew() {
     this._trigger = {kind: 'new'};
-    this._editor = {mode: 'new', values: {}};
+    this._openEditor({mode: 'new', values: {}});
+  }
+
+  _openEditor(editor) {
+    this._savePending = false;
+    this._saving = false;
+    this._saveError = null;
+    this._editor = editor;
   }
 
   _onRefresh() {
     emit(this, 'dbp-admin:refresh', {tab: this._current()?.id ?? ''});
   }
 
+  // Cancel, Escape, the scrim and the close button: the user leaves the editor without a save result.
+  // While a save is in flight they are ignored, so a late error still reaches an open panel.
   _closeEditor() {
+    if (!this._editor) return;
+    if (this._saving) {
+      this._keepEditorOpen();
+      return;
+    }
+    this._dismissEditor();
+  }
+
+  // The overlay closes itself on a native close and resyncs its open; set it back while a save is pending.
+  // A reopen moves focus into the dialog, so focus goes back to Save once the panel has rendered.
+  async _keepEditorOpen() {
+    const panel = this.renderRoot.querySelector('[data-editor-panel]');
+    if (!panel) return;
+    const wasClosed = !panel.open;
+    panel.open = true;
+    if (!wasClosed) return;
+    await panel.updateComplete;
+    this.renderRoot.querySelector('.save-btn')?.focus();
+  }
+
+  // Closes the editor and returns focus to the control that opened it. A no-op when it is already closed.
+  _dismissEditor() {
+    this._savePending = false;
+    this._saving = false;
+    this._saveError = null;
     if (!this._editor) return;
     this._editor = null;
     this._restoreFocus();
@@ -296,11 +416,15 @@ export default class AdminTemplate extends AIUXElement {
     this.renderRoot.querySelector('[data-editor-form]')?.submit?.();
   }
 
+  // Emits the save and keeps the panel open in its saving state; the host answers through data.editor.saveStatus.
   _onSave(event) {
     const tab = this._current();
     const mode = this._editor?.mode ?? 'edit';
+    this._statusAtSave = this.data?.editor?.saveStatus ?? null;
+    this._savePending = true;
+    this._saving = true;
+    this._saveError = null;
     emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode});
-    this._closeEditor();
   }
 
   _cancelDelete() {
@@ -360,18 +484,29 @@ export default class AdminTemplate extends AIUXElement {
     const form = this.data?.forms?.[tab.id] ?? {fields: []};
     const heading =
       editor?.mode === 'new' ? i18n.getMessage('New {0}', [tab.entity]) : i18n.getMessage('Edit {0}', [tab.entity]);
+    const saving = this._saving;
     return html`<x-2350307-dashboar-dashboard-boilerplate-overlay-panel
+      data-editor-panel
       placement="end"
       heading=${heading}
       close-label=${i18n.getMessage('Close form')}
       ?open=${Boolean(editor)}
       @dbp-overlay-panel:close=${() => this._closeEditor()}
     >
+      ${editor && this._saveError !== null
+        ? html`<aiux-alert-message
+            class="save-error"
+            type="error"
+            alert-title=${i18n.getMessage('Save failed')}
+            message=${this._saveError}
+          ></aiux-alert-message>`
+        : nothing}
       ${editor
         ? html`<x-2350307-dashboar-dashboard-boilerplate-entity-form
             data-editor-form
             .fields=${form.fields ?? []}
             .values=${editor.values}
+            .saving=${saving}
             mode=${editor.mode}
             entity=${tab.entity}
             hide-heading
@@ -382,14 +517,20 @@ export default class AdminTemplate extends AIUXElement {
       <div slot="footer" class="flex w-full flex-wrap justify-end gap-2">
         <button
           type="button"
-          class="aiux-btn btn-target ${FOCUS_RING}"
+          class="aiux-btn btn-target cancel-btn ${FOCUS_RING}"
+          aria-disabled=${saving ? 'true' : 'false'}
           @click=${() => this._closeEditor()}
         >${i18n.getMessage('Cancel')}</button>
         <button
           type="button"
-          class="aiux-btn aiux-btn-primary btn-target ${FOCUS_RING}"
+          class="aiux-btn aiux-btn-primary btn-target save-btn inline-flex items-center gap-2 ${FOCUS_RING}"
+          aria-disabled=${saving ? 'true' : 'false'}
+          aria-busy=${saving ? 'true' : 'false'}
           @click=${() => this._submitEditor()}
-        >${i18n.getMessage('Save {0}', [tab.entity])}</button>
+        >
+          ${saving ? html`<span class="spin" aria-hidden="true">${icon({name: 'arrow-clockwise', size: 'sm'})}</span>` : nothing}
+          <span>${saving ? i18n.getMessage('Saving…') : i18n.getMessage('Save {0}', [tab.entity])}</span>
+        </button>
       </div>
     </x-2350307-dashboar-dashboard-boilerplate-overlay-panel>`;
   }
@@ -506,23 +647,25 @@ export default class AdminTemplate extends AIUXElement {
     const header = this.data?.header ?? {};
     const tab = this._current();
     const tabItems = this._tabs().map((item) => ({id: item.id, label: item.label, iconStart: item.icon}));
-    return html`<div class="flex min-h-dvh flex-col gap-6 bg-base-200 p-4 @min-[40rem]:p-6 @min-[64rem]:p-8">
-      <x-2350307-dashboar-dashboard-boilerplate-page-header
-        eyebrow=${header.eyebrow ?? ''}
-        heading=${header.title ?? ''}
-        lead=${header.lead ?? ''}
-      ></x-2350307-dashboar-dashboard-boilerplate-page-header>
-      ${this._toast()}
-      <aiux-tab-group
-        tablist-label=${i18n.getMessage('Admin sections')}
-        variant="bordered"
-        .tabs=${tabItems}
-        .activeTab=${this._tab}
-        @aiux-tab-group:tab-change=${(event) => this._onTabChange(event)}
-      ></aiux-tab-group>
-      ${tab ? this._section(tab) : nothing}
-      ${tab ? this._editorPanel(tab) : nothing}
-      ${tab ? this._deletePanel(tab) : nothing}
+    return html`<div class="root">
+      <div class="flex min-h-dvh flex-col gap-6 bg-base-200 p-4 @min-[40rem]:p-6 @min-[64rem]:p-8">
+        <x-2350307-dashboar-dashboard-boilerplate-page-header
+          eyebrow=${header.eyebrow ?? ''}
+          heading=${header.title ?? ''}
+          lead=${header.lead ?? ''}
+        ></x-2350307-dashboar-dashboard-boilerplate-page-header>
+        ${this._toast()}
+        <aiux-tab-group
+          tablist-label=${i18n.getMessage('Admin sections')}
+          variant="bordered"
+          .tabs=${tabItems}
+          .activeTab=${this._tab}
+          @aiux-tab-group:tab-change=${(event) => this._onTabChange(event)}
+        ></aiux-tab-group>
+        ${tab ? this._section(tab) : nothing}
+        ${tab ? this._editorPanel(tab) : nothing}
+        ${tab ? this._deletePanel(tab) : nothing}
+      </div>
     </div>`;
   }
 }

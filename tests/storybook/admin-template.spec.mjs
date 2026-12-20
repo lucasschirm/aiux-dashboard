@@ -9,6 +9,34 @@ const WIDGET_ROW_EDIT = /^Edit Learning credits about to expire/;
 const RESUME_EDIT = /^Edit Resume learning/;
 const RESUME_DELETE = /^Delete Resume learning/;
 
+// The inline save-failure alert. entity-form also renders role="alert" for its own validation summary, so filter by text.
+const saveAlert = (page) => page_(page).getByRole('alert').filter({hasText: 'Save failed'});
+
+// Host reports a save result the way a host does: a new saveStatus object in data.editor.
+async function setSaveStatus(page, saveStatus) {
+  await page.evaluate(async (status) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, editor: {saveStatus: status}};
+    await element.updateComplete;
+  }, saveStatus);
+}
+
+// The entity-form's saving property inside the open editor.
+async function editorSaving(page) {
+  return page.evaluate(() =>
+    document.querySelector('#storybook-root').firstElementChild.shadowRoot.querySelector('[data-editor-form]').saving
+  );
+}
+
+// Sends the status object stored on window, so the same object can be reused across results.
+async function sendStoredStatus(page) {
+  await page.evaluate(async () => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, editor: {saveStatus: window.__status}};
+    await element.updateComplete;
+  });
+}
+
 // Distinct x positions of a set of rendered boxes: the number of columns in a grid row.
 async function columnCount(locator) {
   const boxes = await locator.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
@@ -146,7 +174,253 @@ test('Saving a new widget emits mode new and returns focus to New', async ({page
   await page_(page).getByRole('button', {name: 'Save widget'}).click();
   const [detail] = await events();
   expect(detail).toMatchObject({entity: 'widgets', mode: 'new', values: {key: 'new_widget', name: 'New widget'}});
+  await setSaveStatus(page, {state: 'saved'});
   await expect(create).toBeFocused();
+});
+
+test('Save emits the event and keeps the panel open in the saving state', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
+  const events = await captureEvents(page, 'dbp-admin:save');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  expect(await events()).toHaveLength(1);
+  expect(await editorSaving(page)).toBe(true);
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toHaveAttribute('aria-busy', 'true');
+  await expect(page_(page).getByLabel('Short description')).toHaveValue('Shows the next lesson.');
+});
+
+test('While saving, Save shows a spinner and "Saving", is dimmed with a not-allowed cursor, and stays focusable', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  const save = page_(page).getByRole('button', {name: /^Saving/});
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  await expect(save.locator('.spin')).toHaveCount(1);
+  const style = await save.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {cursor: s.cursor, opacity: Number(s.opacity)};
+  });
+  expect(style.cursor).toBe('not-allowed');
+  expect(style.opacity).toBeLessThan(1);
+  await save.focus();
+  await expect(save).toBeFocused();
+});
+
+test('Two consecutive errors with the same message both show and clear saving (fresh objects)', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await expect(saveAlert(page)).toHaveCount(0);
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  expect(await editorSaving(page)).toBe(false);
+});
+
+test('A reused status object is ignored, so Save stays saving until a new object arrives', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page.evaluate(() => {
+    window.__status = {state: 'error', message: 'Widget key already exists.'};
+  });
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await sendStoredStatus(page);
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  // Save again: the error object is still in data, so it is the previous result and must be ignored.
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await sendStoredStatus(page);
+  await expect(saveAlert(page)).toHaveCount(0);
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  expect(await editorSaving(page)).toBe(true);
+  await setSaveStatus(page, {state: 'saved'});
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+});
+
+test('A stale saved status does not close a freshly opened editor on an unrelated refresh', async ({page}) => {
+  await openStory(page, DEFAULT);
+  // The host still holds a saved result from an earlier save. No save is pending, so it is ignored.
+  await setSaveStatus(page, {state: 'saved'});
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page.evaluate(async () => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data};
+    await element.updateComplete;
+  });
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toBeVisible();
+  await expect(page_(page).getByLabel('Short description')).toBeVisible();
+});
+
+test('Save, error, Save again, an unrelated refresh that keeps the old error, then saved closes the editor', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page.evaluate(() => {
+    window.__status = {state: 'error', message: 'Widget key already exists.'};
+  });
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await sendStoredStatus(page);
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  // Unrelated refresh: the data still carries the error object from the previous save.
+  await page.evaluate(async () => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data};
+    await element.updateComplete;
+  });
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  await expect(saveAlert(page)).toHaveCount(0);
+  expect(await editorSaving(page)).toBe(true);
+  await setSaveStatus(page, {state: 'saved'});
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+});
+
+test('While saving, Cancel is aria-disabled and dimmed with a not-allowed cursor', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  const cancel = page_(page).getByRole('button', {name: 'Cancel', exact: true});
+  await expect(cancel).toHaveAttribute('aria-disabled', 'false');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await expect(cancel).toHaveAttribute('aria-disabled', 'true');
+  const style = await cancel.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {cursor: s.cursor, opacity: Number(s.opacity)};
+  });
+  expect(style.cursor).toBe('not-allowed');
+  expect(style.opacity).toBeLessThan(1);
+});
+
+test('While saving, Escape and Cancel keep the panel open; after an error, Cancel closes it', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await page.keyboard.press('Escape');
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  // Cancel is aria-disabled while saving: Playwright waits on aria-disabled, so press it with force.
+  // The press still dispatches a click, which the host must ignore.
+  await page_(page).getByRole('button', {name: 'Cancel', exact: true}).click({force: true});
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  expect(await editorSaving(page)).toBe(true);
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toContainText('Widget key already exists.');
+  await page_(page).getByRole('button', {name: 'Cancel', exact: true}).click();
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+});
+
+test('A native close during a save reopens the panel and keeps it saving', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    host.shadowRoot.querySelector('[data-editor-panel]').shadowRoot.querySelector('dialog').close();
+  });
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeVisible();
+  await expect(page_(page).getByRole('button', {name: /^Saving/})).toBeFocused();
+  const reopened = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return host.shadowRoot.querySelector('[data-editor-panel]').shadowRoot.querySelector('dialog').open;
+  });
+  expect(reopened).toBe(true);
+  expect(await editorSaving(page)).toBe(true);
+});
+
+test('At 390 with the body scrolled down, the save error alert is scrolled into view and focus stays on Save', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 390});
+  // At 390 the row actions come from the mobile list, labelled "Edit: <name>".
+  await page_(page).getByRole('button', {name: /^Edit: Resume learning/}).click();
+  await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const scroller = host.shadowRoot.querySelector('[data-editor-panel]').shadowRoot.querySelector('.body');
+    scroller.scrollTop = scroller.scrollHeight;
+  });
+  expect(await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    return host.shadowRoot.querySelector('[data-editor-panel]').shadowRoot.querySelector('.body').scrollTop;
+  })).toBeGreaterThan(0);
+  const save = page_(page).getByRole('button', {name: 'Save widget'});
+  await save.click();
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toBeVisible();
+  const inside = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const scroller = host.shadowRoot.querySelector('[data-editor-panel]').shadowRoot.querySelector('.body');
+    const alert = host.shadowRoot.querySelector('.save-error').getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    return {top: alert.top >= box.top - 1, bottom: alert.bottom <= box.bottom + 1, height: alert.height};
+  });
+  expect(inside.top).toBe(true);
+  expect(inside.bottom).toBe(true);
+  expect(inside.height).toBeGreaterThan(0);
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toBeFocused();
+});
+
+test('An error status shows the message inline and keeps the user edits', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  const alert = saveAlert(page);
+  await expect(alert).toContainText('Widget key already exists.');
+  expect(await editorSaving(page)).toBe(false);
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveAttribute('aria-busy', 'false');
+  await expect(page_(page).getByLabel('Short description')).toHaveValue('Shows the next lesson.');
+  await expect(page_(page).getByLabel('Widget key')).toHaveValue('resume_learning');
+});
+
+test('An error status without a message shows the generic save failure', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'error'});
+  await expect(saveAlert(page)).toContainText('was not saved. Try again.');
+});
+
+test('Saving again clears the inline error until the host answers', async ({page}) => {
+  await openStory(page, DEFAULT);
+  await page_(page).getByRole('button', {name: RESUME_EDIT}).click();
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'error', message: 'Widget key already exists.'});
+  await expect(saveAlert(page)).toHaveCount(1);
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await expect(saveAlert(page)).toHaveCount(0);
+  expect(await editorSaving(page)).toBe(true);
+});
+
+test('A saved status closes the panel and returns focus to the Edit button', async ({page}) => {
+  await openStory(page, DEFAULT);
+  const edit = page_(page).getByRole('button', {name: RESUME_EDIT});
+  await edit.click();
+  await page_(page).getByLabel('Short description').fill('Shows the next lesson.');
+  await page_(page).getByRole('button', {name: 'Save widget'}).click();
+  await setSaveStatus(page, {state: 'saved'});
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toHaveCount(0);
+  await expect(edit).toBeFocused();
+});
+
+test('EditorSaveError shows the failed save inline with the editor open', async ({page}) => {
+  await openStory(page, 'components-templates-admin-template--editor-save-error');
+  await expect(saveAlert(page)).toContainText('Widget key "learning_credits" already exists.');
+  await expect(page_(page).getByRole('button', {name: 'Save widget'})).toBeVisible();
+  await expect(page_(page).getByLabel('JTBD')).toHaveValue('learn');
+});
+
+test('The host is not the size container: the inner root is, so the layout still reflows', async ({page}) => {
+  await openStory(page, DEFAULT, {width: 1024});
+  const styles = await page_(page).evaluate((host) => {
+    const root = host.shadowRoot.querySelector('.root');
+    return {
+      host: getComputedStyle(host).containerType,
+      root: getComputedStyle(root).containerType,
+      page: getComputedStyle(root.firstElementChild).paddingLeft
+    };
+  });
+  expect(styles.host).toBe('normal');
+  expect(styles.root).toBe('inline-size');
+  // At 1024 the desktop padding (p-8, 2rem) applies through the @min-[64rem] container query.
+  expect(styles.page).toBe('32px');
 });
 
 test('EditorOpen shows the intent cascade at the row path', async ({page}) => {

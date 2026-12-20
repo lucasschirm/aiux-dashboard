@@ -28,7 +28,9 @@ function deepFocusables(nodes, out = []) {
  * Side panel built on a native modal `<dialog>`. `end` is a drawer, `bottom`
  * a sheet with a grip, `center` a dialog-sized box. The host owns `open`: Escape,
  * a scrim click and the close button emit `dbp-overlay-panel:close` with a reason
- * and the host sets `open` to false.
+ * and the host sets `open` to false. A native close the component did not request
+ * (a script calling dialog.close(), or a second Escape without user activation) emits
+ * the same event with reason `escape` and sets `open` to false, so the next `open=true` reopens it.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-overlay-panel')
 export default class OverlayPanel extends AIUXElement {
@@ -136,6 +138,18 @@ export default class OverlayPanel extends AIUXElement {
       this._trap.deactivate();
       if (dialog.open) dialog.close();
     }
+  }
+
+  // The native dialog closed without the host setting `open` to false: a second Escape without user
+  // activation (cancel is not cancelable then) or a script calling dialog.close(). The close is a request,
+  // like Escape: emit it, and resync `open` to the closed dialog so a later open=true reopens it.
+  _onDialogClose(event) {
+    // A host close (open false) leaves the dialog closed with open already false: nothing to report.
+    // The close event is queued, so a host reopen that landed first leaves dialog.open true: also nothing.
+    const dialog = this.renderRoot.querySelector('dialog');
+    if (event.target !== dialog || dialog.open || !this.open) return;
+    this.open = false;
+    this._requestClose('escape');
   }
 
   get resolvedPlacement() {
@@ -437,6 +451,7 @@ export default class OverlayPanel extends AIUXElement {
         aria-modal="true"
         aria-labelledby="title"
         @cancel=${this._onCancel}
+        @close=${this._onDialogClose}
         @pointerdown=${this._onPointerDown}
         @click=${this._onDialogClick}
       >
