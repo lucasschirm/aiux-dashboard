@@ -258,13 +258,18 @@ export default class TrendChart extends AIUXElement {
         border-radius: 2px;
       }
 
-      /* The label shares the axis column, so it is capped and truncated with its full text in title. */
+      /* The label shares the axis column, so it is capped at 4.5rem and wraps onto up to three lines, then is clamped
+         ("Technical failures" takes two). Long single words break anywhere; title keeps the full text. */
       .strip-label {
         align-self: center;
         max-width: 4.5rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
         font-size: 0.6875rem;
         line-height: 1rem;
         color: var(--color-text-tertiary);

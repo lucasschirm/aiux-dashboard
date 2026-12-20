@@ -11,14 +11,17 @@ all of them. This skill is required by AGENTS.md for any new or modified
 component.
 
 Ground truth is the code: `.storybook/`, `tests/storybook/`, and the canonical
-examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
+examples in `src/lux/widgets/status-card/` and `src/lux/components/atoms/status-badge/`.
 
 ## When
 
 - You add or change a widget (`src/lux/widgets/`) or a component
   (`src/lux/components/`, `src/lux/pages/*/components/`) that renders UI or runs a
-  server script. Route pages (`page.js`), layouts and `application.js` are out of
-  scope until the harness supports them; see `references/harness-internals.md`.
+  server script.
+- You add or change a route page (`src/lux/pages/<route>/page.js`). Pages render
+  through their real loader with `pageStory()` as `Pages/<Name>` stories; the
+  page file set, rules and gate are in `docs/pages/conventions.md`. Layouts and
+  `application.js` stay out of scope; see `references/harness-internals.md`.
 - A Storybook or Playwright test fails, or the harness itself needs a change.
 
 ## File layout
@@ -26,7 +29,7 @@ examples in `src/lux/widgets/status-card/` and `src/lux/pages/home/components/`.
 | Path | Author? | Purpose |
 | --- | --- | --- |
 | `src/lux/<area>/<name>/index.js` | yes | Widget folder: the component (`AIUXWidgetElement`) |
-| `<dir>/<name>.js` | yes | Single-file component (`AIUXElement`), e.g. `src/lux/pages/home/components/feature-card.js` |
+| `<dir>/<name>.js` | yes | Single-file component (`AIUXElement`), e.g. `src/lux/components/atoms/status-badge/status-badge.js` |
 | `<dir>/<name>.stories.js` | yes | Stories, one per state, next to the component. Imports `./index.js` or `./<name>.js` |
 | `src/lux/<area>/<name>/server-script.js` | if widget | Server script (`export default function server(data, options, input)`) |
 | `src/lux/<area>/<name>/server-script.test.js` | if widget | `node:test` unit tests with a fake `GlideAggregate` |
@@ -45,7 +48,7 @@ suffixes so the exclusions match.
 ## Story template
 
 Canonical files: `src/lux/widgets/status-card/status-card.stories.js` (widget with
-data and mocks) and `src/lux/pages/home/components/feature-card.stories.js`
+data and mocks) and `src/lux/components/atoms/status-badge/status-badge.stories.js`
 (single-file `AIUXElement` with no platform calls, meta-level empty mocks). For a
 single-file component, import `./<name>.js` instead of `./index.js`.
 
@@ -85,11 +88,12 @@ Rules:
   required by the test harness (`storiesFromFiles()` fails without it), not only a
   convention. `Widgets/<Title Case Name>` for `src/lux/widgets/*`, and
   `Components/<Title Case Name>` for components under `src/lux/components/` or
-  `src/lux/pages/*/components/`. Examples: `Widgets/Status Card` and
-  `Components/Feature Card`. Story ids are title plus export: `LargeCount` in
+  `src/lux/pages/*/components/` (the component library adds its level:
+  `Components/Atoms/Status Badge`), and `Pages/<Name>` for route pages.
+  Examples: `Widgets/Status Card` and `Components/Atoms/Status Badge`. Story ids are title plus export: `LargeCount` in
   `Widgets/Status Card` gives `widgets-status-card--large-count`.
 - **No platform calls? Use meta-level `parameters: {aiux: {mocks: []}}`**, as
-  `feature-card.stories.js` does. The empty list keeps any unexpected `/api/now`
+  `status-badge.stories.js` does. The empty list keeps any unexpected `/api/now`
   call failing the smoke test, which is the point of the check.
 - **Args map to attributes.** Lit lowercases camelCase property names into
   attribute names unless the property sets `attribute:`. So `linkLabel` is the

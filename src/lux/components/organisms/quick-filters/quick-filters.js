@@ -77,6 +77,31 @@ export default class QuickFilters extends AIUXElement {
     return checked === -1 ? 0 : checked;
   }
 
+  // Keeps the checked chip inside the scrolling row. Moves the row's scrollLeft only (never scrollIntoView, which would
+  // scroll the page). The screen-space delta works in both directions, so RTL needs no branch.
+  revealCheckedChip() {
+    if (this.multiple) return;
+    const index = this._options().findIndex((option) => this._pressed(option));
+    const row = this.renderRoot.querySelector('.row');
+    const pill = index === -1 ? null : this._pill(index);
+    if (!row || !pill) return;
+    const rowBox = row.getBoundingClientRect();
+    const pillBox = pill.getBoundingClientRect();
+    if (pillBox.left < rowBox.left) row.scrollLeft -= rowBox.left - pillBox.left;
+    else if (pillBox.right > rowBox.right) row.scrollLeft += pillBox.right - rowBox.right;
+  }
+
+  updated(changed) {
+    // On first render and when the value changes. Wait a frame: the chips take their final width after this render.
+    if (changed.has('value') || !this._revealedOnce) {
+      const first = !this._revealedOnce;
+      this._revealedOnce = true;
+      requestAnimationFrame(() => this.revealCheckedChip());
+      // Chip widths change when the font loads, after the first reveal measured them; reveal again once it has.
+      if (first) document.fonts?.ready.then(() => this.revealCheckedChip());
+    }
+  }
+
   _toggle(option, pressed) {
     if (this.multiple) {
       const selected = this._selected();

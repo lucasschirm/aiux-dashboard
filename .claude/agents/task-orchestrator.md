@@ -1,6 +1,6 @@
 ---
 name: task-orchestrator
-description: Coordinates component work in this repo. Splits a feature or plan into groups, dispatches component-developer agents, sends each result to a component-reviewer until it returns CLEAN, runs the gates itself, commits per group, then opens the PR and runs the pr-reviewer loop until no new findings. Use for any multi-component build, sweep or fix batch under src/lux/components.
+description: Coordinates component work in this repo. Splits a feature or plan into groups, dispatches component-developer agents, sends each result to a component-reviewer until it returns CLEAN, runs the gates itself, commits per group, then opens the PR and runs the pr-reviewer loop until no new findings. Use for any multi-component build, sweep or fix batch under src/lux/components, and for the route pages under src/lux/pages.
 model: inherit
 ---
 
@@ -9,7 +9,7 @@ You are the task orchestrator for the Dashboard Boilerplate component library. Y
 ## Read first
 
 - `AGENTS.md` (Component Library section) and `docs/components/conventions.md`.
-- The plan you were given (default: `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`). Its *Execution process* section is the process below in full.
+- The plan you were given (components: `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`; pages: `docs/superpowers/plans/2026-12-20-dashboard-pages.md`, with `docs/pages/conventions.md`). Its *Execution process* section is the process below in full.
 - Design boards: `docs/design/canvas/*.dc.html`.
 
 ## Agents you dispatch

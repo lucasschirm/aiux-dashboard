@@ -134,3 +134,88 @@ test('Eight counted options at 390 do not overflow the page', async ({page}) => 
   });
   await expectNoOverflow(page);
 });
+
+const CHIP = 'x-2350307-dashboar-dashboard-boilerplate-toggle-pill';
+
+// Runs in the page: whether the chip for `value` lies fully inside the scrolling row, with the row's scroll and direction.
+function chipBox(value) {
+  const host = document.querySelector('#storybook-root').firstElementChild;
+  const row = host.shadowRoot.querySelector('.row');
+  const pill = host.shadowRoot.querySelector(`x-2350307-dashboar-dashboard-boilerplate-toggle-pill[value="${value}"]`);
+  const r = row.getBoundingClientRect();
+  const p = pill.getBoundingClientRect();
+  return {inside: p.left >= r.left && p.right <= r.right, scrollLeft: row.scrollLeft, direction: getComputedStyle(row).direction};
+}
+
+// Two frames: the reveal runs in the frame after the render.
+const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+test('A checked chip beyond the visible area is revealed inside the row when the value changes at 390', async ({page}) => {
+  await openStory(page, 'components-organisms-quick-filters--with-counts', {width: 390});
+  const [first, last] = await host(page).evaluate((el) => [el.options[0].value, el.options.at(-1).value]);
+  // Start with the first chip checked, so the last one is off-screen before the change.
+  await setProps(page, {value: first});
+  await page.evaluate(settle);
+  expect((await page.evaluate(chipBox, last)).inside).toBe(false);
+  await setProps(page, {value: last});
+  await page.evaluate(settle);
+  const box = await page.evaluate(chipBox, last);
+  expect(box.inside).toBe(true);
+  expect(box.scrollLeft).toBeGreaterThan(0);
+  await expect(host(page).locator(`${CHIP}[value="${last}"]`).getByRole('radio')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('On first render a checked chip beyond the visible area is revealed inside the row at 390', async ({page}) => {
+  await openStory(page, 'components-organisms-quick-filters--with-counts', {width: 390});
+  const [first, last] = await host(page).evaluate((el) => [el.options[0].value, el.options.at(-1).value]);
+  const result = await page.evaluate(
+    async ([firstValue, lastValue]) => {
+      const old = document.querySelector('#storybook-root').firstElementChild;
+      const make = (value) => {
+        const el = document.createElement('x-2350307-dashboar-dashboard-boilerplate-quick-filters');
+        el.options = old.options;
+        el.label = 'Show';
+        el.value = value;
+        return el;
+      };
+      // Control: with the first chip checked the last chip starts off-screen at this width.
+      const control = make(firstValue);
+      old.replaceWith(control);
+      await control.updateComplete;
+      const offScreen = (el, value) => {
+        const row = el.shadowRoot.querySelector('.row');
+        const pill = el.shadowRoot.querySelector(`x-2350307-dashboar-dashboard-boilerplate-toggle-pill[value="${value}"]`);
+        const r = row.getBoundingClientRect();
+        const p = pill.getBoundingClientRect();
+        return p.left < r.left || p.right > r.right;
+      };
+      const startsOffScreen = offScreen(control, lastValue);
+      // The first render with the last chip checked: no setProps, so the reveal runs on the first update.
+      const el = make(lastValue);
+      control.replaceWith(el);
+      await el.updateComplete;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const row = el.shadowRoot.querySelector('.row');
+      return {startsOffScreen, inside: !offScreen(el, lastValue), scrollLeft: row.scrollLeft};
+    },
+    [first, last]
+  );
+  expect(result.startsOffScreen).toBe(true);
+  expect(result.inside).toBe(true);
+  expect(result.scrollLeft).toBeGreaterThan(0);
+});
+
+test('In RTL the revealed chip is inside the row and the row scrolls toward the start', async ({page}) => {
+  await openStory(page, 'components-organisms-quick-filters--with-counts', {width: 390});
+  const [first, last] = await host(page).evaluate((el) => [el.options[0].value, el.options.at(-1).value]);
+  await host(page).evaluate((el) => el.setAttribute('dir', 'rtl'));
+  await setProps(page, {value: first});
+  await page.evaluate(settle);
+  expect((await page.evaluate(chipBox, last)).inside).toBe(false);
+  await setProps(page, {value: last});
+  await page.evaluate(settle);
+  const box = await page.evaluate(chipBox, last);
+  expect(box.direction).toBe('rtl');
+  expect(box.inside).toBe(true);
+  expect(box.scrollLeft).toBeLessThan(0);
+});

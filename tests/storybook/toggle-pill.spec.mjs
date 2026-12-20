@@ -141,6 +141,14 @@ test('Clicking an already-checked radio emits pressed true, never unchecking its
   expect(await toggles()).toEqual([{value: 'handoff', pressed: true}]);
 });
 
+test('A count of one reads "1 result" to assistive technology', async ({page}) => {
+  await openStory(page, 'components-atoms-toggle-pill--with-count');
+  await setProps(page, {count: 1});
+  const pill = host(page).getByRole('button', {name: 'Faulted 1 result'});
+  await expect(pill).toBeVisible();
+  await expect(pill.locator('.pill-count')).toHaveText('1');
+});
+
 test('Empty label with a zero count still renders a named, focusable button', async ({page}) => {
   const {errors} = await openStory(page, 'components-atoms-toggle-pill--default');
   await setProps(page, {label: '', count: 0});

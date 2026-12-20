@@ -1,7 +1,12 @@
 // Feed board data (docs/design/canvas/Feed.dc.html) in the feed-template `data` shape.
 // Stories only; excluded from the build (aiux.json, .nowpackignore). Ranked items and the
 // scoring guide come from content.js, which computes the same scores as the board.
-import {FEED_ITEMS, SCORING_STEPS, SCORING_SIMULATOR} from './content.js';
+import {FEED_ITEMS as BOARD_ITEMS, SCORING_STEPS, SCORING_SIMULATOR} from './content.js';
+
+// content.js holds the board's due labels ("Dec 19"). The card takes ISO dates and formats them itself,
+// so the fixture passes the calendar day the board shows.
+const ISO_DUE = {'Dec 19': '2026-12-19', 'Dec 20': '2026-12-20', 'Dec 22': '2026-12-22', 'Jan 6': '2027-01-06'};
+const FEED_ITEMS = BOARD_ITEMS.map((item) => ({...item, due: ISO_DUE[item.due] ?? item.due}));
 
 const DIRECTORY = [
   {value: 'onecx_user018', label: 'OneCX User018', description: 'onecx_user018@example.com'},
@@ -62,6 +67,12 @@ export const FEED = {
 const previewing = {...FEED, preview: {user: 'onecx_user018'}, intent: {...FEED.intent, available: false}};
 
 export const FEED_PREVIEWING = previewing;
+
+// A preview name that matches no user: the signed-in user's own feed with the notice above it.
+export const FEED_UNKNOWN_PREVIEW = {
+  ...FEED,
+  previewNotice: {title: 'User not found', message: 'No user matches onecx_user404. Showing your own feed.'}
+};
 
 export const FEED_TABLE = {...FEED, initial: {view: 'table', guideOpen: false}};
 

@@ -66,6 +66,14 @@ test('Dimmed rows mute their kind chip and status dot as well as the label', asy
   await expect(tree(page).locator('li:not(.dim) .muted')).toHaveCount(10);
 });
 
+test('A single recorded execution reads in the singular, and a one-node match too', async ({page}) => {
+  await openStory(page, 'components-organisms-trace-tree--default');
+  await setProps(page, {nodes: [{id: 'only', kind: 'STEP', label: 'Only step', status: 'ok', ms: 5, start: 0, depth: 0, turn: -1}]});
+  await expect(tree(page).getByText('1 recorded execution', {exact: true})).toBeVisible();
+  await setProps(page, {filter: 'Only'});
+  await expect(tree(page).getByRole('status')).toHaveText('1 of 1 execution matches');
+});
+
 test('Status dots name running and unrecorded rows for screen readers', async ({page}) => {
   await openStory(page, 'components-organisms-trace-tree--default');
   await setProps(page, {

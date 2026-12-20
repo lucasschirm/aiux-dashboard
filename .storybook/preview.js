@@ -26,6 +26,25 @@ document.head.append(fontsLink);
 const router = createMockRouter({defaults: DEFAULT_MOCKS});
 await installAiuxMocks(router);
 
+// Pages navigate through the app router (`navigate` from aiux-client). Without
+// one, `navigate` does a full page load, which would leave the story. This stub
+// records each call instead and keeps the iframe where it is; page specs read
+// the calls with `navigations(page)` (tests/storybook/support/pages.mjs).
+const navigations = [];
+const {setGlobalRouter} = await import('@servicenow/aiux/aiux-client');
+setGlobalRouter({
+  currentPath: '/',
+  navigate(path, options = {}) {
+    const {query = {}, shallow = false, replace = false} = options;
+    navigations.push({path, query: {...query}, shallow, replace});
+    return Promise.resolve(true);
+  },
+  browserNavigate(url) {
+    navigations.push({path: url, query: {}, shallow: false, replace: false, browser: true});
+    return Promise.resolve(true);
+  }
+});
+
 // Theme tokens (--color-base-100, --color-success, ...). The dev server injects
 // these as <style> blocks; without them colours resolve to transparent or black.
 // Loaded after installAiuxMocks so the runtime's first fetch goes through the mock.
@@ -64,6 +83,9 @@ window.__aiuxMocks = {
   },
   get bootUnmocked() {
     return [...(bootUnmocked ?? [])];
+  },
+  get navigations() {
+    return navigations.map((entry) => ({...entry}));
   }
 };
 
@@ -103,6 +125,7 @@ const preview = {
         bootUnmocked = [...router.unmocked];
       }
       router.setStoryMocks(parameters.aiux?.mocks ?? []);
+      navigations.length = 0;
       return {};
     }
   ]

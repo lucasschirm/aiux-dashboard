@@ -5,7 +5,8 @@ import {isServer} from 'lit';
 
 const DASH = '—';
 const cache = new Map();
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+// A date-only ISO string ("2026-12-19") has no zone: it is shown as its UTC calendar day.
+export const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The page language (the ServiceNow user's language) as a BCP 47 tag, or
@@ -72,7 +73,9 @@ const DATE_OPTIONS = {
   datetime: {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'},
   time: {hour: 'numeric', minute: '2-digit'},
   // For a value from another year: the year is shown, so last December does not read as this one.
-  'datetime-year': {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}
+  'datetime-year': {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'},
+  // Month and day only, for a due date where the year is implied.
+  'date-short': {month: 'short', day: 'numeric'}
 };
 
 /**
@@ -80,7 +83,7 @@ const DATE_OPTIONS = {
  * Dates and times use the user's time zone unless `timeZone` is given. A date-only
  * ISO string ("2026-12-18") has no zone, so it is shown as its calendar day in UTC.
  * @param {unknown} value raw number, ISO date string, or preformatted string
- * @param {'number'|'integer'|'percent'|'points'|'currency'|'compact'|'duration'|'date'|'datetime'|'datetime-year'|'time'} [format]
+ * @param {'number'|'integer'|'percent'|'points'|'currency'|'compact'|'duration'|'date'|'datetime'|'datetime-year'|'date-short'|'time'} [format]
  * @param {{locale?: string, currency?: string, digits?: number, timeZone?: string}} [options]
  * @returns {string}
  */
@@ -91,7 +94,7 @@ export function formatValue(value, format = 'number', {locale, currency = 'USD',
   if (format in DATE_OPTIONS) {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return DASH;
-    const zone = timeZone ?? (typeof value === 'string' && DATE_ONLY.test(value) ? 'UTC' : undefined);
+    const zone = timeZone ?? (typeof value === 'string' && ISO_DATE_ONLY.test(value) ? 'UTC' : undefined);
     return tidy(formatter('date', loc, {...DATE_OPTIONS[format], ...(zone ? {timeZone: zone} : {})}).format(date));
   }
 

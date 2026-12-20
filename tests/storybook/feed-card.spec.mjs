@@ -77,6 +77,28 @@ test('The back face lists the score breakdown in a named table', async ({page}) 
   await expect(card(page).getByRole('img', {name: /Score composition/})).toBeVisible();
 });
 
+test('One exposure reads in the singular in the score breakdown', async ({page}) => {
+  await openStory(page, `${STORY}--flipped`);
+  await setProps(page, {
+    item: {
+      id: 'one',
+      title: 'Single exposure',
+      type: 'Action',
+      priority: 'P3',
+      ref: 'S-1',
+      isNew: false,
+      description: 'One exposure',
+      source: 'Marketing',
+      due: '',
+      rank: 1,
+      intentNote: '',
+      href: '',
+      scores: {importance: 4, intent: 5, time: 2, exposures: 1, core: 36, fatigue: 0, boost: 0, final: 36}
+    }
+  });
+  await expect(card(page).getByRole('row', {name: /^Fatigue \(1 exposure\)/})).toBeVisible();
+});
+
 test('A strategic boost is shown with a plus sign and a text label', async ({page}) => {
   await openStory(page, `${STORY}--flipped`);
   await setProps(page, {
@@ -235,4 +257,22 @@ test('A narrow host at a 1280px viewport keeps the controls under 44px', async (
   const link = await card(page).getByRole('link', {name: 'Open task'}).boundingBox();
   expect(flip.height).toBeLessThan(44);
   expect(link.height).toBeLessThan(44);
+});
+
+test('An ISO due date is formatted as a calendar day and other due text is shown as given', async ({page}) => {
+  await openStory(page, `${STORY}--iso-due`);
+  await expect(card(page).getByText('Due: Dec 19', {exact: true})).toBeVisible();
+  await expect(card(page).getByText('2026-12-19', {exact: true})).toHaveCount(0);
+
+  const item = await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.item);
+  await setProps(page, {item: {...item, due: 'Dec 19, 2026'}});
+  await expect(card(page).getByText('Due: Dec 19, 2026', {exact: true})).toBeVisible();
+});
+
+test('A date-only value that is not a real date shows its raw text, not a dash', async ({page}) => {
+  await openStory(page, `${STORY}--iso-due`);
+  const item = await page.evaluate(() => document.querySelector('#storybook-root').firstElementChild.item);
+  await setProps(page, {item: {...item, due: '2026-13-45'}});
+  await expect(card(page).getByText('Due: 2026-13-45', {exact: true})).toBeVisible();
+  await expect(card(page).getByText('Due: —', {exact: true})).toHaveCount(0);
 });

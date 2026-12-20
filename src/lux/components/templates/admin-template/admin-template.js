@@ -27,6 +27,28 @@ const TABLE_MIN_WIDTH = 860;
 // Index of each row action among a row's action buttons (edit first, delete second).
 const ROW_ACTION_INDEX = {edit: 0, delete: 1};
 
+// Generic complete labels, used when a tab carries no `labels` from the page. A sentence never gets the entity noun
+// inserted, so each label is a whole message (see AdminTabData.labels). Built per call, so they translate in the
+// viewer's locale and nothing is resolved at import time (SSR).
+const genericLabels = () => ({
+  new: i18n.getMessage('New record'),
+  edit: i18n.getMessage('Edit record'),
+  save: i18n.getMessage('Save record'),
+  deleteHeading: i18n.getMessage('Delete this record?')
+});
+
+// The tab's labels with the generic fallback for each one the page did not supply.
+function labelsOf(tab) {
+  const labels = tab?.labels ?? {};
+  const generic = genericLabels();
+  return {
+    new: labels.new || generic.new,
+    edit: labels.edit || generic.edit,
+    save: labels.save || generic.save,
+    deleteHeading: labels.deleteHeading || generic.deleteHeading
+  };
+}
+
 function operatorLabel(operator) {
   switch (operator) {
     case 'contains':
@@ -81,7 +103,7 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * `data` (Object) is the page's data; the host owns rows, applied filters and the
  * toast, the template owns the open tab, sort, editor, delete target and draft filters.
  *
- * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode, saveId}`,
+ * Events: `dbp-admin:tab-change` `{tab}`, `:filters-apply` `{tab, conditions}`, `:save` `{entity, values, mode, saveId, id}`,
  * `:delete` `{entity, id}`, `:refresh` `{tab}` (Refresh and the table's retry), `:page-change` `{tab, page}` (only when the tab has more than one page).
  * Save is host-driven: after `:save` the panel stays open with the form in its saving state until the host
  * reports the result in `data.editor.saveStatus` (see AdminTemplateData). `saveId` is new for each save (`detail.saveId`);
@@ -93,7 +115,11 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @property {string} icon Icon name shown before the label (for example `ai-sparkle`)
  * @property {string} title Section heading
  * @property {string} description Section description
- * @property {string} entity Entity name in button labels and dialogs (for example `widget`)
+ * @property {string} entity Entity name for the editor form (for example `widget`); no button or heading text is built from it
+ * @property {{new: string, edit: string, save: string, deleteHeading: string}} [labels] Complete strings for the tab's
+ *   New button, the editor heading in edit mode, the Save button and the delete confirmation heading (for example
+ *   'New widget', 'Edit widget', 'Save widget', 'Delete this widget?'). A missing one falls back to a generic complete
+ *   string ('New record', 'Edit record', 'Save record', 'Delete this record?'). The editor heading in new mode is `new`.
  * @property {string} tableLabel Accessible name of the table
  * @property {string} nameKey Row key shown in the delete confirmation and the mobile title
  * @property {string[]} [mobileKeys] Row keys shown as lines in the mobile list
@@ -109,12 +135,16 @@ const innerButton = (el) => el?.shadowRoot?.querySelector('button') ?? el ?? nul
  * @typedef {Object} AdminTemplateData
  * @property {{eyebrow: string, title: string, lead: string}} header Page header
  * @property {AdminTabData[]} tabs Tabs in display order
- * @property {string} [defaultTab] Tab shown first; defaults to the first tab
+ * @property {string} [defaultTab] Tab shown first; defaults to the first tab. A new value from the page replaces the
+ *   local choice (the tab, and any open editor or delete confirmation closes as on a user tab change, with no event);
+ *   the same value re-sent on a reload leaves the user's choice alone.
  * @property {Object<string, {fields: Array<Object>}>} forms Editor fields per tab id, entity-form field shape
  * @property {{tone?: 'success'|'error'|'info'|'warning', message: string} | null} [toast] Result of the last save or delete. The host sets a new object after each result; the toast closes when it is dismissed and comes back only for a new object.
  * @property {{mode: 'edit'|'new', id?: string}} [initialEditor] Opens the editor on the first render (for hosts that restore it from the URL)
  * @property {{id: string}} [initialDelete] Opens the delete confirmation for a row on the first render
  * @property {{saveStatus?: {state: 'idle'|'saving'|'saved'|'error', message?: string, saveId?: string}}} [editor] Save result, read on every data change.
+ *   Events: `dbp-admin:save` detail is `{entity, values, mode, saveId, id}`; `id` is the row id the editor was opened for in
+ *   `edit` mode (the identity field may change in `values`), and `null` in `new` mode.
  *   Answer each `dbp-admin:save` with a status whose `saveId` is the `detail.saveId` of that event. Results without the
  *   pending `saveId` are ignored, so a rebuilt copy of an older result never counts; send a new object for each result.
  *   The host must always answer a save with `saved`, `error` or `idle`, including on a timeout; until then the editor cannot be dismissed.
@@ -236,10 +266,16 @@ export default class AdminTemplate extends AIUXElement {
       const editor = this.data?.initialEditor;
       if (editor) {
         const row = this._rows().find((candidate) => candidate.id === editor.id);
-        this._editor = {mode: editor.mode ?? 'edit', values: editor.mode === 'new' ? {} : {...(row ?? {})}};
+        const mode = editor.mode ?? 'edit';
+        this._editor = {mode, id: mode === 'edit' ? (editor.id ?? null) : null, values: mode === 'new' ? {} : {...(row ?? {})}};
       }
       const del = this.data?.initialDelete;
       if (del) this._deleting = this._rows().find((candidate) => candidate.id === del.id) ?? null;
+    } else if (changed.has('data') && this._initialised && (changed.get('data')?.defaultTab ?? null) !== (this.data?.defaultTab ?? null)) {
+      // A new defaultTab from the page replaces the local choice (invalid values fall back to the first tab).
+      const tabs = this._tabs();
+      const wanted = this.data?.defaultTab;
+      this._switchTab(tabs.some((tab) => tab.id === wanted) ? wanted : (tabs[0]?.id ?? ''));
     }
     if (!this._tabs().some((tab) => tab.id === this._tab)) {
       this._tab = this._tabs()[0]?.id ?? '';
@@ -257,7 +293,7 @@ export default class AdminTemplate extends AIUXElement {
     } else if (status.state === 'error') {
       this._saving = false;
       if (!this._editor) return;
-      this._saveError = status.message || i18n.getMessage('The {0} was not saved. Try again.', [this._current()?.entity ?? '']);
+      this._saveError = status.message || i18n.getMessage('The record was not saved. Try again.');
       // The alert renders at the top of the panel body; bring it into view without moving focus off Save.
       this.updateComplete.then(() => this.renderRoot.querySelector('.save-error')?.scrollIntoView({block: 'nearest'}));
     } else {
@@ -335,6 +371,14 @@ export default class AdminTemplate extends AIUXElement {
   _onTabChange(event) {
     const id = event.detail?.id;
     if (!id || id === this._tab) return;
+    this._switchTab(id);
+    emit(this, 'dbp-admin:tab-change', {tab: id});
+  }
+
+  // Shows another tab and closes what belonged to the previous one: sort, editor, save state and delete confirmation.
+  // Used by a user tab change and by a new defaultTab from the page, which emits nothing.
+  _switchTab(id) {
+    if (id === this._tab) return;
     this._tab = id;
     this._sort = null;
     this._editor = null;
@@ -343,7 +387,6 @@ export default class AdminTemplate extends AIUXElement {
     this._saveError = null;
     this._deleting = null;
     this._pendingDelete = null;
-    emit(this, 'dbp-admin:tab-change', {tab: id});
   }
 
   _onSort(event) {
@@ -357,7 +400,7 @@ export default class AdminTemplate extends AIUXElement {
     if (index < 0) return;
     this._trigger = {kind: 'row', id, action, index};
     if (action === 'edit') {
-      this._openEditor({mode: 'edit', values: {...tab.rows[index]}});
+      this._openEditor({mode: 'edit', id, values: {...tab.rows[index]}});
     } else if (action === 'delete') {
       this._deleting = tab.rows[index];
     }
@@ -424,7 +467,9 @@ export default class AdminTemplate extends AIUXElement {
     this._pendingSaveId = saveId;
     this._saving = true;
     this._saveError = null;
-    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode, saveId});
+    // The row the editor was opened for (edit mode), so the page can find it even when the identity field changed.
+    const id = mode === 'edit' ? (this._editor?.id ?? null) : null;
+    emit(this, 'dbp-admin:save', {entity: tab.id, values: event.detail.values, mode, saveId, id});
   }
 
   _cancelDelete() {
@@ -482,8 +527,8 @@ export default class AdminTemplate extends AIUXElement {
   _editorPanel(tab) {
     const editor = this._editor;
     const form = this.data?.forms?.[tab.id] ?? {fields: []};
-    const heading =
-      editor?.mode === 'new' ? i18n.getMessage('New {0}', [tab.entity]) : i18n.getMessage('Edit {0}', [tab.entity]);
+    const labels = labelsOf(tab);
+    const heading = editor?.mode === 'new' ? labels.new : labels.edit;
     const saving = this._saving;
     return html`<x-2350307-dashboar-dashboard-boilerplate-overlay-panel
       data-editor-panel
@@ -529,7 +574,7 @@ export default class AdminTemplate extends AIUXElement {
           @click=${() => this._submitEditor()}
         >
           ${saving ? html`<span class="spin" aria-hidden="true">${icon({name: 'arrow-clockwise', size: 'sm'})}</span>` : nothing}
-          <span>${saving ? i18n.getMessage('Saving…') : i18n.getMessage('Save {0}', [tab.entity])}</span>
+          <span>${saving ? i18n.getMessage('Saving…') : labelsOf(tab).save}</span>
         </button>
       </div>
     </x-2350307-dashboar-dashboard-boilerplate-overlay-panel>`;
@@ -540,7 +585,7 @@ export default class AdminTemplate extends AIUXElement {
     const name = row ? String(row[tab.nameKey] ?? row.id) : '';
     return html`<x-2350307-dashboar-dashboard-boilerplate-confirm-dialog
       ?open=${Boolean(row)}
-      heading=${i18n.getMessage('Delete this {0}?', [tab.entity])}
+      heading=${labelsOf(tab).deleteHeading}
       message=${i18n.getMessage('“{0}” will be removed for everyone. This can’t be undone.', [name])}
       confirm-label=${i18n.getMessage('Delete')}
       cancel-label=${i18n.getMessage('Cancel')}
@@ -579,6 +624,13 @@ export default class AdminTemplate extends AIUXElement {
         : nothing}`;
   }
 
+  // The record count in words: one complete message for one record, another for the rest.
+  _recordCount(count) {
+    return count === 1
+      ? i18n.getMessage('1 record found')
+      : i18n.getMessage('{0} records found', [formatValue(count, 'integer')]);
+  }
+
   _section(tab) {
     const rows = Array.isArray(tab.rows) ? tab.rows : [];
     const pagination = tab.pagination ?? {page: 1, pageCount: 1, pageSize: 25};
@@ -591,7 +643,7 @@ export default class AdminTemplate extends AIUXElement {
     >
       <div slot="actions" class="flex flex-wrap items-center gap-2">
         ${showCount
-          ? html`<span class="hidden text-[13px] text-text-secondary @min-[40rem]:inline" role="status">${i18n.getMessage('{0} records found', [formatValue(rows.length, 'integer')])}</span>`
+          ? html`<span class="hidden text-[13px] text-text-secondary @min-[40rem]:inline" role="status">${this._recordCount(rows.length)}</span>`
           : nothing}
         <button
           type="button"
@@ -604,7 +656,7 @@ export default class AdminTemplate extends AIUXElement {
           data-new
           class="aiux-btn aiux-btn-sm aiux-btn-primary btn-target ${FOCUS_RING}"
           @click=${() => this._onNew()}
-        >${icon({name: 'plus', size: 'sm'})}${i18n.getMessage('New {0}', [tab.entity])}</button>
+        >${icon({name: 'plus', size: 'sm'})}${labelsOf(tab).new}</button>
       </div>
       <div class="flex flex-col gap-3">
         ${this._filters(tab)}

@@ -141,6 +141,12 @@ export default class OverviewTemplate extends AIUXElement {
         display: none;
       }
     }
+    /* Two summaries per row from 40rem: an odd last card spans the row instead of standing alone. */
+    @container (min-width: 40rem) and (max-width: 63.99rem) {
+      .summaries > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
     .panel-field {
       display: block;
       min-width: 0;
@@ -424,7 +430,7 @@ export default class OverviewTemplate extends AIUXElement {
       ></x-2350307-dashboar-dashboard-boilerplate-share-breakdown>`,
       {heading: section.heading ?? '', description: section.description ?? ''}
     );
-    return html`<div class="grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3">
+    return html`<div class="summaries grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3">
       ${this.renderTopAgents(topAgents)}
       ${shareCard(modelCost)}
       ${shareCard(outcomes)}

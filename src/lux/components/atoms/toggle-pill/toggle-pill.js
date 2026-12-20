@@ -107,7 +107,7 @@ export default class TogglePill extends AIUXElement {
       <span class="truncate min-w-0" title=${this.label || nothing}>${this.label}</span>
       ${hasCount
         ? html`<span class=${classMap(countClasses)} aria-hidden="true">${formatValue(this.count, 'integer')}</span>
-            <span class="sr-only">${i18n.getMessage('{0} results', [formatValue(this.count, 'integer')])}</span>`
+            <span class="sr-only">${this.count === 1 ? i18n.getMessage('1 result') : i18n.getMessage('{0} results', [formatValue(this.count, 'integer')])}</span>`
         : nothing}
     </button>`;
   }

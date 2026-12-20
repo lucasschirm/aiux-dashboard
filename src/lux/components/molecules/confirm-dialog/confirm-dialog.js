@@ -7,7 +7,8 @@ import {emit} from '../../shared/events.js';
 
 /**
  * Confirmation dialog for destructive or important actions, built on the
- * packaged alert dialog. Cancel has initial focus. Confirm, Cancel, Escape and a
+ * packaged modal dialog (role dialog; the alertdialog role waits for the runtime
+ * floor to serve aiux-dialog's dialog-role). Cancel has initial focus. Confirm, Cancel, Escape and a
  * backdrop click emit once; the host sets `open` to false in response.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-confirm-dialog')
@@ -77,18 +78,17 @@ export default class ConfirmDialog extends AIUXElement {
     emit(this, 'dbp-confirm-dialog:cancel', {});
   }
 
-  /* eslint-disable @servicenow/aiux-a11y/role-needs-accessible-name -- aiux-dialog names the box from its header slot (the heading) */
   render() {
     const confirmLabel = this.confirmLabel || i18n.getMessage('Delete');
     const cancelLabel = this.cancelLabel || i18n.getMessage('Cancel');
     const confirmClass = this.tone === 'primary' ? 'aiux-btn-primary' : 'aiux-btn-error';
+    // dialog-role (alertdialog) needs a newer platform than the runtime floor; restore it when the floor serves tag:aiux-dialog/attr:dialog-role.
     return html`
       <!-- The message is visible body text only. dialog-description is not used: it
            would make the packaged dialog focus the box on open, moving initial focus
            off Cancel (the spec requires Cancel first), so aria-describedby is not set. -->
       <aiux-dialog
         size="sm"
-        dialog-role="alertdialog"
         dialog-label=${this.heading}
         ?open=${this.open}
         .showCloseButton=${false}
@@ -111,5 +111,4 @@ export default class ConfirmDialog extends AIUXElement {
       </aiux-dialog>
     `;
   }
-  /* eslint-enable @servicenow/aiux-a11y/role-needs-accessible-name */
 }

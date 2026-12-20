@@ -70,3 +70,12 @@ export const MultiSeries = {
     format: 'integer'
   }
 };
+
+// The overview page's strip label, which is longer than the 4.5rem label column: it wraps, not truncates.
+export const TechnicalFailures = {
+  args: {
+    series: [RUNS],
+    strip: {...FAILURES, label: 'Technical failures', valueLabel: 'Technical failures'},
+    average: true
+  }
+};

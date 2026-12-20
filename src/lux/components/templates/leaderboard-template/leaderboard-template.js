@@ -7,13 +7,19 @@
  * @property {{mode: 'sample'|'live', notice?: {type: string, title: string, message: string}|null}} source
  * @property {{range: {start: string, end: string, dynamicTimeRange: string}, presets: object[], selects: {id: string, label: string, value: string, options: {value: string, label: string}[]}[],
  *   sources: {value: string[], options: {value: string, label: string, count?: number}[]}, jtbd: {value: string[], options: {value: string, label: string}[]}, testTraffic: boolean}} filters
- * @property {{state: string, items: object[]}} kpis KPI tiles as kpi-tile properties (label, value, format, delta, sub)
+ * @property {{state: string, periodText: string, items: object[]}} kpis KPI tiles as kpi-tile properties (label, value, format, delta, sub);
+ *   periodText is the comparison period in words (for example 'vs previous 28 days'), shown after the widget count
  * @property {{state: string, steps: object[], sideTiles: object[]}} funnel
  * @property {{state: string, items: {id: string, title: string, meta: string, date: string}[]}} changes
- * @property {{state: string, rows: object[], quickFilters: {value: string, label: string}[], healthMap: object, details: Record<string, object>, note: string}} table
- * @property {{selectedId?: string|null}} initial Starting drawer selection; the template owns it after the first render.
+ * @property {{state: string, filtered?: boolean, rows: object[], quickFilters: {value: string, label: string}[], healthMap: object, details: Record<string, object>, note: string}} table
+ *   `filtered` is true when a filter is off its default; an empty table then offers Clear filters.
+ * @property {{selectedId?: string|null, quickFilter?: string}} initial Drawer row and quick filter from the page. A new
+ *   value from the page replaces the local choice (no event); the same value sent again keeps it. An unknown quick filter
+ *   falls back to 'all'; a seed that arrives before the quick filter list applies when the list arrives.
  *
- * Events: dbp-leaderboard:source-change {value}, dbp-leaderboard:filter-change {id, value}.
+ * Events: dbp-leaderboard:source-change {value}, dbp-leaderboard:filter-change {id, value},
+ * dbp-leaderboard:detail-change {id: string|null} (a row opens the drawer, or the drawer closes; only on a change),
+ * dbp-leaderboard:quick-filter-change {value}, dbp-leaderboard:clear-filters {} (the empty table's action, shown only when `filtered`).
  * The template owns transient UI state only: the open drawer and its row, quick filter, sort and collapsed filters.
  */
 import {html, css, nothing} from 'lit';
@@ -43,6 +49,9 @@ const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-vi
 
 const SECTION_STATES = new Set(['loading', 'error', 'empty']);
 
+const QUICK_FILTERS_TAG = 'x-2350307-dashboar-dashboard-boilerplate-quick-filters';
+const TOGGLE_PILL_TAG = 'x-2350307-dashboar-dashboard-boilerplate-toggle-pill';
+
 @customElement('x-2350307-dashboar-dashboard-boilerplate-leaderboard-template')
 export default class LeaderboardTemplate extends AIUXElement {
   @property({type: Object, description: i18n.getMessage('Page data: sections, filters, rows and details (see the typedef in this file)')})
@@ -54,7 +63,11 @@ export default class LeaderboardTemplate extends AIUXElement {
   @state() _sort = {key: 'shown', dir: 'desc'};
   @state() _filtersOpen = false;
 
-  _seeded = false;
+  // A page seed for the quick filter that arrived before the list did; applied when the list arrives.
+  _pendingQuick = null;
+
+  // Clear filters was pressed: its button goes once rows return, so focus moves on when they do.
+  _restoreFocus = false;
 
   static styles = [
     css`
@@ -240,11 +253,38 @@ export default class LeaderboardTemplate extends AIUXElement {
     `
   ];
 
-  willUpdate() {
-    // The starting selection comes from the first data that has content; later data changes leave the UI state alone.
-    if (!this._seeded && this.data && Object.keys(this.data).length > 0) {
-      this._seeded = true;
-      this._selectedId = this.data.initial?.selectedId ?? null;
+  // Clear filters removes the button that had focus. Focus moves to the All widgets chip, the control that shows the
+  // reset, once the page's data no longer reports filters (rows or not). Until then the button keeps focus.
+  updated(changed) {
+    if (!this._restoreFocus || !changed.has('data')) return;
+    // Wait while the page still reports filters; once they are reset (rows or not), the Clear button goes
+    // away, so focus the always-present "All widgets" chip and stop waiting. A clear that the page has not
+    // applied yet keeps focus on the button.
+    if (this.data?.table?.filtered === true) return;
+    this._restoreFocus = false;
+    this.renderRoot.querySelector(QUICK_FILTERS_TAG)?.shadowRoot?.querySelector(`${TOGGLE_PILL_TAG}[value="all"]`)?.focus();
+  }
+
+  willUpdate(changed) {
+    if (!changed.has('data')) return;
+    const data = this.data ?? {};
+    if (Object.keys(data).length === 0) return;
+    const next = data.initial ?? {};
+    const before = changed.get('data')?.initial ?? {};
+    // A page value that differs from the previous data replaces the local choice. It is not an event, and the
+    // same value sent again on a reload leaves the user's choice alone.
+    if ((next.selectedId ?? null) !== (before.selectedId ?? null)) {
+      this._selectedId = next.selectedId ?? null;
+    }
+    if (next.quickFilter !== before.quickFilter) {
+      this._pendingQuick = {value: next.quickFilter};
+    }
+    // The quick filter is validated against the list, so a seed waits for a render that carries the list.
+    const known = new Set((data.table?.quickFilters ?? []).map((filter) => filter.value));
+    if (this._pendingQuick && known.size > 0) {
+      const value = this._pendingQuick.value;
+      this._quick = typeof value === 'string' && known.has(value) ? value : 'all';
+      this._pendingQuick = null;
     }
   }
 
@@ -267,8 +307,28 @@ export default class LeaderboardTemplate extends AIUXElement {
     emit(this, 'dbp-leaderboard:filter-change', {id: 'testTraffic', value: event.target.checked});
   }
 
+  // Sets the open row and reports it; an unchanged value (closing a closed drawer, reselecting the open row) emits nothing.
+  setSelectedId(id) {
+    if (this._selectedId === id) return;
+    this._selectedId = id;
+    emit(this, 'dbp-leaderboard:detail-change', {id});
+  }
+
   closeDrawer() {
-    this._selectedId = null;
+    this.setSelectedId(null);
+  }
+
+  // The page resets the filters; the template only reports the choice.
+  onClearFilters() {
+    this._restoreFocus = true;
+    emit(this, 'dbp-leaderboard:clear-filters', {});
+  }
+
+  onQuickFilter(event) {
+    const value = event.detail.value;
+    if (value === this._quick) return;
+    this._quick = value;
+    emit(this, 'dbp-leaderboard:quick-filter-change', {value});
   }
 
   sectionState(section) {
@@ -282,10 +342,19 @@ export default class LeaderboardTemplate extends AIUXElement {
 
   renderKpis(kpis, count) {
     const items = Array.isArray(kpis?.items) ? kpis.items : [];
+    // Two complete messages per count form (one widget, or the rest), each with and without the period text.
+    const number = formatValue(count, 'integer');
+    const meta = count === 1
+      ? kpis?.periodText
+        ? i18n.getMessage('{0} widget · based on the filters above · {1}', [number, kpis.periodText])
+        : i18n.getMessage('{0} widget · based on the filters above', [number])
+      : kpis?.periodText
+        ? i18n.getMessage('{0} widgets · based on the filters above · {1}', [number, kpis.periodText])
+        : i18n.getMessage('{0} widgets · based on the filters above', [number]);
     return html`<section class="section" aria-labelledby="h-portfolio">
       <div class="section-head">
         <h2 id="h-portfolio" class="head-title">${i18n.getMessage('Portfolio')}</h2>
-        <p class="section-meta">${i18n.getMessage('{0} widgets · based on the filters above · vs previous 30 days', [formatValue(count, 'integer')])}</p>
+        <p class="section-meta">${meta}</p>
       </div>
       ${this.sectionState(kpis) === 'ready'
         ? html`<ul class="kpis" aria-label=${i18n.getMessage('Portfolio KPIs')}>
@@ -396,9 +465,7 @@ export default class LeaderboardTemplate extends AIUXElement {
           value=${this._quick}
           shown-text=${String(rows.length)}
           .total=${table.rows?.length ?? 0}
-          @dbp-quick-filters:change=${(event) => {
-            this._quick = event.detail.value;
-          }}
+          @dbp-quick-filters:change=${this.onQuickFilter}
         ></x-2350307-dashboar-dashboard-boilerplate-quick-filters>
         <x-2350307-dashboar-dashboard-boilerplate-data-table
           caption=${i18n.getMessage('Leaderboard widgets')}
@@ -412,13 +479,13 @@ export default class LeaderboardTemplate extends AIUXElement {
           .minWidth=${900}
           empty-heading=${i18n.getMessage('No widgets match these filters')}
           empty-body=${i18n.getMessage('Widen the date range or clear the source, JTBD and quick filters.')}
+          empty-action-label=${table.filtered ? i18n.getMessage('Clear filters') : ''}
           .state=${state === 'ready' ? 'ready' : state}
+          @dbp-data-table:empty-action=${this.onClearFilters}
           @dbp-data-table:sort-change=${(event) => {
             this._sort = event.detail;
           }}
-          @dbp-data-table:row-select=${(event) => {
-            this._selectedId = event.detail.id;
-          }}
+          @dbp-data-table:row-select=${(event) => this.setSelectedId(event.detail.id)}
         ></x-2350307-dashboar-dashboard-boilerplate-data-table>
         ${table.note ? html`<p class="footnote">${table.note}</p>` : nothing}
       </div>

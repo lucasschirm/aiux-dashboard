@@ -227,8 +227,18 @@ export default class TraceTree extends AIUXElement {
     const tabStop = this._tabStopId(nodes);
     // The status region stays in the DOM so filter results are announced; only the idle total can be hidden.
     let caption = '';
-    if (query) caption = i18n.getMessage('{0} of {1} executions match', [matched, nodes.length]);
-    else if (!this.hideTotal) caption = i18n.getMessage('{0} recorded executions', [nodes.length]);
+    // The singular is keyed on the total: "of 1 execution" is the noun the caption counts.
+    if (query) {
+      caption =
+        nodes.length === 1
+          ? i18n.getMessage('{0} of 1 execution matches', [formatValue(matched, 'integer')])
+          : i18n.getMessage('{0} of {1} executions match', [formatValue(matched, 'integer'), formatValue(nodes.length, 'integer')]);
+    } else if (!this.hideTotal) {
+      caption =
+        nodes.length === 1
+          ? i18n.getMessage('1 recorded execution')
+          : i18n.getMessage('{0} recorded executions', [formatValue(nodes.length, 'integer')]);
+    }
     return html`<p class="count" role="status">${caption}</p>
       <ul aria-label=${this.label || nothing}>
         ${nodes.map((node, index) => this._row(node, index, tabStop))}
