@@ -225,3 +225,23 @@ test('The Filters button reports aria-expanded and flips when the advanced filte
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(host(page).getByRole('checkbox', {name: 'Include test traffic'})).toBeHidden();
 });
+
+test('The host is not a size container, the inner root is, and the host keeps 320px+ in a shrink-to-fit parent', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const sizes = await page.evaluate(() => {
+    const host = document.querySelector('#storybook-root').firstElementChild;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'inline-block';
+    host.before(wrap);
+    wrap.append(host);
+    const root = host.shadowRoot.querySelector('.root');
+    return {
+      hostType: getComputedStyle(host).containerType,
+      rootType: getComputedStyle(root).containerType,
+      width: host.getBoundingClientRect().width
+    };
+  });
+  expect(sizes.hostType).toBe('normal');
+  expect(sizes.rootType).toBe('inline-size');
+  expect(sizes.width).toBeGreaterThanOrEqual(320);
+});

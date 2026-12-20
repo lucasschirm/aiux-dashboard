@@ -63,7 +63,12 @@ export default class FeedTemplate extends AIUXElement {
     css`
       :host {
         display: block;
+        min-width: 0;
+      }
+      /* The inner root is the size container; the page's @container rules measure it. */
+      .root {
         container-type: inline-size;
+        contain-intrinsic-inline-size: 20rem;
         min-width: 0;
         max-width: 100%;
       }
@@ -371,7 +376,7 @@ export default class FeedTemplate extends AIUXElement {
     const page = data.page ?? {};
     const preview = this.previewUser(data);
     const degraded = !!preview && data.intent?.available === false;
-    return html`<div class="page">
+    return html`<div class="root"><div class="page">
       <x-2350307-dashboar-dashboard-boilerplate-page-header eyebrow=${page.eyebrow ?? ''} heading=${page.heading ?? ''} lead=${page.lead ?? ''}>
         <x-2350307-dashboar-dashboard-boilerplate-icon-button
           slot="badges"
@@ -406,6 +411,6 @@ export default class FeedTemplate extends AIUXElement {
             .simulator=${data.guide?.simulator ?? null}
           ></x-2350307-dashboar-dashboard-boilerplate-scoring-guide>
       </x-2350307-dashboar-dashboard-boilerplate-overlay-panel>
-    </div>`;
+    </div></div>`;
   }
 }
