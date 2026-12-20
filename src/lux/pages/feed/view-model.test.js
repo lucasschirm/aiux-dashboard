@@ -15,6 +15,8 @@ const messages = {
   intentUnavailableTip: 'Unavailable tip',
   intentNoticeTitle: 'Notice title',
   intentNoticeMessage: 'Notice message',
+  previewUnknownTitle: 'Unknown title',
+  previewUnknownMessage: (user) => `Unknown ${user}`,
   intentNote: 'Own note',
   intentFallbackNote: 'Fallback note',
   viewFeed: 'View feed',
@@ -30,7 +32,7 @@ const previewed = await loadFeed({user: 'onecx_user018'});
 describe('toFeedData', () => {
   it('returns the template data keys and no initial view', () => {
     const data = toFeedData(own, {user: ''}, messages);
-    assert.deepEqual(Object.keys(data).sort(), ['directory', 'feed', 'guide', 'intent', 'page', 'preview', 'ranking', 'recentUsers']);
+    assert.deepEqual(Object.keys(data).sort(), ['directory', 'feed', 'guide', 'intent', 'page', 'preview', 'previewNotice', 'ranking', 'recentUsers']);
     assert.equal('initial' in data, false);
   });
 
@@ -107,6 +109,23 @@ describe('toFeedData', () => {
     assert.equal(data.preview.user, null);
     assert.equal(data.intent.available, true);
     assert.deepEqual(data.feed.items, toFeedData(own, {user: ''}, messages).feed.items);
+  });
+
+  it('sets the unknown-user notice from the messages, with the URL value in the text', async () => {
+    const unknown = await loadFeed({user: 'nobody_here'});
+    const withTexts = {
+      ...messages,
+      previewUnknownTitle: 'User not found',
+      previewUnknownMessage: (user) => `No user matches ${user}. Showing your own feed.`
+    };
+    const data = toFeedData(unknown, {user: 'nobody_here'}, withTexts);
+    assert.deepEqual(data.previewNotice, {title: 'User not found', message: 'No user matches nobody_here. Showing your own feed.'});
+  });
+
+  it('sets no notice for a known preview, the own feed, or before the first result', async () => {
+    assert.equal(toFeedData(previewed, {user: 'onecx_user018'}, messages).previewNotice, null);
+    assert.equal(toFeedData(own, {user: ''}, messages).previewNotice, null);
+    assert.equal(toFeedData(null, {user: 'nobody_here'}, messages, {loading: true}).previewNotice, null);
   });
 
   it('does not change the service result it maps', () => {

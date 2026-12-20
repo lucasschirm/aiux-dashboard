@@ -12,6 +12,7 @@ const search = (page) => feed(page).getByRole('combobox', {name: 'Preview as use
 const ownFeedHeading = (page) => feed(page).getByRole('heading', {name: 'Your feed', level: 2});
 const recentHeading = (page) => feed(page).getByRole('heading', {name: 'Recent homepage users'});
 const intentAlert = (page) => feed(page).getByRole('alert').filter({hasText: 'Intent matching is off'});
+const unknownNotice = (page) => feed(page).getByRole('status').filter({hasText: 'User not found'});
 const previewBadge = (page) => feed(page).getByText('Preview mode — changes not recorded', {exact: true});
 const previewHeading = (page, name) => feed(page).getByRole('heading', {name: `Feed for ${name}`});
 const viewFeed = (page) => feed(page).getByRole('button', {name: 'View feed'});
@@ -39,17 +40,24 @@ test('DeepLinked restores the previewed user on first paint', async ({page}) => 
   await expect(cards(page)).toHaveCount(6);
 });
 
-test('InvalidUrl falls back to the own feed without errors or navigation', async ({page}) => {
+test('InvalidUrl falls back to the own feed with a notice, without errors or navigation', async ({page}) => {
   const {errors} = await openStory(page, story('invalid-url'));
   expect(errors).toEqual([]);
   await expect(ownFeedHeading(page)).toBeVisible();
   await expect(backToMyFeed(page)).toHaveCount(0);
   await expect(intentAlert(page)).toHaveCount(0);
+  await expect(unknownNotice(page)).toContainText('User not found');
+  await expect(unknownNotice(page)).toContainText('No user matches nobody_here. Showing your own feed.');
   const invalid = await templateData(page, TEMPLATE);
+  expect(invalid.previewNotice).toEqual({
+    title: 'User not found',
+    message: 'No user matches nobody_here. Showing your own feed.'
+  });
   expect(await navigations(page)).toEqual([]);
 
+  // Apart from the notice, the fallback is the same data as the default feed.
   await openStory(page, story('default'));
-  expect(await templateData(page, TEMPLATE)).toEqual(invalid);
+  expect(await templateData(page, TEMPLATE)).toEqual({...invalid, previewNotice: null});
 });
 
 test('Empty shows the empty state, and Back to my feed restores the cards with the param cleared', async ({page}) => {

@@ -5,6 +5,8 @@
  * @typedef {object} FeedData
  * @property {{eyebrow: string, heading: string, lead: string, helpLabel?: string}} page
  * @property {{user: string|null}} preview The previewed user's directory value; null shows the signed-in user's feed.
+ * @property {{title: string, message: string}|null} [previewNotice] Non-blocking notice above the feed, such as a preview
+ *   name that matches no user (the feed then shows the signed-in user's own feed). Null or absent shows nothing.
  * @property {{value: string, label: string, description?: string}[]} directory Users offered by the preview search.
  * @property {{state: string, items: {value: string, name: string, email: string, lastSeen: string, actionLabel?: string}[]}} recentUsers
  * @property {{available: boolean, activeLabel: string, activeTip: string, unavailableLabel: string, unavailableTip: string, notice: {title: string, message: string}}} intent
@@ -19,6 +21,7 @@ import {html, css, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
+import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import '@servicenow/aiux/aiux-components-alert';
 import '../../molecules/page-header/page-header.js';
 import '../../molecules/section-card/section-card.js';
@@ -61,6 +64,19 @@ export default class FeedTemplate extends AIUXElement {
 
   static styles = [
     css`
+      .preview-notice {
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-start;
+      }
+      .notice-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .notice-title {
+        font-weight: 600;
+      }
       :host {
         display: block;
         min-width: 0;
@@ -395,6 +411,16 @@ export default class FeedTemplate extends AIUXElement {
 
       ${degraded
         ? html`<aiux-alert-message type="warning" alert-title=${data.intent.notice?.title ?? ''} message=${data.intent.notice?.message ?? ''}></aiux-alert-message>`
+        : nothing}
+
+      ${data.previewNotice
+        ? html`<div class="aiux-alert aiux-alert-info preview-notice" role="status">
+            ${icon({name: 'circle-info', size: 'sm'})}
+            <span class="notice-text">
+              <span class="notice-title">${data.previewNotice.title ?? ''}</span>
+              <span class="notice-body">${data.previewNotice.message ?? ''}</span>
+            </span>
+          </div>`
         : nothing}
 
       ${preview ? nothing : this.renderRecentUsers(data.recentUsers ?? {})}

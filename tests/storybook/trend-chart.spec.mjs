@@ -186,11 +186,52 @@ test('The plot keeps vertical page scroll on touch', async ({page}) => {
   expect(touch).toBe('pan-y');
 });
 
-test('Long strip labels truncate with the full text in title', async ({page}) => {
-  await openStory(page, 'components-organisms-trend-chart--long-text');
+const LONG_STRIP = 'Conversations that were escalated to a human agent after the first answer';
+// One line of the 11px strip label is 16px; the label is clamped to three lines (48px).
+const labelBox = (label) => label.evaluate((el) => {
+  const box = el.getBoundingClientRect();
+  return {width: box.width, height: box.height, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth};
+});
+
+test('Long strip labels wrap to at most three lines inside the column, with the full text in title', async ({page}) => {
+  await openStory(page, 'components-organisms-trend-chart--long-text', {width: 1366});
   const label = trend(page).locator('.strip-label');
-  await expect(label).toHaveAttribute('title', 'Conversations that were escalated to a human agent after the first answer');
-  expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+  await expect(label).toHaveAttribute('title', LONG_STRIP);
+  await expect(label).toHaveText(LONG_STRIP);
+  expect(await label.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('normal');
+  const box = await labelBox(label);
+  expect(box.height).toBeGreaterThan(20);
+  expect(box.height).toBeLessThanOrEqual(49);
+  expect(box.width).toBeLessThanOrEqual(72.5);
+});
+
+test('The Technical failures strip label wraps to two lines inside its 4.5rem column at 1366', async ({page}) => {
+  await openStory(page, 'components-organisms-trend-chart--technical-failures', {width: 1366});
+  const label = trend(page).locator('.strip-label');
+  await expect(label).toHaveText('Technical failures');
+  const box = await labelBox(label);
+  expect(box.height).toBeGreaterThan(20);
+  expect(box.height).toBeLessThanOrEqual(33);
+  expect(box.width).toBeLessThanOrEqual(72.5);
+  expect(box.scrollWidth <= box.clientWidth).toBe(true);
+});
+
+test('Long strip labels stay clamped at three lines at 1280', async ({page}) => {
+  await openStory(page, 'components-organisms-trend-chart--long-text', {width: 1280});
+  const label = trend(page).locator('.strip-label');
+  const box = await labelBox(label);
+  expect(box.height).toBeGreaterThan(20);
+  expect(box.height).toBeLessThanOrEqual(49);
+  expect(box.width).toBeLessThanOrEqual(72.5);
+});
+
+test('Long strip label text does not overflow at 320', async ({page}) => {
+  await openStory(page, 'components-organisms-trend-chart--long-text', {width: 320});
+  const label = trend(page).locator('.strip-label');
+  const box = await labelBox(label);
+  expect(box.width).toBeLessThanOrEqual(72.5);
+  expect(box.scrollWidth <= box.clientWidth).toBe(true);
+  await expectNoOverflow(page);
 });
 
 test('Line and area keep their colour in forced colours mode', async ({page}) => {

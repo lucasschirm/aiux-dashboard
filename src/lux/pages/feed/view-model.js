@@ -37,6 +37,11 @@ export function toFeedData(result, state, messages, {loading = false, error = fa
   return {
     page: {eyebrow: messages.eyebrow, heading: messages.heading, lead: messages.lead},
     preview: {user: previewUser},
+    // A name in the URL that matches no user: the template shows the own feed and says why.
+    previewNotice:
+      data?.preview?.unknown === true
+        ? {title: messages.previewUnknownTitle, message: messages.previewUnknownMessage(requested)}
+        : null,
     directory: (data?.directory ?? []).map(({value, label, description}) => ({value, label, description})),
     recentUsers: {
       state: recentState,

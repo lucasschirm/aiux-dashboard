@@ -12,6 +12,10 @@ export function messages() {
     intentActiveTip: i18n.getMessage('Intent matching is active'),
     intentUnavailableLabel: i18n.getMessage('× Intent API'),
     intentUnavailableTip: i18n.getMessage('Personalization service unavailable'),
+    // Shown when the URL names a user that is not in the directory; the feed is then the own feed.
+    previewUnknownTitle: i18n.getMessage('User not found'),
+    // {0} is the user value from the URL.
+    previewUnknownMessage: (user) => i18n.getMessage('No user matches {0}. Showing your own feed.', [user]),
     // Shown while a user is previewed: the personalization service has no match for them.
     intentNoticeTitle: i18n.getMessage('Intent matching is off'),
     intentNoticeMessage: i18n.getMessage(

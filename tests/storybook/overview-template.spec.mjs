@@ -270,3 +270,24 @@ test('The host has no container type; the inner root is the size container', asy
   }));
   expect(types).toEqual({host: 'normal', root: 'inline-size'});
 });
+
+test('Tablet at 696 puts the third summary on its own full-width row under the first two', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 696});
+  const cards = template(page).locator('.summaries > *');
+  await expect(cards).toHaveCount(3);
+  const first = await cards.nth(0).boundingBox();
+  const second = await cards.nth(1).boundingBox();
+  const third = await cards.nth(2).boundingBox();
+  const grid = await template(page).locator('.summaries').boundingBox();
+  expect(Math.abs(first.y - second.y)).toBeLessThan(1);
+  expect(third.y).toBeGreaterThan(first.y + first.height - 1);
+  expect(Math.abs(third.width - grid.width)).toBeLessThan(1);
+  expect(third.x).toBeCloseTo(grid.x, 0);
+});
+
+test('Desktop at 1366 keeps the three summaries in one row', async ({page}) => {
+  await openStory(page, STORY('default'), {width: 1366});
+  const cards = template(page).locator('.summaries > *');
+  const tops = await Promise.all([0, 1, 2].map(async (i) => (await cards.nth(i).boundingBox()).y));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+});

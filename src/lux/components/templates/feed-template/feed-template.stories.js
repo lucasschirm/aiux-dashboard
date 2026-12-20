@@ -8,7 +8,8 @@ import {
   FEED_LOADING,
   FEED_LONG,
   FEED_PREVIEWING,
-  FEED_TABLE
+  FEED_TABLE,
+  FEED_UNKNOWN_PREVIEW
 } from '../../fixtures/feed.js';
 
 const TAG = 'x-2350307-dashboar-dashboard-boilerplate-feed-template';
@@ -39,3 +40,6 @@ export const Previewing = {args: {data: FEED_PREVIEWING}};
 export const TableView = {args: {data: FEED_TABLE}};
 
 export const GuideOpen = {args: {data: FEED_GUIDE}};
+
+// A preview name that matches no user: the own feed with the notice above it.
+export const UnknownPreview = {args: {data: FEED_UNKNOWN_PREVIEW}};

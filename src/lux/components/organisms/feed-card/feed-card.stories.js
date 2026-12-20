@@ -76,3 +76,8 @@ export const Awareness = {
 export const NotNew = {
   args: {item: NOT_NEW}
 };
+
+// The due date as the feed sends it (a date-only ISO string): the card formats it for display.
+export const IsoDue = {
+  args: {item: {...FEED_ITEM, due: '2026-12-19'}}
+};
