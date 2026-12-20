@@ -53,16 +53,24 @@ export function makeRecordDetailData({
   traceMessage = '',
   summaryMessage = '',
   turnsMessage = '',
+  stateHeading = '',
+  lookupError = '',
+  scoreStatus = null,
+  turn = 'all',
+  traceId = TRACE_ID,
+  alertMessage = '1 tool execution failed (GSDR AI search tool, timeout). The failed path is highlighted in the tree and graph.',
   long = false
 } = {}) {
   const nodes = traceNodes ?? (long ? LONG_NODES : TRACE_NODES);
   return {
     breadcrumbs: BREADCRUMBS,
     back: {label: 'Back to results', href: '#records'},
-    traceId: TRACE_ID,
+    traceId,
+    lookup: lookupError ? {error: lookupError} : null,
     summary: {
       state: summaryState,
       stateMessage: summaryMessage,
+      stateHeading,
       ...RECORD_HEADER,
       ...(long
         ? {
@@ -71,13 +79,15 @@ export function makeRecordDetailData({
           }
         : {})
     },
-    alert: {message: '1 tool execution failed (GSDR AI search tool, timeout). The failed path is highlighted in the tree and graph.'},
+    alert: alertMessage ? {message: alertMessage} : null,
     view,
     selectedId: 'gsdr',
-    turns: {state: turnsState, stateMessage: turnsMessage, items: turns ?? (long ? LONG_TURNS : TURNS)},
+    turns: {state: turnsState, stateMessage: turnsMessage, stateHeading, items: turns ?? (long ? LONG_TURNS : TURNS)},
+    turn,
     trace: {
       state: traceState,
       stateMessage: traceMessage,
+      stateHeading,
       nodes,
       edges: TRACE_EDGES,
       turns: TRACE_TURNS.map((option) => ({...option, n: TURN_NUMBER[option.value]})),
@@ -85,7 +95,7 @@ export function makeRecordDetailData({
       inspectors: INSPECTORS,
       captions: {trace: '18 recorded nodes · est. $0.14 generation cost (not billed)'}
     },
-    score: SCORE
+    score: {...SCORE, status: scoreStatus ?? {state: 'idle'}}
   };
 }
 

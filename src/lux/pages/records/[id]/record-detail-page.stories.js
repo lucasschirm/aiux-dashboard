@@ -19,4 +19,10 @@ export const DeepLinked = {...detail(FIRST_CONVERSATION_ID, {query: {view: 'grap
 
 export const NotFound = {...detail('nope')};
 
-export const InvalidUrl = {...detail(FIRST_CONVERSATION_ID, {query: {view: 'xray'}})};
+// A turn the graph does not have reads as All turns.
+export const InvalidUrl = {...detail(FIRST_CONVERSATION_ID, {query: {view: 'xray', turn: '9'}})};
+
+// The graph opened on Turn 1: the URL's turn is the label number.
+export const DeepLinkedTurn = {
+  ...detail(FIRST_CONVERSATION_ID, {query: {view: 'graph', node: FAILED_NODE_ID, turn: '1'}})
+};

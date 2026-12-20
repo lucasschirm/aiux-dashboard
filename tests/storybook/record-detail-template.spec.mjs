@@ -303,3 +303,143 @@ test('A new selected node from the page replaces the user\'s choice', async ({pa
   await expect(node('t3')).toHaveAttribute('aria-pressed', 'false');
   expect(await events()).toEqual([]);
 });
+
+// Assigns a new data object with one score field changed, the way the page sets a save status.
+const setScoreStatus = (page, status) =>
+  page.evaluate(async (next) => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    element.data = {...element.data, score: {...element.data.score, status: next}};
+    await element.updateComplete;
+  }, status);
+
+test('A failed lookup shows its message inline under the ID field, not in the alert', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--lookup-error');
+  const message = 'No conversation matches nope-123. Check the ID and try again.';
+  // The ID field is invalid and described by the message, which is its inline error alert.
+  const field = page$(page).getByRole('textbox', {name: 'Conversation ID'});
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveAccessibleDescription(message);
+  const inline = page$(page).getByRole('alert').filter({hasText: message});
+  await expect(inline).toHaveCount(1);
+  await expect(inline).toBeVisible();
+  // The warning alert keeps the failed-tool text; the lookup message is not inside it.
+  await expect(page$(page).locator('aiux-alert-message', {hasText: 'No conversation matches'})).toHaveCount(0);
+  await expect(page$(page).getByText('1 tool execution failed', {exact: false})).toBeVisible();
+});
+
+test('A section that is not found shows its heading and message, not the generic empty text', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--not-found-heading');
+  // Exactly one heading and one message: the not-found state is shown once, in the summary.
+  await expect(page$(page).getByRole('heading', {name: 'Conversation not found'})).toHaveCount(1);
+  await expect(page$(page).getByText('No conversation has the ID nope.', {exact: true})).toHaveCount(1);
+  await expect(page$(page).getByText('Nothing to show yet', {exact: true})).toHaveCount(0);
+});
+
+test('A rejected score save shows an error alert under the score form', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--score-save-error');
+  const error = page$(page).getByRole('alert').filter({hasText: 'Could not save the score. Try again.'});
+  await expect(error).toBeVisible();
+  // The score value on screen is still the saved one.
+  await expect(page$(page).getByLabel('Assessment')).toHaveValue('needs-work');
+});
+
+test('Changing the score after a failed save hides the stale error', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--score-save-error');
+  await expect(page$(page).getByRole('alert').filter({hasText: 'Could not save'})).toBeVisible();
+  await page$(page).getByLabel('Assessment').selectOption('helpful');
+  await expect(page$(page).getByRole('alert').filter({hasText: 'Could not save'})).toHaveCount(0);
+});
+
+test('A saved score from the page is announced in the polite status region', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await setScoreStatus(page, {state: 'saved', message: 'Score saved.'});
+  await expect(page$(page).getByRole('status').filter({hasText: 'Score saved.'})).toBeVisible();
+  await expect(page$(page).getByRole('alert').filter({hasText: 'Could not save'})).toHaveCount(0);
+});
+
+test('TurnSelected filters the graph to Turn 1 from the page value', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--turn-selected');
+  await expect(page$(page).getByRole('radio', {name: 'Turn 1', checked: true})).toHaveCount(1);
+});
+
+test('Choosing a turn in the graph emits turn-change once with the turn value', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const events = await captureEvents(page, 'dbp-record-detail:turn-change');
+  await page$(page).getByRole('radio', {name: 'Turn 2'}).click();
+  await expect(page$(page).getByRole('radio', {name: 'Turn 2', checked: true})).toHaveCount(1);
+  await expect.poll(events).toEqual([{turn: '1'}]);
+});
+
+test('View in graph on a turn also emits the turn it filters to', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--default');
+  const turns = await captureEvents(page, 'dbp-record-detail:turn-change');
+  await page$(page).getByRole('button', {name: 'View in graph'}).first().click();
+  await expect.poll(turns).toEqual([{turn: '0'}]);
+});
+
+test('A new turn from the page replaces the user\'s turn choice; a re-sent turn keeps it', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--turn-selected');
+  await page$(page).getByRole('radio', {name: 'Turn 2'}).click();
+  await expect(page$(page).getByRole('radio', {name: 'Turn 2', checked: true})).toHaveCount(1);
+  // The page re-sends the same turn (a reload): the user's Turn 2 choice stays.
+  await setData(page, {turn: '0'});
+  await expect(page$(page).getByRole('radio', {name: 'Turn 2', checked: true})).toHaveCount(1);
+  // The page sends a new turn: it replaces the user's choice.
+  await setData(page, {turn: 'outside'});
+  await expect(page$(page).getByRole('radio', {name: 'Outside turns', checked: true})).toHaveCount(1);
+});
+
+const SAVED = 'Score saved.';
+const savedAlert = (page) => page$(page).getByRole('status').filter({hasText: SAVED});
+
+test('A second save hides the previous saved status until the page answers', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await expect(savedAlert(page)).toBeVisible();
+  // Change the score (this hides the answer), then save again: the old "saved" must not come back.
+  const select = page$(page).getByLabel('Assessment');
+  await select.selectOption('incorrect');
+  await page$(page).getByRole('button', {name: 'Save score'}).click();
+  await expect(savedAlert(page)).toHaveCount(0);
+  // The page's answer to this save is a new status object: it shows.
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await expect(savedAlert(page)).toBeVisible();
+});
+
+test('A new node from the page hides a stale saved status', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await expect(savedAlert(page)).toBeVisible();
+  await setSelectedNode(page, 's8');
+  await expect(savedAlert(page)).toHaveCount(0);
+});
+
+test('A new status shows again after the user hid it by changing the score', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await page$(page).getByLabel('Assessment').selectOption('helpful');
+  await expect(savedAlert(page)).toHaveCount(0);
+  // The same text as a new answer from the page: a new status object shows again.
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await expect(savedAlert(page)).toBeVisible();
+});
+
+test('The same status object re-sent on a reload keeps a hidden status hidden', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  await setScoreStatus(page, {state: 'saved', message: SAVED});
+  await page$(page).getByLabel('Assessment').selectOption('helpful');
+  await expect(savedAlert(page)).toHaveCount(0);
+  // A reload re-sends the same object (unchanged identity): it stays hidden.
+  await setData(page, {turn: 'all'});
+  await expect(savedAlert(page)).toHaveCount(0);
+});
+
+test('A page-driven turn change emits no turn-change event', async ({page}) => {
+  await openStory(page, 'components-templates-record-detail-template--graph-view');
+  const events = await captureEvents(page, 'dbp-record-detail:turn-change');
+  await setData(page, {turn: '0'});
+  await expect(page$(page).getByRole('radio', {name: 'Turn 1', checked: true})).toHaveCount(1);
+  await setData(page, {turn: 'outside'});
+  await expect(page$(page).getByRole('radio', {name: 'Outside turns', checked: true})).toHaveCount(1);
+  await expect.poll(events).toEqual([]);
+});

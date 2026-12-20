@@ -175,3 +175,31 @@ test('Typing in the mobile search applies once after the debounce with the appli
   expect(events).toHaveLength(1);
   expect(events[0].values).toEqual({user: 'lucas', agent: 'cx', state: 'faulted', timeframe: ''});
 });
+
+// Reads the element's applied and fields as plain JSON, so the test can assign equal copies (new objects).
+const snapshot = (page, key) =>
+  page.evaluate(
+    (name) => JSON.parse(JSON.stringify(document.querySelector('#storybook-root').firstElementChild[name])),
+    key
+  );
+
+test('Equal applied and fields objects from the page keep the typed draft', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--default');
+  const field = host(page).getByRole('textbox', {name: 'User'});
+  await field.fill('lucas');
+  await expect(host(page).getByRole('status')).toHaveText('1 change not applied. Nothing reloads until you apply.');
+  // The page rebuilds these objects on every render; the values are unchanged, so the draft stays.
+  await setProps(page, {applied: await snapshot(page, 'applied'), fields: await snapshot(page, 'fields')});
+  await expect(field).toHaveValue('lucas');
+  await expect(host(page).getByRole('status')).toHaveText('1 change not applied. Nothing reloads until you apply.');
+});
+
+test('A changed applied value from the page resets the draft to the new values', async ({page}) => {
+  await openStory(page, 'components-organisms-filter-form--default');
+  const field = host(page).getByRole('textbox', {name: 'User'});
+  await field.fill('lucas');
+  const applied = {...(await snapshot(page, 'applied')), user: 'mira'};
+  await setProps(page, {applied});
+  await expect(field).toHaveValue('mira');
+  await expect(host(page).getByRole('status')).toHaveText('');
+});

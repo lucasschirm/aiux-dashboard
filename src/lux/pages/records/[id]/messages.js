@@ -117,6 +117,11 @@ export function messages() {
     scoreNeedsWork: i18n.getMessage('Needs work'),
     scoreIncorrect: i18n.getMessage('Incorrect'),
     // Section states for a record that is not loaded.
-    summaryEmpty: i18n.getMessage('No record to show.')
+    summaryEmpty: i18n.getMessage('No record to show.'),
+    // Heading of the not-found state, in place of the generic empty heading.
+    notFoundTitle: i18n.getMessage('Conversation not found'),
+    // Score form: the page's answer to a save, shown under the form.
+    scoreSaved: i18n.getMessage('Score saved.'),
+    scoreSaveError: i18n.getMessage('Could not save the score. Try again.')
   };
 }

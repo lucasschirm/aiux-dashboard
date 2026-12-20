@@ -47,6 +47,9 @@ export default class FilterForm extends AIUXElement {
 
   @state() _sheetDraft = {};
 
+  // The applied, draft and fields values the current draft was reset from (not rendered, so not a state).
+  _inputKey = null;
+
   static styles = css`
     :host {
       display: block;
@@ -73,9 +76,15 @@ export default class FilterForm extends AIUXElement {
     }
   `;
 
+  // The draft resets only when applied, draft or fields change by value. A page rebuilds these objects on every
+  // render, so an identity check would wipe a draft the user is typing; equal values keep it.
   willUpdate(changed) {
     if (changed.has('applied') || changed.has('draft') || changed.has('fields')) {
-      this._draft = {...this._base()};
+      const key = JSON.stringify([this.applied ?? null, this.draft ?? null, this.fields ?? null]);
+      if (key !== this._inputKey) {
+        this._inputKey = key;
+        this._draft = {...this._base()};
+      }
     }
     if (changed.has('openSheet') && this.openSheet && !this._sheetOpen) {
       this._openSheet();

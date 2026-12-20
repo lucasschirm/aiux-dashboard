@@ -153,15 +153,6 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
     }
   }
 
-  // The filter form resets its draft whenever `applied` or `fields` is a new object. The view model builds
-  // both on every render, so a count update would wipe a draft being typed. Equal values keep the earlier object.
-  _keep(key, value) {
-    const previous = this._kept?.[key];
-    if (previous !== undefined && JSON.stringify(previous) === JSON.stringify(value)) return previous;
-    this._kept = {...this._kept, [key]: value};
-    return value;
-  }
-
   render() {
     const data = toRecordsData(this.result, this.state, messages(), {
       basePath: this.basePath,
@@ -169,8 +160,6 @@ export default class RecordsPage extends DashboardPage(AIUXElement) {
       density: this.density,
       resultCount: this.resultCount
     });
-    data.applied = this._keep('applied', data.applied);
-    data.fields = this._keep('fields', data.fields);
     return html`<x-2350307-dashboar-dashboard-boilerplate-records-template
       .data=${data}
       @dbp-records:apply=${(event) => this._apply(event.detail.values)}

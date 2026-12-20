@@ -1,7 +1,7 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {CONVERSATIONS, FIRST_CONVERSATION_ID} from '../../../data/conversations-mock.js';
-import {selectedNodeId, toRecordDetailData} from './view-model.js';
+import {graphTurnOf, selectedNodeId, toRecordDetailData, urlTurnOf} from './view-model.js';
 
 // Stand-in messages: a call returns "name(args)", a property read returns the path.
 function stub(path = []) {
@@ -97,9 +97,38 @@ describe('toRecordDetailData for a found conversation', () => {
     assert.equal(data.score.value, 'helpful');
   });
 
-  it('shows the lookup message instead of the failed-tool warning', () => {
+  it('shows a failed lookup as the ID field error and keeps the failed-tool warning in the alert', () => {
     const data = toRecordDetailData(first, state(), messages, {lookupError: 'No match for xyz'});
-    assert.equal(data.alert.message, 'No match for xyz');
+    assert.deepEqual(data.lookup, {error: 'No match for xyz'});
+    assert.equal(text(data.alert.message), 'toolFailedOne(GSDR AI search tool,timeout)');
+  });
+
+  it('has no lookup error without a failed lookup', () => {
+    assert.equal(toRecordDetailData(first, state(), messages).lookup, null);
+  });
+
+  it('gives the saved score status, idle by default', () => {
+    assert.deepEqual(toRecordDetailData(first, state(), messages).score.status, {state: 'idle'});
+    const saved = {state: 'saved', message: 'Score saved.'};
+    assert.deepEqual(toRecordDetailData(first, state(), messages, {scoreStatus: saved}).score.status, saved);
+  });
+
+  it('maps the URL turn label to the graph value: turn=1 is Turn 1 (graph value 0)', () => {
+    assert.equal(toRecordDetailData(first, state({turn: '1'}), messages).turn, '0');
+    assert.equal(toRecordDetailData(first, state({turn: '2'}), messages).turn, '1');
+    assert.equal(toRecordDetailData(first, state({turn: 'outside'}), messages).turn, 'outside');
+  });
+
+  it('reads an empty, all, unknown or beyond-the-turns URL turn as all turns', () => {
+    assert.equal(toRecordDetailData(first, state({turn: ''}), messages).turn, 'all');
+    assert.equal(toRecordDetailData(first, state({turn: 'all'}), messages).turn, 'all');
+    assert.equal(toRecordDetailData(first, state({turn: '0'}), messages).turn, 'all');
+    assert.equal(toRecordDetailData(first, state({turn: '9'}), messages).turn, 'all');
+    assert.equal(toRecordDetailData(first, state({turn: 'abc'}), messages).turn, 'all');
+  });
+
+  it('gives the not-found state the all-turns graph value too', () => {
+    assert.equal(toRecordDetailData(null, state({turn: '1'}), messages).turn, '0');
   });
 
   it('has an alert with no failed tool call', () => {
@@ -125,9 +154,27 @@ describe('toRecordDetailData without a conversation', () => {
     assert.equal(text(data.summary.stateMessage), 'loadError');
   });
 
-  it('keeps a failed lookup message visible on the not-found page', () => {
+  it('keeps a failed lookup message visible on the not-found page, as the ID field error', () => {
     const data = toRecordDetailData(null, state(), messages, {id: 'nope', lookupError: 'lookup'});
-    assert.equal(data.alert.message, 'lookup');
+    assert.deepEqual(data.lookup, {error: 'lookup'});
+    assert.equal(data.alert, null);
+  });
+
+  it('shows the not-found heading once, in the summary; the turns and trace sections stay quiet', () => {
+    const notFound = toRecordDetailData(null, state(), messages, {id: 'nope'});
+    assert.equal(text(notFound.summary.stateHeading), 'notFoundTitle');
+    assert.equal(notFound.turns.state, 'ready');
+    assert.equal(notFound.turns.stateMessage, '');
+    assert.equal(notFound.turns.stateHeading, '');
+    assert.equal(notFound.trace.state, 'ready');
+    assert.equal(notFound.trace.stateHeading, '');
+  });
+
+  it('shows the load error in every section and gives it no heading', () => {
+    const failed = toRecordDetailData(null, state(), messages, {id: 'nope', error: true});
+    assert.equal(failed.summary.stateHeading, '');
+    assert.equal(failed.turns.state, 'error');
+    assert.equal(failed.trace.state, 'error');
   });
 });
 
@@ -147,3 +194,49 @@ describe('degenerate conversations', () => {
     assert.equal(data.score.value, '');
   });
 });
+
+describe('graphTurnOf and urlTurnOf', () => {
+  it('maps the URL label number n to the graph value n - 1, and outside to itself', () => {
+    assert.equal(graphTurnOf('1'), '0');
+    assert.equal(graphTurnOf('2'), '1');
+    assert.equal(graphTurnOf('outside'), 'outside');
+  });
+
+  it('maps every other URL value to all turns', () => {
+    for (const value of ['', 'all', '0', '3', '9', '1.5', 'abc']) {
+      assert.equal(graphTurnOf(value), 'all', value);
+    }
+  });
+
+  it('maps a graph value back to its URL label, with all turns as the empty default', () => {
+    assert.equal(urlTurnOf('0'), '1');
+    assert.equal(urlTurnOf('1'), '2');
+    assert.equal(urlTurnOf('outside'), 'outside');
+    assert.equal(urlTurnOf('all'), '');
+    assert.equal(urlTurnOf('5'), '');
+  });
+
+  it('round-trips every turn the trace has and outside', () => {
+    for (const urlValue of ['1', '2', 'outside']) {
+      assert.equal(urlTurnOf(graphTurnOf(urlValue)), urlValue);
+    }
+    assert.equal(urlTurnOf(graphTurnOf('')), '');
+  });
+});
+
+describe('turn URL mapping', () => {
+  it('reads only exact label numbers as a turn', () => {
+    for (const value of [' 1', '1.0', '0x1', '1e0', '+1', '0', '9', '', 'all']) {
+      assert.equal(graphTurnOf(value), 'all', JSON.stringify(value));
+    }
+    assert.equal(graphTurnOf('1'), '0');
+    assert.equal(graphTurnOf('2'), '1');
+  });
+  it('writes nothing for values that are not a turn', () => {
+    for (const value of ['', null, undefined, 'all', '7', ' 0']) assert.equal(urlTurnOf(value), '', String(value));
+  });
+  it('round-trips every URL value', () => {
+    for (const value of ['', '1', '2', 'outside']) assert.equal(urlTurnOf(graphTurnOf(value)), value);
+  });
+});
+
