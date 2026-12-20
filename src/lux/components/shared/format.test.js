@@ -77,6 +77,18 @@ describe('formatValue', () => {
   it('shows a date-only ISO string as its calendar day, whatever the zone', () => {
     assert.equal(formatValue('2026-12-18', 'date', en), 'Dec 18, 2026');
   });
+  it('date-short shows the month and day, as the calendar day for date-only ISO strings', () => {
+    assert.equal(formatValue('2026-12-19', 'date-short', en), 'Dec 19');
+    assert.equal(formatValue('2026-12-19', 'date-short', {...en, timeZone: 'Asia/Tokyo'}), 'Dec 19');
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'date-short', en), 'Dec 17');
+    assert.equal(formatValue('2026-12-18T03:40:00Z', 'date-short', {...en, timeZone: 'UTC'}), 'Dec 18');
+    assert.equal(formatValue('not-a-date', 'date-short', en), '—');
+  });
+  it('date-short follows the locale', () => {
+    const text = formatValue('2026-12-19', 'date-short', {locale: 'de-DE', timeZone: 'UTC'});
+    assert.match(text, /19/);
+    assert.doesNotMatch(text, /Dec/);
+  });
   it('renders missing values as an em dash', () => {
     assert.equal(formatValue(null), '—');
     assert.equal(formatValue(undefined), '—');

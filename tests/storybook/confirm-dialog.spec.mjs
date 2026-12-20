@@ -6,7 +6,8 @@ const HOST = 'x-2350307-dashboar-dashboard-boilerplate-confirm-dialog';
 const host = (page) => page.locator(HOST);
 const cancel = (page) => host(page).getByRole('button', {name: 'Cancel', exact: true});
 const confirm = (page) => host(page).getByRole('button', {name: 'Delete', exact: true});
-const alert = (page) => host(page).getByRole('alertdialog', {name: 'Delete this widget?'});
+// TODO(runtime floor): expect role 'alertdialog' again once the floor serves aiux-dialog's dialog-role.
+const alert = (page) => host(page).getByRole('dialog', {name: 'Delete this widget?'});
 
 // Opens the dialog from an opener button that holds focus before the dialog opens.
 async function openFromOpener(page) {
@@ -22,7 +23,7 @@ async function openFromOpener(page) {
   await setProps(page, {open: true});
 }
 
-test('Open renders an alert dialog named by its heading, with the message as body text', async ({page}) => {
+test('Open renders a dialog named by its heading, with the message as body text', async ({page}) => {
   await openStory(page, 'components-molecules-confirm-dialog--open');
   await expect(alert(page)).toBeVisible();
   await expect(host(page).getByText('It will be removed for everyone.', {exact: false})).toBeVisible();
@@ -123,7 +124,7 @@ test('Custom confirmLabel and cancelLabel are used', async ({page}) => {
 test('LongText wraps inside a 320px viewport and the dialog box stays on screen', async ({page}) => {
   await openStory(page, 'components-molecules-confirm-dialog--long-text', {width: 320});
   await expectNoOverflow(page);
-  const box = await host(page).getByRole('alertdialog').boundingBox();
+  const box = await host(page).getByRole('dialog').boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
 });

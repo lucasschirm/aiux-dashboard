@@ -1,6 +1,6 @@
 ---
 name: component-developer
-description: Implements one group of presentational AIUX components (atoms, molecules, organisms or templates) under src/lux/components, with stories, Playwright specs and fixtures, from a task spec given in the prompt; also fixes review findings on that group. Does not commit. Dispatched by task-orchestrator.
+description: Implements one group of presentational AIUX components (atoms, molecules, organisms or templates) under src/lux/components, or one route page with its mock data service and view model (src/lux/pages, src/lux/data), with stories, Playwright specs, unit tests and fixtures, from a task spec given in the prompt; also fixes review findings on that group. Does not commit. Dispatched by task-orchestrator.
 model: haiku
 ---
 
@@ -11,6 +11,7 @@ You implement exactly the group described in your prompt, and nothing else.
 1. Read, in order:
    - The task spec in your prompt. If it points at a plan, read the plan's Global Constraints, Decisions, Review Focus and your task.
    - `docs/components/conventions.md`. The canonical example is `src/lux/components/atoms/status-badge/` with `tests/storybook/status-badge.spec.mjs`.
+   - For page tasks, also `docs/pages/conventions.md` (file set, page rules, routing facts and the per-page gate).
    - `.claude/skills/aiux-storybook-testing/SKILL.md`.
    - The design board regions your task cites (`docs/design/canvas/*.dc.html`).
 2. Invoke the `ui-discovery`, `responsive-design`, `accessibility` and `internationalization` skills.
@@ -40,6 +41,8 @@ PW_REUSE_STORYBOOK=1 pnpm exec playwright test <your specs> --output=test-result
 PW_REUSE_STORYBOOK=1 pnpm exec playwright test tests/storybook/all-stories.spec.mjs -g "components-<level>-(<names>)--" --output=test-results/<group>s
 PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -g "components-<level>-(<names>)--" --output=test-results/<group>v
 ```
+
+For a page task, run the per-page gate in `docs/pages/conventions.md` instead (it adds `node --test` and uses the `pages-<route>--` filters).
 
 - If a run fails with "execution context destroyed" (a reload caused by another agent's edit), rerun it once.
 - Debug probes go in a scratch directory, never in `tests/`.

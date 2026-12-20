@@ -15,6 +15,7 @@
     "storybook:build": "storybook build -o storybook-static",
     "test:stories": "playwright test",
     "test:visual": "playwright test -c playwright.visual.config.mjs",
+    "test:app": "playwright test -c playwright.app.config.mjs",
     "test": "pnpm run test:unit && pnpm run test:stories",
     "agent:skills": "node scripts/setup-agent-skills.mjs",
     "postinstall": "node scripts/setup-agent-skills.mjs"

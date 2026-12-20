@@ -38,6 +38,17 @@ test('Empty shows the feed heading and no ranked cards', async ({page}) => {
   await expect(host(page).getByRole('list', {name: 'Ranked feed cards'})).toHaveCount(0);
 });
 
+test('One ranked item reads "1 ranked item" in the feed badge', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await page.evaluate(() => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    const items = element.data.feed.items.slice(0, 1);
+    element.data = {...element.data, feed: {...element.data.feed, items}};
+  });
+  await expect(host(page).getByRole('button', {name: 'Why this card?'})).toHaveCount(1);
+  await expect(host(page).locator('[label="1 ranked item"]')).toHaveCount(1);
+});
+
 test('Error fails only the feed; recent users and the preview controls render', async ({page}) => {
   await openStory(page, ID('error'), {width: 1366});
   await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toBeVisible();
@@ -215,4 +226,26 @@ test('The host is not a size container, the inner root is, and the host keeps 32
   expect(sizes.hostType).toBe('normal');
   expect(sizes.rootType).toBe('inline-size');
   expect(sizes.width).toBeGreaterThanOrEqual(320);
+});
+
+test('UnknownPreview shows the user-not-found notice as a status above the recent users', async ({page}) => {
+  await openStory(page, ID('unknown-preview'), {width: 1366});
+  const notice = host(page).getByRole('status').filter({hasText: 'User not found'});
+  await expect(notice).toContainText('No user matches onecx_user404. Showing your own feed.');
+  await expect(host(page).getByRole('alert').filter({hasText: 'User not found'})).toHaveCount(0);
+  await expect(host(page).getByRole('heading', {name: 'Your feed', level: 2})).toBeVisible();
+  const noticeBox = await notice.boundingBox();
+  const usersBox = await host(page).getByRole('heading', {name: 'Recent homepage users'}).boundingBox();
+  expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(usersBox.y);
+  await expect(host(page).getByRole('button', {name: 'Why this card?'})).toHaveCount(6);
+});
+
+test('Default has no preview notice, and clearing previewNotice removes it', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(0);
+
+  await openStory(page, ID('unknown-preview'), {width: 1366});
+  await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(1);
+  await setData(page, {previewNotice: null});
+  await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(0);
 });

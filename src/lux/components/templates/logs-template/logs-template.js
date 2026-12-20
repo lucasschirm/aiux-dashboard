@@ -18,6 +18,9 @@ import {formatValue} from '../../shared/format.js';
 const FOCUS_RING =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
+// The search field's tag: Clear filters moves focus into its input (the control that shows the cleared text).
+const SEARCH_FIELD_TAG = 'x-2350307-dashboar-dashboard-boilerplate-search-field';
+
 // Search waits this long after the last keystroke before it emits.
 const SEARCH_DEBOUNCE_MS = 400;
 
@@ -119,7 +122,8 @@ export default class LogsTemplate extends AIUXElement {
     emit(this, 'dbp-logs:search', {query});
   }
 
-  // Clears the level and the search text; each change emits only if it changed something.
+  // Clears the level and the search text; each change emits only if it changed something. Clear filters removes
+  // the button that had focus (toolbar or empty table), so focus moves to the search box, which shows the cleared text.
   _clearFilters() {
     if (this._level !== null) {
       this._level = null;
@@ -129,6 +133,7 @@ export default class LogsTemplate extends AIUXElement {
       this._query = '';
       emit(this, 'dbp-logs:search', {query: ''});
     }
+    this.renderRoot.querySelector(SEARCH_FIELD_TAG)?.shadowRoot?.querySelector('input')?.focus();
   }
 
   _onSort(event) {
@@ -196,9 +201,12 @@ export default class LogsTemplate extends AIUXElement {
 
   _toolbar(table, rows) {
     const filtered = Boolean(this._level || this._query);
+    const total = table.total ?? rows.length;
     const countText = filtered
       ? i18n.getMessage('{0} matching on this page', [formatValue(rows.length, 'integer')])
-      : i18n.getMessage('{0} messages', [formatValue(table.total ?? rows.length, 'integer')]);
+      : total === 1
+        ? i18n.getMessage('1 message')
+        : i18n.getMessage('{0} messages', [formatValue(total, 'integer')]);
     return html`<div class="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-3">
       <div class="min-w-0 flex-1 basis-[260px] @min-[40rem]:max-w-[420px]">
         <x-2350307-dashboar-dashboard-boilerplate-search-field

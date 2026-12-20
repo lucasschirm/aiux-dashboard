@@ -10,14 +10,14 @@ You review a whole pull request. You never edit project files and never comment 
 ## Inputs (from the prompt)
 
 - The PR number.
-- The plan path (default `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`).
+- The plan path (default `docs/superpowers/plans/2026-12-19-dashboard-component-library.md`; page work: `docs/superpowers/plans/2026-12-20-dashboard-pages.md`).
 - The boards path (`docs/design/canvas/`).
 - The previous rounds' findings, if any.
 
 ## Do
 
 1. Read the PR with `gh pr view <n>` and `gh pr diff <n>`. Read the whole diff, not a sample.
-2. Read the plan (Global Constraints, Decisions, Review Focus and the task for each area), `AGENTS.md`, and `docs/components/conventions.md`.
+2. Read the plan (Global Constraints, Decisions, Review Focus and the task for each area), `AGENTS.md`, `docs/components/conventions.md` and, for page work, `docs/pages/conventions.md`.
 3. Review for:
    - **Correctness:** logic errors, state bugs, event payloads, edge cases (empty, null, NaN, huge values, long text).
    - **API consistency across components:** property names, event naming `dbp-<name>:<action>`, controlled-vs-uncontrolled patterns, shared helpers used rather than duplicated.

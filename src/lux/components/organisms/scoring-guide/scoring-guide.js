@@ -248,7 +248,7 @@ export default class ScoringGuide extends AIUXElement {
           max=${m.maxDays}
           step="1"
           .value=${String(m.days)}
-          aria-valuetext=${i18n.getMessage('{0} days', [formatValue(m.days, 'integer')])}
+          aria-valuetext=${m.days === 1 ? i18n.getMessage('1 day') : i18n.getMessage('{0} days', [formatValue(m.days, 'integer')])}
           @input=${this._onDays}
         />
       </div>
@@ -264,7 +264,7 @@ export default class ScoringGuide extends AIUXElement {
           max=${m.maxExposures}
           step="1"
           .value=${String(m.exposures)}
-          aria-valuetext=${i18n.getMessage('{0} exposures', [formatValue(m.exposures, 'integer')])}
+          aria-valuetext=${m.exposures === 1 ? i18n.getMessage('1 exposure') : i18n.getMessage('{0} exposures', [formatValue(m.exposures, 'integer')])}
           @input=${this._onExposures}
         />
       </div>

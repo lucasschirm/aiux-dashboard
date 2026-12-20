@@ -47,6 +47,9 @@ export default class FilterForm extends AIUXElement {
 
   @state() _sheetDraft = {};
 
+  // The applied, draft and fields values the current draft was reset from (not rendered, so not a state).
+  _inputKey = null;
+
   static styles = css`
     :host {
       display: block;
@@ -73,9 +76,15 @@ export default class FilterForm extends AIUXElement {
     }
   `;
 
+  // The draft resets only when applied, draft or fields change by value. A page rebuilds these objects on every
+  // render, so an identity check would wipe a draft the user is typing; equal values keep it.
   willUpdate(changed) {
     if (changed.has('applied') || changed.has('draft') || changed.has('fields')) {
-      this._draft = {...this._base()};
+      const key = JSON.stringify([this.applied ?? null, this.draft ?? null, this.fields ?? null]);
+      if (key !== this._inputKey) {
+        this._inputKey = key;
+        this._draft = {...this._base()};
+      }
     }
     if (changed.has('openSheet') && this.openSheet && !this._sheetOpen) {
       this._openSheet();
@@ -133,9 +142,10 @@ export default class FilterForm extends AIUXElement {
     emit(this, 'dbp-filter-form:draft-change', {values: this._values(search)});
   }
 
+  // source 'apply': the Apply button, Enter in a field. The debounced search box reports 'search' (see _onSearch).
   _onSubmit(event) {
     event.preventDefault();
-    emit(this, 'dbp-filter-form:apply', {values: this._values(this._draft)});
+    emit(this, 'dbp-filter-form:apply', {values: this._values(this._draft), source: 'apply'});
   }
 
   // Enter in a text field applies. The input lives in the text field's shadow root, so the
@@ -161,7 +171,7 @@ export default class FilterForm extends AIUXElement {
   }
 
   _showResults() {
-    emit(this, 'dbp-filter-form:apply', {values: this._values(this._sheetDraft)});
+    emit(this, 'dbp-filter-form:apply', {values: this._values(this._sheetDraft), source: 'apply'});
     this._sheetOpen = false;
     this._sheetDraft = {};
     this.openSheet = false;
@@ -175,9 +185,14 @@ export default class FilterForm extends AIUXElement {
     this.renderRoot.querySelector('.filters-button')?.focus();
   }
 
+  // The debounced search box applies on its own: source 'search', so a page can replace its history entry
+  // instead of pushing one per typing burst.
   _onSearch(event) {
     const applied = this.applied ?? {};
-    emit(this, 'dbp-filter-form:apply', {values: this._values({...applied, [this.searchField]: event.detail.value})});
+    emit(this, 'dbp-filter-form:apply', {
+      values: this._values({...applied, [this.searchField]: event.detail.value}),
+      source: 'search'
+    });
   }
 
   _field(field, values, onChange, cls = '') {
@@ -206,15 +221,16 @@ export default class FilterForm extends AIUXElement {
 
   _countLabel() {
     const count = this.resultCount;
-    return count === null || count === undefined
-      ? i18n.getMessage('Show results')
+    if (count === null || count === undefined) return i18n.getMessage('Show results');
+    return count === 1
+      ? i18n.getMessage('Show 1 result')
       : i18n.getMessage('Show {0} results', [formatValue(count, 'integer')]);
   }
 
   _dirtyLine(changes) {
     return changes === 1
       ? i18n.getMessage('1 change not applied. Nothing reloads until you apply.')
-      : i18n.getMessage('{0} changes not applied. Nothing reloads until you apply.', [changes]);
+      : i18n.getMessage('{0} changes not applied. Nothing reloads until you apply.', [formatValue(changes, 'integer')]);
   }
 
   _renderDesktop() {

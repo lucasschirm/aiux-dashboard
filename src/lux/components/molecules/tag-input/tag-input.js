@@ -6,6 +6,7 @@ import {i18n} from '@servicenow/aiux/aiux-services';
 import '../../atoms/status-badge/status-badge.js';
 import '../../atoms/icon-button/icon-button.js';
 import {emit} from '../../shared/events.js';
+import {formatValue} from '../../shared/format.js';
 
 let instances = 0;
 
@@ -336,7 +337,7 @@ export default class TagInput extends AIUXElement {
       ${this.error ? html`<p id=${errorId} role="alert" class="ti-error">${this.error}</p>` : nothing}
       ${this.hint ? html`<p id=${hintId} class="ti-hint">${this.hint}</p>` : nothing}
       ${this._atMax()
-        ? html`<p class="ti-limit" role="status">${i18n.getMessage('Maximum of {0} tags reached', [String(this.max)])}</p>`
+        ? html`<p class="ti-limit" role="status">${Number(this.max) === 1 ? i18n.getMessage('Maximum of 1 tag reached') : i18n.getMessage('Maximum of {0} tags reached', [formatValue(this.max, 'integer')])}</p>`
         : nothing}
     `;
   }

@@ -17,6 +17,13 @@ jobs:
   storybook-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The suite (~2200 tests) runs on one worker on a private repo's 2-vCPU
+    # runner and takes about an hour, so it is split into four parallel shards.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: storybook-tests (${{ matrix.shard }}/4)
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -38,19 +45,22 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
+      # Lint and unit tests are fast and need to run once, on the first shard.
       - name: Lint
+        if: ${{ matrix.shard == 1 }}
         run: pnpm lint
 
       - name: Unit tests
+        if: ${{ matrix.shard == 1 }}
         run: pnpm run test:unit
 
       - name: Storybook Playwright suite
-        run: pnpm run test:stories
+        run: pnpm run test:stories --shard=${{ matrix.shard }}/4
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 14

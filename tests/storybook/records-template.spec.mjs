@@ -20,14 +20,28 @@ test('Enter in the User field applies the draft values', async ({page}) => {
   const events = await captureEvents(page, 'dbp-records:apply');
   await page$(page).getByLabel('User', {exact: true}).first().fill('lucas.s');
   await page.keyboard.press('Enter');
-  await expect.poll(events).toEqual([{values: {id: '', user: 'lucas.s', agent: '', state: '', timeframe: ''}}]);
+  await expect.poll(events).toEqual([
+    {values: {id: '', user: 'lucas.s', agent: '', state: '', timeframe: ''}, source: 'apply'}
+  ]);
+});
+
+test('The debounced mobile search forwards source search, once after the debounce', async ({page}) => {
+  await openStory(page, 'components-templates-records-template--default', {width: 390});
+  const events = await captureEvents(page, 'dbp-records:apply');
+  const search = page$(page).getByRole('searchbox', {name: 'User'});
+  await search.fill('lucas');
+  await expect.poll(events).toEqual([
+    {values: {id: '', user: 'lucas', agent: '', state: '', timeframe: ''}, source: 'search'}
+  ]);
 });
 
 test('Removing an applied filter chip applies the others unchanged', async ({page}) => {
   await openStory(page, 'components-templates-records-template--filtered');
   const events = await captureEvents(page, 'dbp-records:apply');
   await page$(page).getByRole('button', {name: /Remove filter State/}).click();
-  await expect.poll(events).toEqual([{values: {id: '', user: '', agent: '', state: '', timeframe: '7'}}]);
+  await expect.poll(events).toEqual([
+    {values: {id: '', user: '', agent: '', state: '', timeframe: '7'}, source: 'apply'}
+  ]);
 });
 
 test('Each applied chip shows its label with non-zero width', async ({page}) => {
@@ -202,7 +216,9 @@ test('No matches says so and Clear filters clears every applied filter', async (
   await expect(page$(page).getByText('No conversations match these filters')).toBeVisible();
   const events = await captureEvents(page, 'dbp-records:apply');
   await page$(page).getByRole('button', {name: 'Clear filters'}).click();
-  await expect.poll(events).toEqual([{values: {id: '', user: '', agent: '', state: '', timeframe: ''}}]);
+  await expect.poll(events).toEqual([
+    {values: {id: '', user: '', agent: '', state: '', timeframe: ''}, source: 'apply'}
+  ]);
 });
 
 test('The mobile filter sheet opens from its story state', async ({page}) => {

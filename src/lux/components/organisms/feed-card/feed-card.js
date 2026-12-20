@@ -5,7 +5,7 @@ import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import {SERIES, datavizTokens} from '../../shared/dataviz.js';
-import {formatValue} from '../../shared/format.js';
+import {formatValue, ISO_DATE_ONLY} from '../../shared/format.js';
 import {emit} from '../../shared/events.js';
 import {safeHref} from '../../shared/url.js';
 import '../../atoms/status-badge/status-badge.js';
@@ -17,6 +17,14 @@ const TYPE_TONE = {Action: 'primary'};
 const num = (value) => formatValue(value, 'number', {digits: 1});
 const times = (value, factor) => (Number.isFinite(value) ? value * factor : null);
 
+// A date-only ISO value ("2026-12-19") is shown as its calendar day. A date-only value that is not a real date
+// ("2026-13-45") formats as a dash, so the raw text is shown instead. Other text is shown as given.
+const displayDue = (due) => {
+  if (typeof due !== 'string' || !ISO_DATE_ONLY.test(due)) return due;
+  const text = formatValue(due, 'date-short');
+  return text === '—' ? due : text;
+};
+
 /**
  * One ranked feed item. The front shows the badges, rank and score, title,
  * reference, description and the "Why this card?" toggle. The back shows the
@@ -25,7 +33,7 @@ const times = (value, factor) => (Number.isFinite(value) ? value * factor : null
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-feed-card')
 export default class FeedCard extends AIUXElement {
-  @property({type: Object, description: i18n.getMessage('Feed item as {id, title, type, priority, ref, isNew, description, source, due, rank, scores, intentNote, href}')})
+  @property({type: Object, description: i18n.getMessage('Feed item as {id, title, type, priority, ref, isNew, description, source, due, rank, scores, intentNote, href}; due is an ISO date (2026-12-19, shown as its calendar day) or text shown as given')})
   item = null;
 
   @property({type: Boolean, description: i18n.getMessage('Show the scoring detail face')})
@@ -297,7 +305,7 @@ export default class FeedCard extends AIUXElement {
       <p class="desc" title=${item.description ?? ''}>${item.description || '—'}</p>
       <p class="caption">
         <span>${i18n.getMessage('Source: {0}', [item.source || '—'])}</span>
-        <span>${i18n.getMessage('Due: {0}', [item.due || '—'])}</span>
+        <span>${i18n.getMessage('Due: {0}', [displayDue(item.due) || '—'])}</span>
       </p>
       <div class="actions">
         <button id="flip-btn" type="button" class="flip aiux-btn aiux-btn-ghost aiux-btn-sm" aria-expanded="false" @click=${this._toggle}>
@@ -351,7 +359,7 @@ export default class FeedCard extends AIUXElement {
             <td class="points">${num(scores.core)}</td>
           </tr>
           <tr>
-            <th scope="row">${i18n.getMessage('Fatigue ({0} exposures)', [num(scores.exposures)])}</th>
+            <th scope="row">${scores.exposures === 1 ? i18n.getMessage('Fatigue (1 exposure)') : i18n.getMessage('Fatigue ({0} exposures)', [formatValue(scores.exposures, 'integer')])}</th>
             <td></td>
             <td class="points neg">${fatigue ? num(-fatigue) : num(fatigue)}</td>
           </tr>
