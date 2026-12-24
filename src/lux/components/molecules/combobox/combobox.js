@@ -298,12 +298,29 @@ export default class Combobox extends AIUXElement {
     if (event.key === 'Tab' && !this._open && this._unedited()) this._openAll();
   }
 
-  // Chrome collapses a selection that is pressed on after the click, unless the click changes it. So the
-  // selection is dropped on press, and the click's select() is then a change.
+  // Chrome collapses a selection that is pressed on after the click, unless the click changes it. So a
+  // primary press on a focused box drops the selection, and the click's select() is then a change.
   _onMousedown(event) {
-    if (this._open || !this._unedited() || this.renderRoot.activeElement !== event.target) return;
-    event.preventDefault();
-    event.target.setSelectionRange(0, 0);
+    if (this._open || !this._unedited()) return;
+    const input = event.target;
+    if (event.button === 0 && this.renderRoot.activeElement === input) {
+      event.preventDefault();
+      input.setSelectionRange(0, 0);
+    }
+    // Another button, or a press released outside the box, gives no click: the release selects instead.
+    window.addEventListener(
+      'mouseup',
+      (release) => {
+        if (release.button === 0 && release.composedPath()[0] === input) return;
+        if (this.renderRoot.activeElement === input) this._selectText(input);
+      },
+      {once: true}
+    );
+  }
+
+  // Some platforms open the context menu without ever reporting the release.
+  _onContextMenu(event) {
+    this._selectText(event.target);
   }
 
   // A click on a closed, unedited box opens the full list and keeps the label selected. With the
@@ -344,10 +361,12 @@ export default class Combobox extends AIUXElement {
         event.preventDefault();
         this._open = false;
       }
-      // With a selection, Escape also brings its label back.
+      // With a selection, Escape also brings its label back, selected. The text may not have changed,
+      // so no render would select it.
       if (this._selectedLabel()) {
         this._editing = false;
         this._query = this._selectedLabel();
+        this._selectText(event.target);
       }
     }
   }
@@ -387,6 +406,7 @@ export default class Combobox extends AIUXElement {
           @keydown=${this._onKeydown}
           @keyup=${this._onKeyup}
           @mousedown=${this._onMousedown}
+          @contextmenu=${this._onContextMenu}
           @click=${this._onClick}
           @focus=${this._onFocus}
           @blur=${this._onBlur}
@@ -403,7 +423,7 @@ export default class Combobox extends AIUXElement {
             role="option"
             aria-selected=${index === active ? 'true' : 'false'}
             class=${classMap({'cb-option': true, 'is-active': index === active})}
-            @mouseenter=${() => (this._active = index)}
+            @mousemove=${() => (this._active = index)}
             @click=${() => this._pick(option)}
           >
             ${option.avatar

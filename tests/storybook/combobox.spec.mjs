@@ -309,3 +309,91 @@ test('Opening on a selection far down a long list scrolls it into view', async (
   await input(page).click();
   await expect(listbox(page).getByRole('option', {name: /User 25/})).toBeInViewport();
 });
+
+// A press that gives no click must leave the label selected, so typing still replaces it.
+async function expectSearchReplaces(page) {
+  await expect.poll(() => selection(page)).toBe('Maya Chen');
+  await page.keyboard.type('omar');
+  await expect(names(page)).toHaveText(['Omar Haddad']);
+}
+
+test('With a value: a right-click on the closed box keeps the label selected', async ({page}) => {
+  await openStory(page, PICKED);
+  await input(page).click();
+  await page.keyboard.press('Escape');
+  await input(page).click({button: 'right'});
+  await closed(page);
+  await expectSearchReplaces(page);
+});
+
+for (const [from, enter] of [
+  ['a focused', async (page) => {
+    await input(page).click();
+    await page.keyboard.press('Escape');
+  }],
+  ['an unfocused', async () => {}]
+]) {
+  test(`With a value: a press on ${from} box released outside keeps the label selected`, async ({page}) => {
+    await openStory(page, PICKED);
+    await enter(page);
+    const box = await input(page).boundingBox();
+    await page.mouse.move(box.x + 30, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 200, {steps: 5});
+    await page.mouse.up();
+    await closed(page);
+    await expectSearchReplaces(page);
+  });
+}
+
+// Puts the pointer, while the list is closed, where the third option is about to appear.
+async function restPointer(page) {
+  const box = await input(page).boundingBox();
+  await page.mouse.move(box.x + 60, box.y + box.height + 125);
+}
+
+for (const [how, open] of [
+  ['Tab', async (page) => {
+    await restPointer(page);
+    await tabTo(page, input(page));
+  }],
+  ['Escape then ArrowDown', async (page) => {
+    await tabTo(page, input(page));
+    await page.keyboard.press('Escape');
+    await restPointer(page);
+    await page.keyboard.press('ArrowDown');
+  }]
+]) {
+  test(`A pointer resting where the list appears does not change the active row (${how})`, async ({page}) => {
+    await openStory(page, PICKED);
+    const picks = await captureEvents(page, 'dbp-combobox:select');
+    await open(page);
+    await expect(listbox(page)).toBeVisible();
+    await expect.poll(() => option(page, 2).evaluate((el) => el.matches(':hover'))).toBe(true);
+    // Chrome reports a list that appeared under the pointer a few frames late; nothing marks that it has.
+    await page.waitForTimeout(300);
+    await expect(input(page)).toHaveAttribute('aria-activedescendant', /-opt-1$/);
+    await page.keyboard.press('Enter');
+    await closed(page);
+    expect(await picks()).toEqual([]);
+  });
+}
+
+test('Escape on a closed, unedited box selects the label again', async ({page}) => {
+  await openStory(page, PICKED);
+  await tabTo(page, input(page));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => selection(page)).toBe('');
+  await page.keyboard.press('Escape');
+  await expectSearchReplaces(page);
+});
+
+test('Escape that cancels a composition leaves the list and the typed text alone', async ({page}) => {
+  await openStory(page, PICKED);
+  await tabTo(page, input(page));
+  await page.keyboard.type('pri');
+  await input(page).dispatchEvent('keydown', {key: 'Escape', isComposing: true, bubbles: true, composed: true});
+  await expect(input(page)).toHaveValue('pri');
+  await expect(listbox(page)).toBeVisible();
+});

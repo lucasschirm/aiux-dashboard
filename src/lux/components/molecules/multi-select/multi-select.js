@@ -1,6 +1,7 @@
 import {html, css, isServer, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
 import {classMap} from 'lit/directives/class-map.js';
+import {keyed} from 'lit/directives/keyed.js';
 import {repeat} from 'lit/directives/repeat.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
@@ -55,7 +56,9 @@ export default class MultiSelect extends AIUXElement {
   // Value of the active row, or null when no row is active.
   @state() _active = null;
 
-  @state() _announcement = '';
+  // What the live region says. A new object each time, rendered as new content, so a message that
+  // reads like the previous one is announced too.
+  @state() _announcement = {text: ''};
 
   @state() _sheetOpen = false;
 
@@ -544,7 +547,7 @@ export default class MultiSelect extends AIUXElement {
 
   _commit(next, announcement) {
     this.value = next;
-    this._announcement = announcement;
+    this._announcement = {text: announcement};
     emit(this, 'dbp-multi-select:change', {value: next});
   }
 
@@ -608,14 +611,23 @@ export default class MultiSelect extends AIUXElement {
   // A press on the field outside its buttons puts focus in the input and opens the list.
   _onFieldDown(event) {
     if (event.button !== 0 || event.target.closest('button')) return;
-    // A press on the expanded badges' own box is a scroll bar or gap, which must not fold them.
-    if (this._expanded && event.target.classList.contains('ms-badges')) return;
+    // Scrolling the expanded badges must not fold them.
+    if (this._expanded && this._onScrollBar(event)) return;
     const input = this._input();
     if (event.target !== input) {
       event.preventDefault();
       input.focus();
     }
     if (!this._open) this._show();
+  }
+
+  // The press is on the vertical scroll bar of the badges, which sits at the end of their box.
+  _onScrollBar(event) {
+    const box = event.target;
+    if (!box.classList.contains('ms-badges')) return false;
+    const x = event.clientX - box.getBoundingClientRect().left;
+    const rtl = getComputedStyle(box).direction === 'rtl';
+    return rtl ? x < box.offsetWidth - box.clientWidth : x >= box.clientWidth;
   }
 
   _onToggleButton() {
@@ -668,7 +680,8 @@ export default class MultiSelect extends AIUXElement {
 
   // Escape closes the list; with the list closed, Escape inside expanded badges folds them.
   _onEscape(event) {
-    if (event.key !== 'Escape') return;
+    // Escape that cancels an IME composition belongs to the input method.
+    if (event.key !== 'Escape' || event.isComposing) return;
     if (this._open) {
       this._input().focus();
       this._hide();
@@ -835,7 +848,7 @@ export default class MultiSelect extends AIUXElement {
           ${this._open && options.length === 0 ? html`<p class="ms-none" role="status">${i18n.getMessage('No matches')}</p>` : nothing}
         </div>
         <span id=${descId} hidden>${description}</span>
-        <span class="ms-sr" aria-live="polite">${this._announcement}</span>
+        <span class="ms-sr" aria-live="polite">${keyed(this._announcement, html`<span>${this._announcement.text}</span>`)}</span>
       </div>
     `;
   }

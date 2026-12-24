@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {chromium, expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
 import {captureEvents, expectNoOverflow, setProps, tabTo} from './support/components.mjs';
 
@@ -515,4 +515,63 @@ test('Long text stays inside a 320px viewport', async ({page}) => {
 test('The trigger is at least 44px tall at 320px', async ({page}) => {
   await openStory(page, 'components-molecules-multi-select--default', {width: 320});
   expect((await trigger(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
+test('Escape that cancels a composition leaves the list and the search text alone', async ({page}) => {
+  await openStory(page, story('selected'));
+  await input(page).click();
+  await page.keyboard.type('bil');
+  await input(page).dispatchEvent('keydown', {key: 'Escape', isComposing: true, bubbles: true, composed: true});
+  await open(page);
+  await expect(input(page)).toHaveValue('bil');
+});
+
+test('A change that reads like the previous one is still announced', async ({page}) => {
+  await openStory(page, story('default'));
+  // Counts what a screen reader is told: content added to the live region, or changed in it.
+  await live(page).evaluate((region) => {
+    window.__announced = [];
+    new MutationObserver(() => window.__announced.push(region.textContent.trim())).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  });
+  const announced = () => page.evaluate(() => window.__announced.filter(Boolean));
+  await input(page).click();
+  await option(page, 'Billing 2').click();
+  await expect.poll(announced).toEqual(['Billing added, 1 selected']);
+  // The host takes the pick back (as Back does on the Leaderboard), and the user picks it again.
+  await setProps(page, {value: []});
+  await option(page, 'Billing 2').click();
+  await expect.poll(announced).toEqual(['Billing added, 1 selected', 'Billing added, 1 selected']);
+});
+
+test('A click in a gap between expanded badges opens the list', async ({page}) => {
+  await openStory(page, story('expanded'));
+  const first = await host(page).locator('.ms-badge').nth(0).boundingBox();
+  await page.mouse.click(first.x + first.width + 4, first.y + first.height / 2);
+  await open(page);
+  await expect(input(page)).toBeFocused();
+});
+
+test('A press on the scroll bar of the expanded badges does not fold them', async ({baseURL}) => {
+  // Headless Chromium hides scroll bars unless it is launched without that flag.
+  const browser = await chromium.launch({ignoreDefaultArgs: ['--hide-scrollbars']});
+  try {
+    const page = await browser.newPage({baseURL});
+    await openStory(page, story('default'));
+    const options = Array.from({length: 40}, (_, i) => ({value: `s${i}`, label: `Source system ${i}`}));
+    await setProps(page, {options, value: options.map((o) => o.value)});
+    await more(page).click();
+    const scroller = host(page).locator('.ms-badges');
+    const bar = await scroller.evaluate((el) => el.offsetWidth - el.clientWidth);
+    expect(bar).toBeGreaterThan(0);
+    const box = await scroller.boundingBox();
+    await page.mouse.click(box.x + box.width - bar / 2, box.y + box.height / 2);
+    await closed(page);
+    await expect(badges(page)).toHaveCount(40);
+  } finally {
+    await browser.close();
+  }
 });
