@@ -90,6 +90,7 @@ test('Once a preview starts, focus moves to the search combobox', async ({page})
   await setData(page, {preview: {user: 'onecx_user018'}});
   await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toHaveCount(0);
   await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toBeFocused();
+  await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('A preview the page sets on its own leaves focus where it is', async ({page}) => {
@@ -115,6 +116,7 @@ test('Back to my feed emits a cleared preview and focus moves to the combobox', 
   await setData(page, {preview: {user: null}});
   await expect(host(page).getByRole('button', {name: 'Back to my feed'})).toHaveCount(0);
   await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toBeFocused();
+  await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Inspect pipeline opens the guide and closing it returns focus to the button', async ({page}) => {

@@ -78,6 +78,7 @@ test('Back to my feed clears the user param and moves focus to the search box', 
   expect(await navigations(page)).toEqual([pushed({})]);
   await expect(backToMyFeed(page)).toHaveCount(0);
   await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('choosing a recent user records the user param and shows the preview banner', async ({page}) => {
@@ -97,6 +98,29 @@ test('after a preview arrives, focus lands on the search combobox', async ({page
   await viewFeed(page).first().click();
   await expect(recentHeading(page)).toHaveCount(0);
   await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('after a preview starts from a user tile, typing another name lists only matching users', async ({page}) => {
+  await openStory(page, story('default'));
+  await viewFeed(page).first().click();
+  await expect(search(page)).toBeFocused();
+  // The label arrives after focus does, and is then selected so the first key replaces it.
+  await expect.poll(() => search(page).evaluate((el) => el.value.length > 0 && el.selectionEnd - el.selectionStart === el.value.length)).toBe(true);
+  await page.keyboard.type('User014');
+  const options = feed(page).getByRole('listbox').getByRole('option');
+  await expect(options).toHaveCount(1);
+  await expect(options).toContainText('OneCX User014');
+});
+
+test('after a preview starts from a user tile, clicking the box opens the full list', async ({page}) => {
+  await openStory(page, story('default'));
+  const {directory} = await templateData(page, TEMPLATE);
+  await viewFeed(page).first().click();
+  await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveAttribute('aria-expanded', 'false');
+  await search(page).click();
+  await expect(feed(page).getByRole('listbox').getByRole('option')).toHaveCount(directory.length);
 });
 
 test('pressing Enter on a recent user records one preview change', async ({page}) => {
