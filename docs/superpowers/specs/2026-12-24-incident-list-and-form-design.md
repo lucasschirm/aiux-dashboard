@@ -7,10 +7,12 @@ boilerplate how to do this.)
 
 ## Goals
 - `/incidents`: `aiux-list-connected` on `incident`, active incidents by default, with the
-  standard filters and New.
-- `/incidents/<id>`: `aiux-record-form` inside `aiux-record-provider`, with the form's UI actions
-  (Save, Update) and a link back to the list. Opening a row or New on the list goes here.
+  standard filters, New, and the split-view preview button.
+- `/incidents/<id>`: `aiux-record-header` and `aiux-record-form` inside `aiux-record-provider`; editable,
+  with the form's UI actions (Save, Update) and a link back to the list. Opening a row or New on the list goes here.
 - An "Incidents" sidebar item. The existing mock `/records` page is unchanged.
+
+- Links to other records (e.g. Caller) open the classic form in a new tab.
 
 ## Non-goals
 Activity stream, related lists, attachments, sample incident data, custom ACLs.
