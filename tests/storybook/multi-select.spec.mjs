@@ -575,3 +575,24 @@ test('A press on the scroll bar of the expanded badges does not fold them', asyn
     await browser.close();
   }
 });
+
+// Headless Chromium's scroll bar takes no width, as an overlay scroll bar (the macOS default) does not.
+for (const dir of ['ltr', 'rtl']) {
+  test(`A press on an overlay scroll bar of the expanded badges does not fold them, and a gap still opens (${dir})`, async ({page}) => {
+    await openStory(page, story('default'));
+    await host(page).evaluate((el, value) => (el.dir = value), dir);
+    const options = Array.from({length: 40}, (_, i) => ({value: `s${i}`, label: `Source system ${i}`}));
+    await setProps(page, {options, value: options.map((o) => o.value)});
+    await more(page).click();
+    const scroller = host(page).locator('.ms-badges');
+    expect(await scroller.evaluate((el) => [el.offsetWidth - el.clientWidth, el.scrollHeight > el.clientHeight])).toEqual([0, true]);
+    const box = await scroller.boundingBox();
+    await page.mouse.click(dir === 'rtl' ? box.x + 3 : box.x + box.width - 3, box.y + box.height / 2);
+    await closed(page);
+    await expect(badges(page)).toHaveCount(40);
+    // The gap after the first badge, well away from the scroll bar.
+    const first = await host(page).locator('.ms-badge').nth(0).boundingBox();
+    await page.mouse.click(dir === 'rtl' ? first.x - 4 : first.x + first.width + 4, first.y + first.height / 2);
+    await open(page);
+  });
+}

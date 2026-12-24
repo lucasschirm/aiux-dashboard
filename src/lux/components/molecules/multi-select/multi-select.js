@@ -16,6 +16,9 @@ const SHEET_QUERY = '(max-width: 39.99rem)';
 // The closed field shows this many badges; further picks show as +N.
 const MAX_BADGES = 2;
 
+// An overlay scroll bar (the macOS default) takes no width, so it cannot be measured; this covers it.
+const OVERLAY_SCROLL_BAR_PX = 16;
+
 /**
  * Multi-select filter.
  *
@@ -621,13 +624,14 @@ export default class MultiSelect extends AIUXElement {
     if (!this._open) this._show();
   }
 
-  // The press is on the vertical scroll bar of the badges, which sits at the end of their box.
+  // The press is on the vertical scroll bar of the badges, which sits at the end of their box. A box that
+  // does not scroll has no bar, so every press on it is a gap.
   _onScrollBar(event) {
     const box = event.target;
-    if (!box.classList.contains('ms-badges')) return false;
+    if (!box.classList.contains('ms-badges') || box.scrollHeight <= box.clientHeight) return false;
+    const bar = box.offsetWidth - box.clientWidth || OVERLAY_SCROLL_BAR_PX;
     const x = event.clientX - box.getBoundingClientRect().left;
-    const rtl = getComputedStyle(box).direction === 'rtl';
-    return rtl ? x < box.offsetWidth - box.clientWidth : x >= box.clientWidth;
+    return getComputedStyle(box).direction === 'rtl' ? x < bar : x >= box.offsetWidth - bar;
   }
 
   _onToggleButton() {
