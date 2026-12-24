@@ -13,6 +13,8 @@ test('the list shows incidents, and a row number opens the form for that record'
   await expect(page.getByRole('heading', {name: 'Incidents', exact: true})).toBeVisible({timeout: 30_000});
   const firstNumber = page.getByRole('link', {name: /^INC\d+$/}).first();
   await expect(firstNumber).toBeVisible({timeout: 30_000});
+  // New is a platform UI action: it is missing if the list does not load UI actions.
+  await expect(page.getByRole('button', {name: 'New', exact: true})).toBeVisible();
   await firstNumber.click();
   await expect(page).toHaveURL(new RegExp(`${APP}/incidents/[0-9a-f]{32}$`));
   await expect(page.getByLabel('Short description').first()).toBeVisible({timeout: 30_000});
@@ -26,6 +28,7 @@ test('an id that is not a record id shows "Incident not found"', async ({page}) 
 test.describe('writes', () => {
   test.skip(!process.env.APP_ALLOW_WRITES, 'APP_ALLOW_WRITES is required: this test creates an incident');
 
+  // A standard instance also requires Caller: fill it here if Submit is blocked.
   test('saving a new incident leaves the new-record URL', async ({page}) => {
     await page.goto(`${APP}/incidents/-1`);
     await page.getByLabel('Short description').first().fill('AIUX smoke test');

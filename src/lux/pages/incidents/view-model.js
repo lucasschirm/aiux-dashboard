@@ -44,6 +44,26 @@ export function isRecordId(id) {
 }
 
 /**
+ * What a server action's redirect should do on the list page: open a record,
+ * refresh this list, or leave for a platform URL. Relative URLs resolve from the
+ * instance root, not from the app's base path.
+ * @param {{type?: string, url?: string, type_metadata?: {table?: string, sys_id?: string}}} [redirect]
+ * @returns {{record: object} | {refresh: true} | {href: string} | null}
+ */
+export function redirectTarget(redirect) {
+  const {table, sys_id: sysId} = redirect?.type_metadata ?? {};
+  if (redirect?.type === 'TABLE' && table && sysId) {
+    return {record: {referenceTable: table, referenceSysId: sysId}};
+  }
+  if (redirect?.type === 'LIST' && table && TABLE.test(table)) {
+    return table === 'incident' ? {refresh: true} : {href: `/${table}_list.do`};
+  }
+  const url = redirect?.url?.trim();
+  if (!url) return null;
+  return {href: /^(\/|[a-z][a-z0-9+.-]*:)/i.test(url) ? url : `/${url}`};
+}
+
+/**
  * Where a record link or row click should go.
  * - An incident with a valid id opens the app form at `/incidents/<id>`.
  * - Any other record opens its classic form (`/<table>.do?sys_id=`) in a new tab,

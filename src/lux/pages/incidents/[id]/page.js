@@ -40,9 +40,15 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
     openRecord({referenceTable: table, referenceSysId: sysId}, this.basePath, {replace: id === '-1'});
   };
 
-  // The provider asks to open the list (after a delete, for example). Only the incident list exists here.
-  _onOpenList = (table) => {
-    if (table === 'incident') navigate('/incidents');
+  // The provider asks to open a list (after a delete, or from the header's History menu). Only the
+  // incident list is in this app; any other opens as a classic list in a new tab.
+  _onOpenList = (table, query) => {
+    if (table === 'incident') {
+      navigate('/incidents');
+      return;
+    }
+    const search = query ? `?sysparm_query=${encodeURIComponent(query)}` : '';
+    window.open(`/${encodeURIComponent(table)}_list.do${search}`, '_blank', 'noopener');
   };
 
   // An unmodified primary click uses the client router; any other click keeps the browser's behaviour.

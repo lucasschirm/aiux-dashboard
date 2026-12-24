@@ -1,12 +1,13 @@
 import {html} from 'lit';
 import {customElement} from 'lit/decorators.js';
+import {keyed} from 'lit/directives/keyed.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import '@servicenow/aiux/aiux-components-list';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {messages} from './messages.js';
 import {openRecord} from './open-record.js';
 import {safeHref} from '../../components/shared/url.js';
-import {recordTarget, toListQuery, toQueryParam} from './view-model.js';
+import {redirectTarget, toListQuery, toQueryParam} from './view-model.js';
 
 const {global} = decorators;
 
@@ -36,9 +37,31 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
 
   get listOptions() {
     if (!this._listOptions) {
-      this._listOptions = {heading: messages().title, headerSize: 'lg', showSplitViewButton: true};
+      this._listOptions = {
+        heading: messages().title,
+        headerSize: 'lg',
+        showSplitViewButton: true,
+        // Without these the list has no New button or other UI actions.
+        useUIActions: true,
+        coreUIPage: true
+      };
     }
     return this._listOptions;
+  }
+
+  // The list owns its query once it has started: binding each reported query back would load
+  // everything twice. So the query is bound only when the route delivers new loader data (first
+  // load, Back, the sidebar), and the list is then recreated so no earlier filter or grouping stays.
+  _listQuery = null;
+  _listKey = 0;
+
+  willUpdate(changed) {
+    const adopted = this._adoptedLoaderData;
+    super.willUpdate(changed);
+    if (this._listQuery === null || adopted !== this._adoptedLoaderData) {
+      this._listQuery = toListQuery(this.state.query);
+      this._listKey += 1;
+    }
   }
 
   // The list reports the query it resolved (filters and sort). Writing it back keeps a
@@ -52,31 +75,27 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
     openRecord(event.detail, this.basePath);
   }
 
-  // A server UI action that returns a redirect names a record, or only a URL.
+  // A server UI action asks to open a record, refresh the list, or leave for another page.
   _onRedirect(event) {
-    const redirect = event.detail?.redirect;
-    const detail = {
-      referenceTable: redirect?.type_metadata?.table,
-      referenceSysId: redirect?.type_metadata?.sys_id
-    };
-    if (recordTarget(detail)) {
-      openRecord(detail, this.basePath);
-      return;
+    const target = redirectTarget(event.detail?.redirect);
+    if (target?.record) openRecord(target.record, this.basePath);
+    else if (target?.refresh) event.currentTarget.refresh();
+    else {
+      const href = safeHref(target?.href);
+      if (href) window.location.assign(href);
     }
-    const url = safeHref(redirect?.url);
-    if (url) window.location.assign(url);
   }
 
   render() {
     return html`<div class="flex h-full min-h-0 flex-col">
-      <aiux-list-connected
+      ${keyed(this._listKey, html`<aiux-list-connected
         table="incident"
-        .query=${toListQuery(this.state.query)}
+        .query=${this._listQuery}
         .listOptions=${this.listOptions}
         @aiux-list-connected:query-updated=${this._onQueryUpdated}
         @aiux-list-connected:reference-link-clicked=${this._onReferenceLinkClicked}
         @aiux-list-connected:redirect=${this._onRedirect}
-      ></aiux-list-connected>
+      ></aiux-list-connected>`)}
     </div>`;
   }
 }
