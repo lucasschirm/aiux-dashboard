@@ -142,7 +142,13 @@ export default class LeaderboardTemplate extends AIUXElement {
         flex-wrap: wrap;
         align-items: flex-end;
         gap: 16px;
+        min-width: 0;
         margin-top: 12px;
+      }
+      /* Each multi-select field is 24rem wide, or as wide as its container when that is smaller. */
+      .advanced > x-2350307-dashboar-dashboard-boilerplate-multi-select {
+        width: 24rem;
+        max-width: 100%;
       }
       .advanced.is-open {
         display: flex;
@@ -169,6 +175,9 @@ export default class LeaderboardTemplate extends AIUXElement {
       }
       /* The card is the container: the filter-bar and the advanced panel measure the same width. */
       .filters-card {
+        /* The card's lists open over the sections below it, so the card paints above them. */
+        position: relative;
+        z-index: 20;
         container-type: inline-size;
         padding: 12px;
         border-radius: var(--radius-box, 12px);
