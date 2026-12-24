@@ -97,20 +97,29 @@ body{margin:0}
     <article class="aiux-card"><div class="aiux-card-body pat">
       <div class="pat-head"><span class="pat-letter">D</span><div><h3 class="lux-h2">Multi-select dropdown</h3><p class="lux-caption">More than about 5 options, or not enough room for chips.</p></div></div>
       <div class="demo" style="min-height: 364px">
-        <span class="aiux-label" id="d-lbl">Source system</span>
-        <button type="button" class="aiux-select aiux-select-sm" style="width: 240px; text-align: left" aria-haspopup="true" aria-expanded="{{dExpanded}}" aria-label="{{dAria}}" onClick="{{dToggle}}">{{dTrigger}}</button>
+        <label class="aiux-label" for="d-input">Source system</label>
+        <div style="display: flex; align-items: center; gap: 8px; width: 384px; max-width: 100%; min-height: 40px; padding: 3px 8px 3px 12px; box-sizing: border-box; border: 1px solid var(--color-border-default); border-radius: 8px; background: var(--color-base-100)">
+          <sc-if value="{{dNoBadges}}" hint-placeholder-val="{{ false }}"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg></sc-if>
+          <sc-if value="{{dShowBadges}}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{dBadges}}" as="b" hint-placeholder-count="2"><span class="aiux-badge" style="gap: 2px; height: 26px; max-width: 136px; padding-right: 0"><span class="truncate">{{b.label}}</span><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-circle" aria-label="{{b.removeLabel}}" onClick="{{b.remove}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span></sc-for>
+            <sc-if value="{{dHasMore}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-badge aiux-badge-outline" aria-expanded="false" aria-label="{{dMoreLabel}}" onClick="{{dExpand}}">{{dMore}}</button></sc-if>
+            <sc-if value="{{dCanFold}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-badge aiux-badge-outline" aria-expanded="true" onClick="{{dFold}}">Show less</button></sc-if>
+          </sc-if>
+          <sc-if value="{{dShowCount}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge" style="gap: 2px; height: 26px; padding-right: 0; flex: none">{{dCount}}<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-circle" aria-label="Clear selection" onClick="{{dClear}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span></sc-if>
+          <input id="d-input" role="combobox" aria-expanded="{{dExpanded}}" aria-controls="d-list" autocomplete="off" placeholder="{{dPlaceholder}}" value="{{dQ}}" onClick="{{dShow}}" onChange="{{dSearch}}" style="flex: 1 1 0; width: 0; min-width: 32px; border: 0; background: transparent; font: inherit; font-size: 14px">
+          <button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-square" style="margin-left: auto" aria-label="Show options" aria-expanded="{{dExpanded}}" onClick="{{dToggle}}">▾</button>
+        </div>
         <sc-if value="{{dOpen}}" hint-placeholder-val="{{ true }}">
-          <div class="lux-popover" style="top: 76px; left: 16px; width: 280px">
-            <label class="aiux-input aiux-input-sm" style="margin-bottom: 6px"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input placeholder="Search sources" aria-label="Search sources"></label>
-            <ul aria-labelledby="d-lbl" style="margin: 0; padding: 0; list-style: none">
-              <sc-for list="{{dOpts}}" as="o" hint-placeholder-count="5"><li><label class="lux-menu-item" style="cursor: pointer"><input type="checkbox" class="aiux-checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}">{{o.label}}<span class="lux-caption ml-auto">{{o.count}}</span></label></li></sc-for>
+          <div class="lux-popover" style="top: 82px; left: 16px; width: 384px">
+            <ul id="d-list" role="listbox" aria-multiselectable="true" aria-label="Source system" style="margin: 0; padding: 0; list-style: none">
+              <sc-for list="{{dOpts}}" as="o" hint-placeholder-count="5"><li role="option" aria-selected="{{o.sel}}" class="lux-menu-item" style="cursor: pointer; background: {{o.bg}}" onClick="{{o.toggle}}"><span class="flex-1">{{o.label}}</span><span class="lux-caption">{{o.count}}</span><span class="text-primary" style="width: 16px" aria-hidden="true">{{o.mark}}</span></li></sc-for>
             </ul>
-            <div class="flex justify-between" style="border-top: 1px solid var(--color-border-subtle); padding-top: 6px; margin-top: 4px"><button type="button" class="aiux-btn aiux-btn-xs aiux-btn-ghost" onClick="{{dClear}}">Clear all</button><button type="button" class="aiux-btn aiux-btn-xs aiux-btn-primary" onClick="{{dToggle}}">Done</button></div>
+            <sc-if value="{{dNone}}" hint-placeholder-val="{{ false }}"><p class="lux-caption" style="padding: 6px 10px">No matches</p></sc-if>
           </div>
         </sc-if>
       </div>
-      <div class="meta"><span class="aiux-badge aiux-badge-success aiux-badge-sm">Immediate on Done</span><span class="aiux-badge aiux-badge-sm">?source=a,b</span><span class="aiux-badge aiux-badge-sm">Escape closes, focus returns</span></div>
-      <p class="text-[13px] text-text-secondary">The trigger always shows the current state ("2 selected", "All sources"), so users don't have to open it to check.</p>
+      <div class="meta"><span class="aiux-badge aiux-badge-success aiux-badge-sm">Immediate on pick</span><span class="aiux-badge aiux-badge-info aiux-badge-sm">On Done on phones</span><span class="aiux-badge aiux-badge-sm">?source=a,b</span><span class="aiux-badge aiux-badge-sm">Escape closes, focus stays</span></div>
+      <p class="text-[13px] text-text-secondary">Closed, the field names what is picked: two removable badges, then +N. Open, the badges give way to a count and a search box, and each pick applies at once while the list stays put. Below 640 px it is a button that opens a sheet, where picks are a draft until Done.</p>
     </div></article>
 
     <article class="aiux-card"><div class="aiux-card-body pat">
@@ -245,7 +254,7 @@ class Component extends DCLogic {
       G('A','Scope the whole page (period, cohort)','Global filter bar','Immediate','aiux-badge-success','Yes','select · aiux-date-range-picker','Overview, Analytics'),
       G('B','Combine several text fields on a big list','Draft & apply form','On Apply','aiux-badge-info','Yes','form + aiux-input','Records'),
       G('C','Jump between a few named segments','Quick-filter chips','Client-side','aiux-badge-neutral','Optional','aiux-pill','Leaderboard'),
-      G('D','Pick several values from a long list','Multi-select dropdown','On Done','aiux-badge-success','Yes','aiux-sn-popover + checkbox','Leaderboard'),
+      G('D','Pick several values from a long list','Multi-select dropdown','Immediate (Done on phones)','aiux-badge-success','Yes','combobox + multi-select listbox · sheet on phones','Leaderboard'),
       G('E','Build any field/operator/value query','Condition builder','On Apply','aiux-badge-info','Yes (encoded)','aiux-condition-builder','Admin'),
       G('F','See and remove what is applied','Applied filter pills','Immediate','aiux-badge-success','—','cb-filter-overview','Records, Admin'),
       G('G','Choose an exact period','Date range picker','On Apply','aiux-badge-info','Yes','aiux-date-range-picker','Overview'),
@@ -267,7 +276,10 @@ class Component extends DCLogic {
     // D
     const dSel = S.d ?? ['Now Learning','Billing'];
     const dAll = [['Now Learning',2],['Customer Service',1],['Billing',2],['Marketing',1],['Instance Ops',1]];
-    const dOpen = S.dOpen ?? true;
+    const dOpen = S.dOpen ?? false;
+    const dQ = S.dQ ?? '';
+    const dRows = dAll.filter(o => o[0].toLowerCase().includes(dQ.toLowerCase()));
+    const dShown = S.dMore ? dSel : dSel.slice(0, 2);
     // H
     const hDefs = [['State', [['Open', 84], ['Completed', 1112], ['Faulted', 44]]], ['Device', [['Desktop web', 702], ['Mobile web', 538]]]];
     const hOn = S.h ?? { Open: true, Faulted: true };
@@ -311,10 +323,18 @@ class Component extends DCLogic {
       bAppliedText: Object.keys(bApplied).filter(k => bApplied[k]).map(k => `${k}=${bApplied[k]}`).join(' · ') || 'nothing',
       cChips: cDefs.map(c => ({ label: c[1], count: c[2], checked: c[0] === cSel ? 'true' : 'false', cls: c[0] === cSel ? 'aiux-pill-active' : '', pick: () => this.setState({ c: c[0] }) })),
       cStatus: `${cDefs.find(c => c[0] === cSel)[2]} of 12 widgets shown`,
-      dOpen, dExpanded: dOpen ? 'true' : 'false', dToggle: () => this.setState({ dOpen: !dOpen }),
-      dTrigger: dSel.length === 0 ? 'All sources' : dSel.length === 1 ? dSel[0] : `${dSel.length} selected`,
-      dAria: `Source system: ${dSel.length === 0 ? 'All sources' : dSel.length === 1 ? dSel[0] : dSel.length + ' selected'}`,
-      dOpts: dAll.map(o => ({ label: o[0], count: o[1], checked: dSel.includes(o[0]), sel: dSel.includes(o[0]) ? 'true' : 'false', toggle: () => this.setState({ d: dSel.includes(o[0]) ? dSel.filter(x => x !== o[0]) : [...dSel, o[0]] }) })),
+      dOpen, dQ, dExpanded: dOpen ? 'true' : 'false',
+      dToggle: () => this.setState({ dOpen: !dOpen, dQ: '', dMore: false }),
+      dShow: () => this.setState({ dOpen: true, dMore: false }),
+      dSearch: e => this.setState({ dOpen: true, dQ: e.target.value }),
+      dPlaceholder: dSel.length ? '' : 'All sources',
+      dNoBadges: dOpen || dSel.length === 0, dShowBadges: !dOpen && dSel.length > 0,
+      dBadges: dShown.map(label => ({ label, removeLabel: `Remove ${label}`, remove: () => this.setState({ d: dSel.filter(x => x !== label) }) })),
+      dHasMore: !S.dMore && dSel.length > 2, dMore: `+${dSel.length - 2}`, dMoreLabel: `+${dSel.length - 2}, show all selected`,
+      dCanFold: !!S.dMore && dSel.length > 2, dExpand: () => this.setState({ dMore: true }), dFold: () => this.setState({ dMore: false }),
+      dShowCount: dOpen && dSel.length > 0, dCount: `${dSel.length} selected`,
+      dNone: dRows.length === 0,
+      dOpts: dRows.map(o => ({ label: o[0], count: o[1], sel: dSel.includes(o[0]) ? 'true' : 'false', mark: dSel.includes(o[0]) ? '✓' : '', bg: dSel.includes(o[0]) ? 'var(--color-primary-soft)' : 'transparent', toggle: () => this.setState({ d: dSel.includes(o[0]) ? dSel.filter(x => x !== o[0]) : [...dSel, o[0]] }) })),
       dClear: () => this.setState({ d: [] }),
       eRows, eCount: eRows0.length, eAdd: () => this.setState({ e: [...eRows0, { field: 'Title', op: 'contains', value: 'learning' }].slice(0, 12) }),
       eQuery: eRows0.map(r => `${enc[r.field]}${opE[r.op]}${r.value}`).join('^') || '(no conditions)',

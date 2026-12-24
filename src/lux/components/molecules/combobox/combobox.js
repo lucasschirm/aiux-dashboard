@@ -15,6 +15,11 @@ let instances = 0;
  * opens once the query reaches `minChars` characters or on ArrowDown, and filters
  * the options by label and description. Focus stays in the input; the active
  * option is announced through aria-activedescendant.
+ *
+ * With an option selected, the input shows its label as selected text, so the
+ * first key replaces it. Entering the box (click, Tab) or ArrowDown then lists
+ * every option with the current one checked. Focus moved from code selects the
+ * label but leaves the list closed.
  */
 @customElement('x-2350307-dashboar-dashboard-boilerplate-combobox')
 export default class Combobox extends AIUXElement {
@@ -42,8 +47,14 @@ export default class Combobox extends AIUXElement {
 
   @state() _active = 0;
 
+  // True while the list shows every option instead of the matches of the query.
+  @state() _all = false;
+
   // True while the user is typing; a value change then leaves the typed text alone.
   _editing = false;
+
+  // Set when the keyboard or an opening list moved the active option, so it is scrolled into view.
+  _reveal = false;
 
   _uid = `cb-${++instances}`;
 
@@ -129,6 +140,20 @@ export default class Combobox extends AIUXElement {
     .cb-option.is-active {
       background: color-mix(in oklab, var(--color-primary) 12%, var(--color-base-100));
     }
+    .cb-check {
+      display: inline-flex;
+      flex: none;
+      margin-inline-start: auto;
+      color: var(--color-primary);
+    }
+    .cb-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .cb-text {
       display: flex;
       flex-direction: column;
@@ -168,6 +193,10 @@ export default class Combobox extends AIUXElement {
         background: SelectedItem;
         color: SelectedItemText;
       }
+      .cb-option.is-active .cb-desc,
+      .cb-option.is-active .cb-check {
+        color: SelectedItemText;
+      }
     }
   `;
 
@@ -183,10 +212,52 @@ export default class Combobox extends AIUXElement {
     return options.find((option) => option.value === this.value)?.label ?? '';
   }
 
+  updated(changed) {
+    super.updated(changed);
+    const input = this.renderRoot.querySelector('.cb-input');
+    // A closed, unedited box that has focus keeps its label selected, so typing replaces it. Focus can
+    // arrive before a new value renders (the Feed page moves it here), so this also runs after the render.
+    const textChanged = ['_query', '_open', 'value', 'options'].some((key) => changed.has(key));
+    if (textChanged && this.renderRoot.activeElement === input) this._selectText(input);
+    if (this._reveal) {
+      this._reveal = false;
+      this._scrollToActive();
+    }
+  }
+
+  _selectText(input) {
+    if (!this._open && !this._editing && this._selectedLabel()) input.select();
+  }
+
+  // Scrolls the list only, never the page.
+  _scrollToActive() {
+    const list = this.renderRoot.querySelector('.cb-list');
+    const option = list?.querySelector('.is-active');
+    if (!option) return;
+    const bottom = option.offsetTop + option.offsetHeight;
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }
+
+  // True when the input still shows the label of a selected option.
+  _unedited() {
+    return !this._editing && Boolean(this._selectedLabel());
+  }
+
+  // Lists every option, with the current one active.
+  _openAll() {
+    const options = Array.isArray(this.options) ? this.options : [];
+    this._all = true;
+    this._open = true;
+    this._active = Math.max(0, options.findIndex((option) => option.value === this.value));
+    this._reveal = true;
+  }
+
   // Options that match the query; nothing until the query reaches minChars.
   _matches() {
     const query = this._query.trim().toLocaleLowerCase();
     const options = Array.isArray(this.options) ? this.options : [];
+    if (this._all) return options;
     if (query.length < this.minChars) return [];
     return options.filter(
       (option) =>
@@ -200,25 +271,76 @@ export default class Combobox extends AIUXElement {
   }
 
   _pick(option) {
-    this.value = option.value;
+    const current = option.value === this.value;
     this._query = option.label;
     this._editing = false;
     this._open = false;
+    if (current) return;
+    this.value = option.value;
     emit(this, 'dbp-combobox:select', {value: option.value});
   }
 
   _onInput(event) {
     this._query = event.target.value;
     this._editing = true;
+    this._all = false;
     this._open = this._query.trim().length >= this.minChars;
     this._active = 0;
   }
 
+  _onFocus(event) {
+    this._selectText(event.target);
+  }
+
+  // Tab into the box opens the full list. The key is released on the box it moved focus to,
+  // which focus moved from code never does.
+  _onKeyup(event) {
+    if (event.key === 'Tab' && !this._open && this._unedited()) this._openAll();
+  }
+
+  // Chrome collapses a selection that is pressed on after the click, unless the click changes it. So a
+  // primary press on a focused box drops the selection, and the click's select() is then a change.
+  _onMousedown(event) {
+    if (this._open || !this._unedited()) return;
+    const input = event.target;
+    if (event.button === 0 && this.renderRoot.activeElement === input) {
+      event.preventDefault();
+      input.setSelectionRange(0, 0);
+    }
+    // Another button, or a press released outside the box, gives no click: the release selects instead.
+    window.addEventListener(
+      'mouseup',
+      (release) => {
+        if (release.button === 0 && release.composedPath()[0] === input) return;
+        if (this.renderRoot.activeElement === input) this._selectText(input);
+      },
+      {once: true}
+    );
+  }
+
+  // Some platforms open the context menu without ever reporting the release.
+  _onContextMenu(event) {
+    this._selectText(event.target);
+  }
+
+  // A click on a closed, unedited box opens the full list and keeps the label selected. With the
+  // list open the browser places the cursor as usual.
+  _onClick(event) {
+    if (this._open || !this._unedited()) return;
+    this._openAll();
+    event.target.select();
+  }
+
   _onKeydown(event) {
+    if (event.isComposing) return;
     const matches = this._matches();
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (!this._open) {
+      this._reveal = true;
+      if (!this._open && this._unedited()) {
+        this._openAll();
+      } else if (!this._open) {
+        this._all = false;
         this._open = true;
         this._active = 0;
       } else if (matches.length) {
@@ -226,6 +348,7 @@ export default class Combobox extends AIUXElement {
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
+      this._reveal = true;
       this._active = Math.max(this._activeIndex(matches.length) - 1, 0);
     } else if (event.key === 'Enter') {
       if (this._open && matches.length) {
@@ -233,9 +356,17 @@ export default class Combobox extends AIUXElement {
         this._pick(matches[this._activeIndex(matches.length)]);
       }
     } else if (event.key === 'Escape') {
-      if (this._open) {
+      const restore = Boolean(this._selectedLabel()) && this._editing;
+      if (this._open || restore) {
         event.preventDefault();
         this._open = false;
+      }
+      // With a selection, Escape also brings its label back, selected. The text may not have changed,
+      // so no render would select it.
+      if (this._selectedLabel()) {
+        this._editing = false;
+        this._query = this._selectedLabel();
+        this._selectText(event.target);
       }
     }
   }
@@ -273,6 +404,11 @@ export default class Combobox extends AIUXElement {
           .value=${this._query}
           @input=${this._onInput}
           @keydown=${this._onKeydown}
+          @keyup=${this._onKeyup}
+          @mousedown=${this._onMousedown}
+          @contextmenu=${this._onContextMenu}
+          @click=${this._onClick}
+          @focus=${this._onFocus}
           @blur=${this._onBlur}
         />
       </div>
@@ -281,12 +417,13 @@ export default class Combobox extends AIUXElement {
       >
         ${matches.map((option, index) => {
           const avatarSrc = typeof option.avatar === 'string' ? safeHref(option.avatar) : undefined;
+          const current = option.value === this.value;
           return html`<li
             id=${`${this._uid}-opt-${index}`}
             role="option"
             aria-selected=${index === active ? 'true' : 'false'}
             class=${classMap({'cb-option': true, 'is-active': index === active})}
-            @mouseenter=${() => (this._active = index)}
+            @mousemove=${() => (this._active = index)}
             @click=${() => this._pick(option)}
           >
             ${option.avatar
@@ -296,6 +433,9 @@ export default class Combobox extends AIUXElement {
               <span class="cb-name" title=${option.label}>${option.label}</span>
               ${option.description ? html`<span class="cb-desc" title=${option.description}>${option.description}</span>` : nothing}
             </span>
+            ${current
+              ? html`<span class="cb-check">${icon({name: 'check', size: 'sm'})}<span class="cb-sr">${i18n.getMessage('Current selection')}</span></span>`
+              : nothing}
           </li>`;
         })}
       </ul>

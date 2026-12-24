@@ -3,8 +3,8 @@ import './multi-select.js';
 
 const TAG = 'x-2350307-dashboar-dashboard-boilerplate-multi-select';
 
-const picker = ({label, options, value, allLabel, searchable, size}) =>
-  `<${TAG} label="${attr(label)}" options="${json(options)}" value="${json(value)}" all-label="${attr(allLabel)}" searchable="${searchable ? 'true' : 'false'}" size="${attr(size)}"></${TAG}>`;
+const picker = ({label, options, value, allLabel, size}) =>
+  `<${TAG} label="${attr(label)}" options="${json(options)}" value="${json(value)}" all-label="${attr(allLabel)}" size="${attr(size)}"></${TAG}>`;
 
 const SOURCES = [
   {value: 'now-learning', label: 'Now Learning', count: 2},
@@ -24,7 +24,6 @@ export default {
     options: SOURCES,
     value: [],
     allLabel: '',
-    searchable: true,
     size: 'md'
   },
   render: picker
@@ -34,17 +33,46 @@ export const Default = {};
 
 export const Selected = {args: {value: ['now-learning', 'billing']}};
 
-// The popover opens when the story loads, so screenshots show the open list.
-export const Open = {
-  args: {value: ['billing']},
+const hostOf = async (canvasElement) => {
+  const host = canvasElement.querySelector(TAG);
+  await host.updateComplete;
+  return host;
+};
+
+export const MoreSelected = {args: {value: ['now-learning', 'billing', 'customer-service', 'itsm']}};
+
+export const Expanded = {
+  args: MoreSelected.args,
   play: async ({canvasElement}) => {
-    const host = canvasElement.querySelector(TAG);
+    const host = await hostOf(canvasElement);
+    host.renderRoot.querySelector('.ms-more')?.click();
     await host.updateComplete;
-    host.renderRoot.querySelector('.ms-trigger').click();
   }
 };
 
-export const NoSearch = {args: {searchable: false, value: ['itsm']}};
+// Opens the list (or the sheet on small screens) when the story loads, so screenshots show it.
+const open = async ({canvasElement}) => {
+  const host = await hostOf(canvasElement);
+  const trigger = host.renderRoot.querySelector('.ms-trigger');
+  if (trigger) trigger.click();
+  else host.renderRoot.querySelector('.ms-toggle').click();
+  await host.updateComplete;
+};
+
+export const Open = {args: {value: ['billing']}, play: open};
+
+export const Searching = {
+  args: {value: ['now-learning', 'billing']},
+  play: async (context) => {
+    await open(context);
+    const host = await hostOf(context.canvasElement);
+    const input = host.renderRoot.querySelector('.ms-input, .ms-search');
+    if (!input) return;
+    input.value = 'serv';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    await host.updateComplete;
+  }
+};
 
 export const Empty = {args: {options: [], label: 'Source system'}};
 
