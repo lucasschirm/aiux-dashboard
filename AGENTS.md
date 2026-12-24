@@ -58,6 +58,7 @@ Use the `aiux-storybook-testing` skill to write and maintain these. A component 
 
 - Rules, file set and gate: `docs/pages/conventions.md`. Build plan: `docs/superpowers/plans/2026-12-20-dashboard-pages.md`.
 - Services and view models are pure and tested with `node --test`; pages are rendered in Storybook as `Pages/<Name>` stories through their real loader (a stub router records `navigate` calls), so the smoke, axe and visual suites cover them.
+- Exception: `/incidents` and `/incidents/[id]` show live `incident` data through packaged AIUX list and record components (see *Live-data pages* in `docs/pages/conventions.md`).
 - The same agents do page work: `component-developer` builds a page task, `component-reviewer` reviews it.
 
 ## Commands

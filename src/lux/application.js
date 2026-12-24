@@ -44,6 +44,7 @@ function navItems() {
       leaderboard: i18n.getMessage('Leaderboard'),
       feed: i18n.getMessage('Feed'),
       records: i18n.getMessage('Records'),
+      incidents: i18n.getMessage('Incidents'),
       manage: i18n.getMessage('Manage'),
       logs: i18n.getMessage('Logs')
   });

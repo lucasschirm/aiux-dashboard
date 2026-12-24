@@ -1,0 +1,86 @@
+import {html} from 'lit';
+import {customElement} from 'lit/decorators.js';
+import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
+import '@servicenow/aiux/aiux-components-record';
+import {navigate} from '@servicenow/aiux/aiux-client';
+import {DashboardPage} from '../../shared/dashboard-page.js';
+import {safeHref} from '../../../components/shared/url.js';
+import {messages} from '../messages.js';
+import {openRecord} from '../open-record.js';
+import {isRecordId} from '../view-model.js';
+
+const {global} = decorators;
+
+/**
+ * The incident form route (/incidents/:id). `-1` is a new record. The packaged
+ * record provider loads and saves the record; the header and form render it. The
+ * page only answers the provider's open-record and open-list requests.
+ */
+@customElement('x-2350307-dashboar-dashboard-boilerplate-incident-form-page')
+@global(false)
+export default class IncidentFormPage extends DashboardPage(AIUXElement) {
+  static urlSchema = {};
+
+  // The record provider loads the record itself, so the page has nothing to load.
+  static async loadResult() {
+    return null;
+  }
+
+  static title() {
+    return messages().recordTitle;
+  }
+
+  // The provider asks to open a record: a reference link, or the record it has just
+  // inserted. The current record is already on screen, so a request for it is ignored.
+  // After an insert the `-1` entry is replaced, so Back cannot return to a blank form
+  // and create a duplicate.
+  _onOpenRecord = (table, sysId) => {
+    const id = this.params?.id;
+    if (table === 'incident' && sysId === id) return;
+    openRecord({referenceTable: table, referenceSysId: sysId}, this.basePath, {replace: id === '-1'});
+  };
+
+  // The provider asks to open the list (after a delete, for example). Only the incident list exists here.
+  _onOpenList = (table) => {
+    if (table === 'incident') navigate('/incidents');
+  };
+
+  // An unmodified primary click uses the client router; any other click keeps the browser's behaviour.
+  _onBackClick(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    navigate('/incidents');
+  }
+
+  render() {
+    const m = messages();
+    const id = this.params?.id ?? '';
+    const back = html`<a
+      class="aiux-link"
+      href="${safeHref(`${this.basePath}/incidents`)}"
+      @click=${this._onBackClick}
+    >${m.back}</a>`;
+
+    if (!isRecordId(id)) {
+      return html`<div class="flex h-full min-h-0 flex-col gap-4 overflow-auto p-6">
+        <h1 class="text-2xl font-semibold">${m.notFound}</h1>
+        ${back}
+      </div>`;
+    }
+
+    return html`<div class="flex h-full min-h-0 flex-col gap-4 overflow-auto p-6">
+      ${back}
+      <aiux-record-provider
+        table="incident"
+        .sysId=${id}
+        .onOpenRecord=${this._onOpenRecord}
+        .onOpenList=${this._onOpenList}
+      >
+        <aiux-record-header .suppressBreadcrumb=${true}></aiux-record-header>
+        <aiux-record-form></aiux-record-form>
+      </aiux-record-provider>
+    </div>`;
+  }
+}

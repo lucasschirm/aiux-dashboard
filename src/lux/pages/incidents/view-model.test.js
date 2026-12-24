@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DEFAULT_QUERY, isRecordId, recordTarget, toListQuery, toQueryParam} from './view-model.js';
+
+test('list query keeps "all" distinct from the default', () => {
+  assert.equal(DEFAULT_QUERY, 'active=true');
+  assert.equal(toListQuery(''), 'active=true');
+  assert.equal(toListQuery('all'), '');
+  assert.equal(toQueryParam('active=true'), '');
+  assert.equal(toQueryParam(''), 'all');
+  assert.equal(toListQuery(toQueryParam('priority=1^ORDERBYnumber')), 'priority=1^ORDERBYnumber');
+});
+
+test('isRecordId', () => {
+  assert.equal(isRecordId('a'.repeat(32)), true);
+  assert.equal(isRecordId('-1'), true);
+  assert.equal(isRecordId('abc'), false);
+  assert.equal(isRecordId(undefined), false);
+});
+
+test('recordTarget', () => {
+  const id = 'a'.repeat(32);
+  assert.deepEqual(recordTarget({listTable: 'incident', listSysId: id}), {path: `/incidents/${id}`, newTab: false});
+  assert.deepEqual(recordTarget({listTable: 'incident', listSysId: '-1'}), {path: '/incidents/-1', newTab: false});
+  assert.deepEqual(recordTarget({listTable: 'incident', listSysId: id, referenceTable: 'sys_user', referenceSysId: id}),
+    {href: `/sys_user.do?sys_id=${id}`, newTab: true});
+  assert.equal(recordTarget({listTable: 'incident', listSysId: id, isPrimaryClick: false}).newTab, true);
+  assert.equal(recordTarget({listTable: 'incident'}), null);
+  assert.equal(recordTarget({listTable: 'incident', listSysId: 'abc'}), null);
+  assert.equal(recordTarget({referenceTable: '../x', referenceSysId: id}), null);
+});

@@ -3,7 +3,7 @@
 
 /**
  * @param {{overview: string, analytics: string, leaderboard: string, feed: string,
- *   records: string, manage: string, logs: string}} titles
+ *   records: string, incidents: string, manage: string, logs: string}} titles
  * Every item sets `hideToolbar`: each page's template renders its own header and h1, so the
  * nav layout's title toolbar would repeat the page title.
  * @returns {Array<object>} nav items in design order, with group dividers
@@ -17,6 +17,7 @@ export function NAV_ITEMS(titles) {
     {icon: 'ai-sparkle', title: titles.feed, action: {type: 'navigate', path: '/feed'}, hideToolbar: true},
     {divider: true},
     {icon: 'list', title: titles.records, action: {type: 'navigate', path: '/records'}, hideToolbar: true},
+    {icon: 'list', title: titles.incidents, action: {type: 'navigate', path: '/incidents'}, hideToolbar: true},
     {divider: true},
     {icon: 'sliders', title: titles.manage, action: {type: 'navigate', path: '/admin'}, hideToolbar: true},
     {icon: 'document-blank', title: titles.logs, action: {type: 'navigate', path: '/logs'}, hideToolbar: true}
