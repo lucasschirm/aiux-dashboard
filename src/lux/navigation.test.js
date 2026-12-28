@@ -17,27 +17,22 @@ const items = NAV_ITEMS(TITLES);
 const activeTitles = list =>
   list.filter(item => item.active === true).map(item => item.title);
 
-test('NAV_ITEMS lists the eight pages in design order with dividers between groups', () => {
-  const shape = items.map(item =>
-    item.divider ? 'divider' : `${item.title}:${item.action.path}`
-  );
+test('NAV_ITEMS lists the eight pages in design order and nothing else', () => {
+  const shape = items.map(item => `${item.title}:${item.action?.path}`);
   assert.deepEqual(shape, [
     'Overview:/overview',
-    'divider',
     'Analytics:/analytics',
     'Leaderboard:/leaderboard',
     'Feed:/feed',
-    'divider',
     'Records:/records',
     'Incidents:/incidents',
-    'divider',
     'Manage:/admin',
     'Logs:/logs'
   ]);
 });
 
 test('NAV_ITEMS gives every page item a navigate action and a non-empty icon', () => {
-  for (const item of items.filter(i => !i.divider)) {
+  for (const item of items) {
     assert.equal(item.action.type, 'navigate');
     assert.equal(typeof item.icon, 'string');
     assert.notEqual(item.icon, '');
@@ -79,22 +74,16 @@ test('withActive marks nothing when the page path is undefined', () => {
   assert.deepEqual(activeTitles(withActive(items, undefined)), []);
 });
 
-test('withActive returns a new array and leaves dividers and the input untouched', () => {
+test('withActive returns a new array and leaves the input untouched', () => {
   const before = JSON.stringify(items);
   const result = withActive(items, '/admin');
   assert.notEqual(result, items);
   assert.equal(JSON.stringify(items), before);
   assert.deepEqual(activeTitles(result), ['Manage']);
-  for (const [index, item] of result.entries()) {
-    if (item.divider) {
-      assert.equal(item.active, undefined);
-      assert.deepEqual(item, items[index]);
-    }
-  }
 });
 
 test('every page item hides the shell toolbar, because the templates render their own header', () => {
-  const items = NAV_ITEMS(TITLES).filter((item) => !item.divider);
+  const items = NAV_ITEMS(TITLES);
   assert.ok(items.length > 0);
   for (const item of items) assert.equal(item.hideToolbar, true, item.action.path);
 });
