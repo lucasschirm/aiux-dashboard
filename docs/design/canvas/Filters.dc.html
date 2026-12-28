@@ -96,14 +96,16 @@ body{margin:0}
 
     <article class="aiux-card"><div class="aiux-card-body pat">
       <div class="pat-head"><span class="pat-letter">D</span><div><h3 class="lux-h2">Multi-select dropdown</h3><p class="lux-caption">More than about 5 options, or not enough room for chips.</p></div></div>
-      <div class="demo" style="min-height: 364px">
+      <div class="demo" style="min-height: 364px" onKeyDown="{{dKey}}">
         <label class="aiux-label" for="d-input">Source system</label>
         <div style="display: flex; align-items: center; gap: 8px; width: 384px; max-width: 100%; min-height: 40px; padding: 3px 8px 3px 12px; box-sizing: border-box; border: 1px solid var(--color-border-default); border-radius: 8px; background: var(--color-base-100)">
           <sc-if value="{{dNoBadges}}" hint-placeholder-val="{{ false }}"><svg class="ic ic-sm text-text-tertiary" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg></sc-if>
           <sc-if value="{{dShowBadges}}" hint-placeholder-val="{{ true }}">
+            <span style="display: flex; flex: 0 1 auto; flex-wrap: {{dWrap}}; align-items: center; gap: 6px; min-width: 0; max-height: 10rem; overflow-y: auto">
             <sc-for list="{{dBadges}}" as="b" hint-placeholder-count="2"><span class="aiux-badge" style="gap: 2px; height: 26px; max-width: 136px; padding-right: 0"><span class="truncate">{{b.label}}</span><button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-circle" aria-label="{{b.removeLabel}}" onClick="{{b.remove}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span></sc-for>
             <sc-if value="{{dHasMore}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-badge aiux-badge-outline" aria-expanded="false" aria-label="{{dMoreLabel}}" onClick="{{dExpand}}">{{dMore}}</button></sc-if>
             <sc-if value="{{dCanFold}}" hint-placeholder-val="{{ false }}"><button type="button" class="aiux-badge aiux-badge-outline" aria-expanded="true" onClick="{{dFold}}">Show less</button></sc-if>
+            </span>
           </sc-if>
           <sc-if value="{{dShowCount}}" hint-placeholder-val="{{ false }}"><span class="aiux-badge" style="gap: 2px; height: 26px; padding-right: 0; flex: none">{{dCount}}<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-xs aiux-btn-circle" aria-label="Clear selection" onClick="{{dClear}}"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.x}}"></path></svg></button></span></sc-if>
           <input id="d-input" role="combobox" aria-expanded="{{dExpanded}}" aria-controls="d-list" autocomplete="off" placeholder="{{dPlaceholder}}" value="{{dQ}}" onClick="{{dShow}}" onChange="{{dSearch}}" style="flex: 1 1 0; width: 0; min-width: 32px; border: 0; background: transparent; font: inherit; font-size: 14px">
@@ -331,6 +333,15 @@ class Component extends DCLogic {
       dNoBadges: dOpen || dSel.length === 0, dShowBadges: !dOpen && dSel.length > 0,
       dBadges: dShown.map(label => ({ label, removeLabel: `Remove ${label}`, remove: () => this.setState({ d: dSel.filter(x => x !== label) }) })),
       dHasMore: !S.dMore && dSel.length > 2, dMore: `+${dSel.length - 2}`, dMoreLabel: `+${dSel.length - 2}, show all selected`,
+      dWrap: S.dMore ? 'wrap' : 'nowrap',
+      dKey: e => {
+        if (e.key !== 'Escape' || (!dOpen && !S.dMore)) return;
+        e.preventDefault();
+        const demo = e.currentTarget;
+        const target = dOpen ? '#d-input' : '[aria-expanded="false"][aria-label^="+"]';
+        this.setState(dOpen ? { dOpen: false, dQ: '' } : { dMore: false });
+        setTimeout(() => demo.querySelector(target)?.focus());
+      },
       dCanFold: !!S.dMore && dSel.length > 2, dExpand: () => this.setState({ dMore: true }), dFold: () => this.setState({ dMore: false }),
       dShowCount: dOpen && dSel.length > 0, dCount: `${dSel.length} selected`,
       dNone: dRows.length === 0,
