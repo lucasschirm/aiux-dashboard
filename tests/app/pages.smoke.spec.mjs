@@ -139,10 +139,10 @@ test.describe('on a phone', () => {
     const errors = collectErrors(page);
     await page.goto(`${APP}/leaderboard`);
     await templateData(page, 'leaderboard', 'leaderboard');
-    const trigger = page.getByRole('button', {name: /^Source system/});
-    await expect(trigger).toBeAttached({timeout: 30_000});
+    // The trigger starts inside the collapsed Filters panel, where a role locator does not see it.
+    await expect(page.locator(`${TAG('multi-select')} .ms-trigger`).first()).toBeAttached({timeout: 30_000});
     await page.getByRole('button', {name: /^Filters/}).click();
-    await trigger.click();
+    await page.getByRole('button', {name: /^Source system/}).click();
     await page.getByRole('checkbox', {name: /^Store/}).check();
     await page.getByRole('button', {name: /^Done/}).click();
     await expect(page).toHaveURL(/sources=[^&]*Store/);
