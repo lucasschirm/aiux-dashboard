@@ -8,6 +8,7 @@ const TITLES = {
   leaderboard: 'Leaderboard',
   feed: 'Feed',
   records: 'Records',
+  incidents: 'Incidents',
   manage: 'Manage',
   logs: 'Logs'
 };
@@ -16,7 +17,7 @@ const items = NAV_ITEMS(TITLES);
 const activeTitles = list =>
   list.filter(item => item.active === true).map(item => item.title);
 
-test('NAV_ITEMS lists the seven pages in design order with dividers between groups', () => {
+test('NAV_ITEMS lists the eight pages in design order with dividers between groups', () => {
   const shape = items.map(item =>
     item.divider ? 'divider' : `${item.title}:${item.action.path}`
   );
@@ -28,6 +29,7 @@ test('NAV_ITEMS lists the seven pages in design order with dividers between grou
     'Feed:/feed',
     'divider',
     'Records:/records',
+    'Incidents:/incidents',
     'divider',
     'Manage:/admin',
     'Logs:/logs'
@@ -62,6 +64,11 @@ test('withActive marks Records on the list path and on a record detail path', ()
 
 test('withActive matches at a segment boundary only', () => {
   assert.deepEqual(activeTitles(withActive(items, '/recordsx')), []);
+});
+
+test('withActive marks Incidents on the list path and on a form path', () => {
+  assert.deepEqual(activeTitles(withActive(items, '/incidents')), ['Incidents']);
+  assert.deepEqual(activeTitles(withActive(items, '/incidents/-1')), ['Incidents']);
 });
 
 test('withActive marks nothing for an unknown path', () => {

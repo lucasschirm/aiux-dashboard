@@ -52,6 +52,10 @@ PW_REUSE_STORYBOOK=1 pnpm exec playwright test tests/storybook/all-stories.spec.
 PW_REUSE_STORYBOOK=1 pnpm exec playwright test -c playwright.visual.config.mjs -g "pages-<route>--" --workers=2 --output=test-results/<route>v
 ```
 
+## Live-data pages
+
+`/incidents` and `/incidents/[id]` (`src/lux/pages/incidents/`) show the instance's `incident` table through packaged AIUX components (`aiux-list-connected`, `aiux-record-provider`, `aiux-record-header`, `aiux-record-form`). They are an exception to the mock-data rules above: they have no `src/lux/data` service, no `*-page.stories.js` and no `tests/storybook` spec. The rules that still apply: the routing rules live in a pure `view-model.js` tested with `node --test`, and every string comes from `messages.js`. They are verified by `pnpm run build`, lint, `view-model.test.js` and the real-app smoke `tests/app/incidents.smoke.spec.mjs`. Design: `docs/superpowers/specs/2026-12-24-incident-list-and-form-design.md`.
+
 ## DashboardPage contract
 
 `src/lux/pages/shared/dashboard-page.js`, a mixin applied by every route page: `class XPage extends DashboardPage(AIUXElement)`.
