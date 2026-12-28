@@ -8,7 +8,7 @@ import {DashboardPage} from '../../shared/dashboard-page.js';
 import {safeHref} from '../../../components/shared/url.js';
 import {messages} from '../messages.js';
 import {openRecord} from '../open-record.js';
-import {classicListHref, isRecordId} from '../view-model.js';
+import {classicListHref, isRecordId, saveFollowUp} from '../view-model.js';
 
 const {global} = decorators;
 
@@ -40,6 +40,17 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
     this._hydrated = true;
   }
 
+  // The id of the record the last save was made on. The provider's save redirect may open
+  // another record or list in a new tab, and this form then keeps its old data unless it reloads.
+  _savedId = null;
+
+  // A stable object: the provider registers its handlers once per load.
+  _formHandlers = {
+    onSubmitSucceeded: () => {
+      this._savedId = this.params?.id ?? null;
+    },
+  };
+
   // The provider asks to open a record: a reference link, or the record it has just
   // inserted. The current record is already on screen, so a request for it is ignored.
   // After an insert the `-1` entry is replaced, so Back cannot return to a blank form
@@ -47,18 +58,48 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
   _onOpenRecord = (table, sysId) => {
     const id = this.params?.id;
     if (table === 'incident' && sysId === id) return;
+    const saved = this._takeSave();
     openRecord({referenceTable: table, referenceSysId: sysId}, this.basePath, {replace: id === '-1'});
+    if (table !== 'incident') this._followUpAfterSave(saved);
   };
 
   // The provider asks to open a list (after a delete, or from the header's History menu). Only the
   // incident list is in this app; any other opens as a classic list in a new tab.
-  _onOpenList = (table, query) => {
+  _onOpenList = (table, query, querystring) => {
+    const saved = this._takeSave();
     if (table === 'incident') {
-      navigate('/incidents');
+      navigate('/incidents', {replace: true});
       return;
     }
-    window.open(classicListHref(table, query), '_blank', 'noopener');
+    window.open(classicListHref(table, query, querystring), '_blank', 'noopener');
+    this._followUpAfterSave(saved);
   };
+
+  // True when the record on screen was saved since the last open request. The flag is
+  // cleared either way, and a save made on another record never counts.
+  _takeSave() {
+    const saved = this._savedId !== null && this._savedId === this.params?.id;
+    this._savedId = null;
+    return saved;
+  }
+
+  // After a save opened another table's record or list in a new tab, the form still shows
+  // the data from before the save. Reload it when that is safe; see saveFollowUp.
+  _followUpAfterSave(saved) {
+    const id = this.params?.id;
+    const decision = saveFollowUp({saved, id, dirty: saved ? this._formDirty() : undefined});
+    if (decision === 'leave') navigate('/incidents', {replace: true});
+    if (decision === 'reload') this.renderRoot.querySelector('aiux-record-provider')?.reload();
+  }
+
+  // Whether the rendered form has unsaved changes, or undefined when that cannot be read yet.
+  _formDirty() {
+    try {
+      return this.renderRoot.querySelector('aiux-record-form')._record.apis.form.isDirty();
+    } catch {
+      return undefined;
+    }
+  }
 
   // An unmodified primary click uses the client router; any other click keeps the browser's behaviour.
   _onBackClick(event) {
@@ -92,6 +133,7 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
         .sysId=${id}
         .onOpenRecord=${this._onOpenRecord}
         .onOpenList=${this._onOpenList}
+        .formHandlers=${this._formHandlers}
       >
         <!-- The header's host is min-height: 100%; an auto-height parent stops it filling the page. -->
         <div><aiux-record-header .suppressBreadcrumb=${true}></aiux-record-header></div>

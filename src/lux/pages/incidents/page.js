@@ -6,6 +6,7 @@ import '@servicenow/aiux/aiux-components-list';
 import {DashboardPage} from '../shared/dashboard-page.js';
 import {messages} from './messages.js';
 import {openRecord} from './open-record.js';
+import {listControlHref} from './list-control.js';
 import {safeHref} from '../../components/shared/url.js';
 import {redirectTarget, toListQuery, toQueryParam} from './view-model.js';
 
@@ -58,6 +59,13 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
     return this._listOptions;
   }
 
+  // The package listens for the list control event without capture, and it navigates to a route this
+  // app does not have. This capture listener runs first, so a record that exists opens in a new tab.
+  _listControlListener = {
+    capture: true,
+    handleEvent: event => this._onListControlClicked(event)
+  };
+
   // The list owns its query once it has started: binding each reported query back would load
   // everything twice. So the query is bound only when the route delivers new loader data (first
   // load, Back, the sidebar), and the list is then recreated so no earlier filter or grouping stays.
@@ -84,6 +92,15 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
     openRecord(event.detail, this.basePath);
   }
 
+  // The configure list control action asks for a record. Only an existing record is handled here;
+  // without one the packaged list keeps its own behaviour (the classic new-record form).
+  _onListControlClicked(event) {
+    const href = listControlHref(event.currentTarget.listController?.listControlSysId);
+    if (!href) return;
+    event.stopImmediatePropagation();
+    window.open(href, '_blank', 'noopener');
+  }
+
   // A server UI action asks to open a record, refresh the list, or leave for another page.
   _onRedirect(event) {
     const target = redirectTarget(event.detail?.redirect);
@@ -104,6 +121,7 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
         @aiux-list-connected:query-updated=${this._onQueryUpdated}
         @aiux-list-connected:reference-link-clicked=${this._onReferenceLinkClicked}
         @aiux-list-connected:redirect=${this._onRedirect}
+        @aiux-list-connected:list-control-clicked=${this._listControlListener}
       ></aiux-list-connected>`) : nothing}
     </div>`;
   }

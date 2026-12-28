@@ -44,16 +44,37 @@ export function isRecordId(id) {
 }
 
 /**
- * The classic list URL for a table. `query` is either an encoded query, or a ready
- * parameter string (`sysparm_…=…`), as the record header's History > List passes.
+ * The classic list URL for a table. `querystring` is the server's full redirect
+ * parameters, used as they are when present. Otherwise `query` is either an encoded
+ * query, or a ready parameter string (`sysparm_…=…`), as the record header's
+ * History > List passes.
  * @param {string} table
  * @param {string} [query]
+ * @param {string} [querystring]
  * @returns {string}
  */
-export function classicListHref(table, query) {
+export function classicListHref(table, query, querystring) {
   const path = `/${encodeURIComponent(table)}_list.do`;
+  const params = querystring?.replace(/^\?/, '');
+  if (params) return `${path}?${params}`;
   if (!query) return path;
   return query.startsWith('sysparm_') ? `${path}?${query}` : `${path}?sysparm_query=${encodeURIComponent(query)}`;
+}
+
+/**
+ * What the form should do after a save's redirect opened another record or list in
+ * a new tab, so that this form does not keep the old data.
+ * - `leave`: a new record was just inserted. Its `-1` form is blank, so go to the list
+ *   instead of reloading it (a reload could create a duplicate).
+ * - `reload`: the saved record is on screen with no unsaved changes.
+ * - `none`: nothing to do. Also when `dirty` is unknown, because a reload could drop edits.
+ * @param {{saved: boolean, id?: string, dirty?: boolean}} state
+ * @returns {'none' | 'leave' | 'reload'}
+ */
+export function saveFollowUp({saved, id, dirty}) {
+  if (!saved || !id) return 'none';
+  if (id === NEW_RECORD) return 'leave';
+  return dirty === false ? 'reload' : 'none';
 }
 
 /**

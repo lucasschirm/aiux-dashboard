@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_QUERY, classicListHref, isRecordId, recordTarget, redirectTarget, toListQuery, toQueryParam} from './view-model.js';
+import {DEFAULT_QUERY, classicListHref, isRecordId, recordTarget, redirectTarget, saveFollowUp, toListQuery, toQueryParam} from './view-model.js';
 
 test('list query keeps "all" distinct from the default', () => {
   assert.equal(DEFAULT_QUERY, 'active=true');
@@ -50,4 +50,34 @@ test('classicListHref encodes a bare query once, and keeps a ready parameter str
   assert.equal(classicListHref('sys_history_set', params), `/sys_history_set_list.do?${params}`);
   assert.equal(classicListHref('problem', ''), '/problem_list.do');
   assert.equal(classicListHref('problem', undefined), '/problem_list.do');
+});
+
+test('classicListHref takes the server redirect querystring before the query', () => {
+  assert.equal(classicListHref('incident', 'active=true', 'sysparm_query=a%3Db&sysparm_view=x'),
+    '/incident_list.do?sysparm_query=a%3Db&sysparm_view=x');
+  assert.equal(classicListHref('problem', 'active=true', '?sysparm_view=x'), '/problem_list.do?sysparm_view=x');
+  assert.equal(classicListHref('problem', 'active=true', ''), '/problem_list.do?sysparm_query=active%3Dtrue');
+  assert.equal(classicListHref('problem', '', '?'), '/problem_list.do');
+});
+
+test('saveFollowUp does nothing without a save on this record', () => {
+  assert.equal(saveFollowUp({saved: false, id: 'a'.repeat(32), dirty: false}), 'none');
+  assert.equal(saveFollowUp({saved: false, id: '-1', dirty: false}), 'none');
+  assert.equal(saveFollowUp({saved: false, id: '-1'}), 'none');
+});
+
+test('saveFollowUp leaves a new record that was just inserted, whatever its dirty state', () => {
+  assert.equal(saveFollowUp({saved: true, id: '-1', dirty: false}), 'leave');
+  assert.equal(saveFollowUp({saved: true, id: '-1', dirty: true}), 'leave');
+  assert.equal(saveFollowUp({saved: true, id: '-1'}), 'leave');
+});
+
+test('saveFollowUp reloads a saved, clean record only', () => {
+  const id = 'a'.repeat(32);
+  assert.equal(saveFollowUp({saved: true, id, dirty: false}), 'reload');
+  assert.equal(saveFollowUp({saved: true, id, dirty: true}), 'none');
+  // An unknown dirty state counts as dirty: a reload could drop unsaved edits.
+  assert.equal(saveFollowUp({saved: true, id}), 'none');
+  assert.equal(saveFollowUp({saved: true, id, dirty: null}), 'none');
+  assert.equal(saveFollowUp({saved: true, id: undefined, dirty: false}), 'none');
 });
