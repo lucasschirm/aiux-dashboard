@@ -76,7 +76,12 @@ export default class MultiSelect extends AIUXElement {
 
   _mql = null;
 
+  // True from connecting server-rendered markup until it has hydrated.
+  _hydrating = false;
+
   _onMql = () => {
+    // Hydration needs the server's layout; firstUpdated reads the viewport again.
+    if (this._hydrating) return;
     this._narrow = Boolean(this._mql?.matches);
     // The other layout starts closed; the committed selection stays.
     this._sheetOpen = false;
@@ -86,15 +91,27 @@ export default class MultiSelect extends AIUXElement {
     this._query = '';
   };
 
-  _uid = `ms-${Math.random().toString(36).slice(2, 8)}`;
+  // Ids are scoped to the shadow root, and hydration keeps the server's: they must not differ between renders.
+  _uid = 'ms';
 
   connectedCallback() {
+    // The server cannot know the viewport, so it sends the field. The first client render must match it.
+    const serverRendered = !this.hasUpdated && Boolean(this.shadowRoot?.querySelector('.ms-label'));
     super.connectedCallback();
     if (isServer || this._mql) return;
-    // Read the viewport before the first render, so a play function or a first click never sees the wrong layout.
     this._mql = window.matchMedia(SHEET_QUERY);
     this._mql.addEventListener('change', this._onMql);
-    this._narrow = this._mql.matches;
+    this._hydrating = serverRendered;
+    // A client-only element reads the viewport before its first render, so a play function or a first click
+    // never sees the wrong layout.
+    if (!serverRendered) this._narrow = this._mql.matches;
+  }
+
+  firstUpdated(changed) {
+    super.firstUpdated?.(changed);
+    if (!this._hydrating) return;
+    this._hydrating = false;
+    this._narrow = Boolean(this._mql?.matches);
   }
 
   disconnectedCallback() {
@@ -123,6 +140,13 @@ export default class MultiSelect extends AIUXElement {
       font-weight: 500;
       color: var(--color-base-content);
       overflow-wrap: anywhere;
+    }
+    /* Server markup is always the field. Below the sheet breakpoint it stays unseen until the sheet trigger
+       replaces it; a client-only element never renders it there. Keep in step with SHEET_QUERY. */
+    @media (max-width: 39.99rem) {
+      .ms-field {
+        visibility: hidden;
+      }
     }
     .ms-trigger {
       appearance: none;
