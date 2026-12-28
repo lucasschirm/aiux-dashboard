@@ -3,6 +3,7 @@ import {customElement} from 'lit/decorators.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import '@servicenow/aiux/aiux-components-record';
 import {navigate} from '@servicenow/aiux/aiux-client';
+import {icon} from '@servicenow/aiux-directive-icon';
 import {DashboardPage} from '../../shared/dashboard-page.js';
 import {safeHref} from '../../../components/shared/url.js';
 import {messages} from '../messages.js';
@@ -64,10 +65,10 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
     const m = messages();
     const id = this.params?.id ?? '';
     const back = html`<a
-      class="aiux-link"
+      class="aiux-btn aiux-btn-ghost aiux-btn-sm -ms-3 shrink-0 gap-1 self-start"
       href="${safeHref(`${this.basePath}/incidents`)}"
       @click=${this._onBackClick}
-    >${m.back}</a>`;
+    >${icon({name: 'chevron-left-outline', size: 'sm', class: 'rtl:rotate-180'})}${m.back}</a>`;
 
     if (!isRecordId(id)) {
       return html`<div class="flex h-full min-h-0 flex-col gap-4 overflow-auto p-6">
