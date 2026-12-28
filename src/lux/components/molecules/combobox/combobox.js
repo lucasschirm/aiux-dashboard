@@ -7,6 +7,7 @@ import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import '../../atoms/avatar/avatar.js';
 import {emit} from '../../shared/events.js';
 import {safeHref} from '../../shared/url.js';
+import {scrollRowIntoList} from '../../shared/scroll.js';
 
 let instances = 0;
 
@@ -221,22 +222,13 @@ export default class Combobox extends AIUXElement {
     if (textChanged && this.renderRoot.activeElement === input) this._selectText(input);
     if (this._reveal) {
       this._reveal = false;
-      this._scrollToActive();
+      const list = this.renderRoot.querySelector('.cb-list');
+      scrollRowIntoList(list, list?.querySelector('.is-active'));
     }
   }
 
   _selectText(input) {
     if (!this._open && !this._editing && this._selectedLabel()) input.select();
-  }
-
-  // Scrolls the list only, never the page.
-  _scrollToActive() {
-    const list = this.renderRoot.querySelector('.cb-list');
-    const option = list?.querySelector('.is-active');
-    if (!option) return;
-    const bottom = option.offsetTop + option.offsetHeight;
-    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }
 
   // True when the input still shows the label of a selected option.

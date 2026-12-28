@@ -9,6 +9,7 @@ import {icon} from '@servicenow/aiux/aiux-directive-icon';
 import '../overlay-panel/overlay-panel.js';
 import {emit} from '../../shared/events.js';
 import {formatValue, resolveLocale} from '../../shared/format.js';
+import {scrollRowIntoList} from '../../shared/scroll.js';
 
 // Below 40rem of viewport the control is a button that opens a bottom sheet instead of a field.
 const SHEET_QUERY = '(max-width: 39.99rem)';
@@ -515,13 +516,8 @@ export default class MultiSelect extends AIUXElement {
     super.updated(changed);
     if (!this._reveal) return;
     this._reveal = false;
-    // Scrolls the list only, never the page.
     const list = this.renderRoot.querySelector('.ms-listbox');
-    const row = list?.querySelector('.is-active');
-    if (!row) return;
-    const bottom = row.offsetTop + row.offsetHeight;
-    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    scrollRowIntoList(list, list?.querySelector('.is-active'));
   }
 
   _options() {
@@ -663,6 +659,9 @@ export default class MultiSelect extends AIUXElement {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       this._move(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter' && event.repeat) {
+      // One press acts once. This also covers a press that began on "Clear selection".
+      event.preventDefault();
     } else if (event.key === 'Enter' && this._open) {
       event.preventDefault();
       if (this._visibleOptions().some((option) => option.value === this._active)) this._togglePick(this._active);

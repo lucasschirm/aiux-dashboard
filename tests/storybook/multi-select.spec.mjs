@@ -596,3 +596,31 @@ for (const dir of ['ltr', 'rtl']) {
     await open(page);
   });
 }
+
+// Presses a key once and holds it, so the later keydowns are repeats.
+async function hold(page, key, keydowns = 5) {
+  for (let i = 0; i < keydowns; i += 1) await page.keyboard.down(key);
+  await page.keyboard.up(key);
+}
+
+test('A held Enter toggles the active row once, and a held arrow keeps moving', async ({page}) => {
+  await openStory(page, story('default'));
+  const changes = await captureEvents(page, 'dbp-multi-select:change');
+  await tabTo(page, input(page));
+  await hold(page, 'ArrowDown', 3);
+  await expect(activeRow(page)).toHaveText('Billing');
+  await hold(page, 'Enter');
+  expect(await changes()).toEqual([{value: ['billing']}]);
+});
+
+test('A held Enter on Clear selection clears once and toggles nothing', async ({page}) => {
+  await openStory(page, story('selected'));
+  const changes = await captureEvents(page, 'dbp-multi-select:change');
+  await input(page).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+Tab');
+  await expect(clear(page)).toBeFocused();
+  await hold(page, 'Enter');
+  expect(await changes()).toEqual([{value: []}]);
+  await expect(input(page)).toBeFocused();
+});
