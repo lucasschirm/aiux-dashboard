@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_QUERY, classicListHref, isRecordId, recordTarget, redirectTarget, saveFollowUp, toListQuery, toQueryParam} from './view-model.js';
+import {DEFAULT_QUERY, classicListHref, isRecordId, recordTarget, redirectTarget, redirectOpensElsewhere, saveFollowUp, toListQuery, toQueryParam} from './view-model.js';
 
 test('list query keeps "all" distinct from the default', () => {
   assert.equal(DEFAULT_QUERY, 'active=true');
@@ -80,4 +80,20 @@ test('saveFollowUp reloads a saved, clean record only', () => {
   assert.equal(saveFollowUp({saved: true, id}), 'none');
   assert.equal(saveFollowUp({saved: true, id, dirty: null}), 'none');
   assert.equal(saveFollowUp({saved: true, id: undefined, dirty: false}), 'none');
+});
+
+test('redirectOpensElsewhere is true only for a redirect to another table', () => {
+  const id = 'a'.repeat(32);
+  assert.equal(redirectOpensElsewhere(undefined), false);
+  assert.equal(redirectOpensElsewhere(null), false);
+  assert.equal(redirectOpensElsewhere({}), false);
+  assert.equal(redirectOpensElsewhere({redirect: null}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'TABLE', type_metadata: {table: 'incident', sys_id: id}}}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'TABLE', type_metadata: {table: 'sys_user', sys_id: id}}}), true);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'TABLE', type_metadata: {}}}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'LIST', type_metadata: {table: 'incident'}}}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'LIST', type_metadata: {table: 'problem'}}}), true);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'LIST', type_metadata: {}}}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {type: 'UIPAGE', url: 'some_page.do'}}), false);
+  assert.equal(redirectOpensElsewhere({redirect: {url: 'https://example.com/a'}}), false);
 });

@@ -8,7 +8,7 @@ import {DashboardPage} from '../../shared/dashboard-page.js';
 import {safeHref} from '../../../components/shared/url.js';
 import {messages} from '../messages.js';
 import {openRecord} from '../open-record.js';
-import {classicListHref, isRecordId, saveFollowUp} from '../view-model.js';
+import {classicListHref, isRecordId, redirectOpensElsewhere, saveFollowUp} from '../view-model.js';
 
 const {global} = decorators;
 
@@ -40,14 +40,15 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
     this._hydrated = true;
   }
 
-  // The id of the record the last save was made on. The provider's save redirect may open
-  // another record or list in a new tab, and this form then keeps its old data unless it reloads.
+  // The id of the record whose save redirects to another table's record or list. That target
+  // opens in a new tab, and this form then keeps its old data unless it reloads. Any other
+  // save clears it, so a later link click is not mistaken for that redirect.
   _savedId = null;
 
   // A stable object: the provider registers its handlers once per load.
   _formHandlers = {
-    onSubmitSucceeded: () => {
-      this._savedId = this.params?.id ?? null;
+    onSubmitSucceeded: (_success, response) => {
+      this._savedId = redirectOpensElsewhere(response) ? (this.params?.id ?? null) : null;
     },
   };
 

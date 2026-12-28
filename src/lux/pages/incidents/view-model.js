@@ -62,6 +62,20 @@ export function classicListHref(table, query, querystring) {
 }
 
 /**
+ * True when a save's response redirects to another table's record or list, which
+ * opens in a new tab. The incident record and list stay in this tab, and URL redirects
+ * and no redirect at all leave nothing to reload.
+ * @param {{redirect?: {type?: string, type_metadata?: {table?: string}}} | null} [response]
+ * @returns {boolean}
+ */
+export function redirectOpensElsewhere(response) {
+  const redirect = response?.redirect;
+  const table = redirect?.type_metadata?.table;
+  if (redirect?.type !== 'TABLE' && redirect?.type !== 'LIST') return false;
+  return Boolean(table) && table !== 'incident';
+}
+
+/**
  * What the form should do after a save's redirect opened another record or list in
  * a new tab, so that this form does not keep the old data.
  * - `leave`: a new record was just inserted. Its `-1` form is blank, so go to the list
