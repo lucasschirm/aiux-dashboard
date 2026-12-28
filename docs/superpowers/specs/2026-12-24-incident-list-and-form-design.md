@@ -15,7 +15,9 @@ boilerplate how to do this.)
 - Links to other records (e.g. Caller) open the classic form in a new tab.
 
 ## Non-goals
-Activity stream, related lists, attachments, sample incident data, custom ACLs.
+Related lists, attachments, sample incident data, custom ACLs.
+
+The activity stream and compose box that the packaged form shows on its Notes tab are kept (decided 2026-12-28).
 
 ## Constraints
 - Permissions are the instance's table ACLs.

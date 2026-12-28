@@ -16,7 +16,7 @@
 - Pages extend `DashboardPage(AIUXElement)`; tags `x-2350307-dashboar-dashboard-boilerplate-<name>-page`; `@global(false)`.
 - Imports use `@servicenow/aiux/<name>`. Guard browser globals with `isServer`.
 - Every user string is `i18n.getMessage('<literal>')`, in `messages.js`.
-- Default list filter: `active=true`. No activity stream, related lists or attachments.
+- Default list filter: `active=true`. No related lists or attachments. The packaged form's activity stream and compose box stay.
 - No Storybook page stories (spec exception).
 - `pnpm build` must list both routes with no `[platform]` error; then `git checkout src/fluent/generated/keys.ts`.
 - No git identity is configured. Commit with `git -c user.name="$(git log -1 --no-merges --format=%an)" -c user.email="$(git log -1 --no-merges --format=%ae)" commit`; do not change git config.
