@@ -44,6 +44,19 @@ export function isRecordId(id) {
 }
 
 /**
+ * The classic list URL for a table. `query` is either an encoded query, or a ready
+ * parameter string (`sysparm_…=…`), as the record header's History > List passes.
+ * @param {string} table
+ * @param {string} [query]
+ * @returns {string}
+ */
+export function classicListHref(table, query) {
+  const path = `/${encodeURIComponent(table)}_list.do`;
+  if (!query) return path;
+  return query.startsWith('sysparm_') ? `${path}?${query}` : `${path}?sysparm_query=${encodeURIComponent(query)}`;
+}
+
+/**
  * What a server action's redirect should do on the list page: open a record,
  * refresh this list, or leave for a platform URL. Relative URLs resolve from the
  * instance root, not from the app's base path.

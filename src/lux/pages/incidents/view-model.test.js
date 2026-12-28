@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_QUERY, isRecordId, recordTarget, redirectTarget, toListQuery, toQueryParam} from './view-model.js';
+import {DEFAULT_QUERY, classicListHref, isRecordId, recordTarget, redirectTarget, toListQuery, toQueryParam} from './view-model.js';
 
 test('list query keeps "all" distinct from the default', () => {
   assert.equal(DEFAULT_QUERY, 'active=true');
@@ -41,4 +41,13 @@ test('redirectTarget', () => {
   assert.deepEqual(redirectTarget({url: '/nav_to.do'}), {href: '/nav_to.do'});
   assert.equal(redirectTarget({}), null);
   assert.equal(redirectTarget(undefined), null);
+});
+
+test('classicListHref encodes a bare query once, and keeps a ready parameter string', () => {
+  assert.equal(classicListHref('problem', 'active=true^priority=1'), '/problem_list.do?sysparm_query=active%3Dtrue%5Epriority%3D1');
+  // The header's History > List passes parameters that are already encoded.
+  const params = new URLSearchParams({sysparm_query: 'id=abc^name=incident'}).toString();
+  assert.equal(classicListHref('sys_history_set', params), `/sys_history_set_list.do?${params}`);
+  assert.equal(classicListHref('problem', ''), '/problem_list.do');
+  assert.equal(classicListHref('problem', undefined), '/problem_list.do');
 });

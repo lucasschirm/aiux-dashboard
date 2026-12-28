@@ -8,7 +8,7 @@ import {DashboardPage} from '../../shared/dashboard-page.js';
 import {safeHref} from '../../../components/shared/url.js';
 import {messages} from '../messages.js';
 import {openRecord} from '../open-record.js';
-import {isRecordId} from '../view-model.js';
+import {classicListHref, isRecordId} from '../view-model.js';
 
 const {global} = decorators;
 
@@ -57,8 +57,7 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
       navigate('/incidents');
       return;
     }
-    const search = query ? `?sysparm_query=${encodeURIComponent(query)}` : '';
-    window.open(`/${encodeURIComponent(table)}_list.do${search}`, '_blank', 'noopener');
+    window.open(classicListHref(table, query), '_blank', 'noopener');
   };
 
   // An unmodified primary click uses the client router; any other click keeps the browser's behaviour.
