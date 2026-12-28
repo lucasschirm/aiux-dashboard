@@ -4,7 +4,8 @@
  * `data` is the only input:
  * @typedef {object} FeedData
  * @property {{eyebrow: string, heading: string, lead: string, helpLabel?: string}} page
- * @property {{user: string|null}} preview The previewed user's directory value; null shows the signed-in user's feed.
+ * @property {{user: string|null, pending?: boolean}} preview The previewed user's directory value; null shows the signed-in user's feed.
+ *   `pending` is true while a preview is loading: the search box keeps what was picked until it is false.
  * @property {{title: string, message: string}|null} [previewNotice] Non-blocking notice above the feed, such as a preview
  *   name that matches no user (the feed then shows the signed-in user's own feed). Null or absent shows nothing.
  * @property {{value: string, label: string, description?: string}[]} directory Users offered by the preview search.
@@ -17,8 +18,9 @@
  *
  * Events: dbp-feed:preview-change {user}. The template owns transient UI state only: view, flipped card and guide.
  */
-import {html, css, nothing} from 'lit';
+import {html, css, noChange, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
+import {live} from 'lit/directives/live.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
@@ -249,6 +251,9 @@ export default class FeedTemplate extends AIUXElement {
       this._focusOnPreview = false;
       const combo = this.renderRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-combobox');
       combo?.renderRoot?.querySelector('input')?.focus();
+    } else if (changed.get('data')?.preview?.pending && !this.data?.preview?.pending) {
+      // The load ended (failed or superseded) without changing the preview: nothing is left to move focus for.
+      this._focusOnPreview = false;
     }
     this._lastPreview = current;
   }
@@ -283,7 +288,7 @@ export default class FeedTemplate extends AIUXElement {
               no-match-text=${i18n.getMessage('No users match this search')}
               min-chars="2"
               .options=${(data.directory ?? []).map((user) => ({value: user.value, label: user.label, description: user.description ?? '', avatar: true}))}
-              value=${preview?.value ?? ''}
+              .value=${this.data.preview?.pending ? noChange : live(preview?.value ?? '')}
               @dbp-combobox:select=${(event) => this.onPreview(event.detail.value)}
             ></x-2350307-dashboar-dashboard-boilerplate-combobox>
         </div>

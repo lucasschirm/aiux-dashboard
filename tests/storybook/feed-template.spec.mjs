@@ -251,3 +251,16 @@ test('Default has no preview notice, and clearing previewNotice removes it', asy
   await setData(page, {previewNotice: null});
   await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(0);
 });
+
+test('A preview load that ends without a new preview does not move focus on a later one', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await host(page).getByRole('button', {name: 'View feed'}).first().click();
+  await setData(page, {preview: {user: null, pending: true}});
+  await setData(page, {preview: {user: null}});
+  const tableView = host(page).getByRole('button', {name: 'Table', exact: true});
+  await tableView.focus();
+  // The page changes the preview on its own, as Back does.
+  await setData(page, {preview: {user: 'onecx_user018'}});
+  await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toHaveCount(0);
+  await expect(tableView).toBeFocused();
+});

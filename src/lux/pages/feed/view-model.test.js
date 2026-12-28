@@ -95,6 +95,11 @@ describe('toFeedData', () => {
     assert.deepEqual(data.feed.items, []);
   });
 
+  it('marks the preview as pending while a load is in flight', () => {
+    assert.equal(toFeedData(own, {user: 'onecx_user018'}, messages, {loading: true}).preview.pending, true);
+    assert.equal(toFeedData(own, {user: ''}, messages, {error: true}).preview.pending, false);
+  });
+
   it('keeps the preview from the URL before the first result arrives', () => {
     const data = toFeedData(null, {user: 'onecx_user018'}, messages, {error: true});
     assert.equal(data.preview.user, 'onecx_user018');

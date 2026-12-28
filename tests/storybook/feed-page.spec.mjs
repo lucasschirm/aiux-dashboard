@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {openStory} from './support/story.mjs';
-import {expectNoOverflow} from './support/components.mjs';
+import {captureEvents, expectNoOverflow} from './support/components.mjs';
 import {navigations, templateData} from './support/pages.mjs';
 
 const TEMPLATE = 'x-2350307-dashboar-dashboard-boilerplate-feed-template';
@@ -159,4 +159,104 @@ test('Default does not overflow at 320', async ({page}) => {
 test('DeepLinked does not overflow at 320', async ({page}) => {
   await openStory(page, story('deep-linked'), {width: 320});
   await expectNoOverflow(page);
+});
+
+// Holds every later load until the spec settles it, in place of the mock service.
+const holdLoads = (page) =>
+  page.evaluate(() => {
+    const Page = document.querySelector('#storybook-root').firstElementChild.constructor;
+    window.__load ??= Page.loadResult;
+    Page.loadResult = () =>
+      new Promise((resolve, reject) => {
+        window.__failLoad = () => reject(new Error('load failed'));
+      });
+  });
+const failLoad = (page) => page.evaluate(() => window.__failLoad());
+const restoreLoads = (page) =>
+  page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.constructor.loadResult = window.__load;
+  });
+const captureChanges = (page) => captureEvents(page, 'dbp-feed:preview-change');
+const pickUser = async (page, name) => {
+  await search(page).fill(name);
+  await expect(feed(page).getByRole('listbox').getByRole('option')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+};
+// The box's label is selected while it has focus with the list closed.
+const selected = (page) => search(page).evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
+
+// After the failed or superseded load, picking User014 again emits once and loads it.
+async function expectPickLoads(page, changes) {
+  await restoreLoads(page);
+  const before = (await changes()).length;
+  await pickUser(page, 'User014');
+  expect((await changes()).slice(before)).toEqual([{user: 'onecx_user014'}]);
+  await expect(previewHeading(page, 'OneCX User014')).toBeVisible();
+  await expect(search(page)).toHaveValue('OneCX User014');
+}
+
+test('A failed preview load puts the previewed user back in the box, and the pick can be repeated', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  const changes = await captureChanges(page);
+  await holdLoads(page);
+  await pickUser(page, 'User014');
+  // Still pending: the box keeps the pick, also through an unrelated render of the template.
+  await feed(page).getByRole('button', {name: 'Table', exact: true}).click();
+  await expect(search(page)).toHaveValue('OneCX User014');
+  await search(page).focus();
+  await failLoad(page);
+  await expect(search(page)).toHaveValue('OneCX User018');
+  await expect.poll(() => selected(page)).toBe('OneCX User018');
+  await expect(search(page)).toHaveAttribute('aria-expanded', 'false');
+  // The user really previewed still emits nothing.
+  await pickUser(page, 'User018');
+  expect(await changes()).toHaveLength(1);
+  await expectPickLoads(page, changes);
+});
+
+test('A preview load superseded by Back puts the previewed user back in the box', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  await page.evaluate(() => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    window.__first = {state: element.state, result: element.result};
+  });
+  const changes = await captureChanges(page);
+  await holdLoads(page);
+  await pickUser(page, 'User014');
+  await expect(search(page)).toHaveValue('OneCX User014');
+  await page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.setLoaderData({
+      ...window.__first,
+      error: false,
+      params: {},
+      basePath: '/aiux/dashboard-boilerplate',
+      pagePath: '/feed'
+    });
+  });
+  await expect(search(page)).toHaveValue('OneCX User018');
+  await expectPickLoads(page, changes);
+});
+
+test('A failed preview load from the own feed empties the box, and the pick can be repeated', async ({page}) => {
+  await openStory(page, story('default'));
+  const changes = await captureChanges(page);
+  await holdLoads(page);
+  await pickUser(page, 'User014');
+  await expect(search(page)).toHaveValue('OneCX User014');
+  await failLoad(page);
+  await expect(search(page)).toHaveValue('');
+  await expect(ownFeedHeading(page)).toBeVisible();
+  await expectPickLoads(page, changes);
+});
+
+test('A failed preview load leaves the text the user is typing', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  await holdLoads(page);
+  await pickUser(page, 'User014');
+  await page.keyboard.type('User0');
+  await failLoad(page);
+  await expect(feed(page).getByRole('button', {name: 'Retry'}).first()).toBeVisible();
+  await expect(search(page)).toHaveValue('User0');
+  await page.keyboard.press('Escape');
+  await expect(search(page)).toHaveValue('OneCX User018');
 });

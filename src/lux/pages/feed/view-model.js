@@ -6,7 +6,7 @@
  * @param {object|null} result The service result, or null before the first load or after a failed load.
  * @param {{user?: string}} state The URL state.
  * @param {object} messages The page's messages (see messages.js).
- * @param {{loading?: boolean, error?: boolean}} [options] `loading` only matters before the first result; `error` fails the feed.
+ * @param {{loading?: boolean, error?: boolean}} [options] `loading` marks the preview as pending, and before the first result also the states; `error` fails the feed.
  * @returns {object} The feed-template `data`.
  */
 export function toFeedData(result, state, messages, {loading = false, error = false} = {}) {
@@ -36,7 +36,7 @@ export function toFeedData(result, state, messages, {loading = false, error = fa
 
   return {
     page: {eyebrow: messages.eyebrow, heading: messages.heading, lead: messages.lead},
-    preview: {user: previewUser},
+    preview: {user: previewUser, pending: loading},
     // A name in the URL that matches no user: the template shows the own feed and says why.
     previewNotice:
       data?.preview?.unknown === true
