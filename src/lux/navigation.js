@@ -6,19 +6,17 @@
  *   records: string, incidents: string, manage: string, logs: string}} titles
  * Every item sets `hideToolbar`: each page's template renders its own header and h1, so the
  * nav layout's title toolbar would repeat the page title.
- * @returns {Array<object>} nav items in design order, with group dividers
+ * @returns {Array<object>} nav items in design order. The shell's top-level list has
+ * no divider support: an entry without icon and title renders as a blank row.
  */
 export function NAV_ITEMS(titles) {
   return [
     {icon: 'grid', title: titles.overview, action: {type: 'navigate', path: '/overview'}, hideToolbar: true},
-    {divider: true},
     {icon: 'chart-line', title: titles.analytics, action: {type: 'navigate', path: '/analytics'}, hideToolbar: true},
     {icon: 'star', title: titles.leaderboard, action: {type: 'navigate', path: '/leaderboard'}, hideToolbar: true},
     {icon: 'ai-sparkle', title: titles.feed, action: {type: 'navigate', path: '/feed'}, hideToolbar: true},
-    {divider: true},
     {icon: 'list', title: titles.records, action: {type: 'navigate', path: '/records'}, hideToolbar: true},
     {icon: 'list', title: titles.incidents, action: {type: 'navigate', path: '/incidents'}, hideToolbar: true},
-    {divider: true},
     {icon: 'sliders', title: titles.manage, action: {type: 'navigate', path: '/admin'}, hideToolbar: true},
     {icon: 'document-blank', title: titles.logs, action: {type: 'navigate', path: '/logs'}, hideToolbar: true}
   ];
@@ -34,8 +32,8 @@ function matchesSegment(pagePath, prefix) {
 
 /**
  * Returns a new array where only the item whose action path is the longest
- * segment-prefix of `pagePath` is marked active. Dividers are returned as-is.
- * No match (or a non-string `pagePath`) leaves every item inactive.
+ * segment-prefix of `pagePath` is marked active. No match (or a non-string
+ * `pagePath`) leaves every item inactive.
  */
 export function withActive(items, pagePath) {
   let activeIndex = -1;
@@ -44,7 +42,7 @@ export function withActive(items, pagePath) {
   if (typeof pagePath === 'string') {
     items.forEach((item, index) => {
       const path = item.action?.path;
-      if (item.divider || typeof path !== 'string') return;
+      if (typeof path !== 'string') return;
       if (matchesSegment(pagePath, path) && path.length > activeLength) {
         activeIndex = index;
         activeLength = path.length;
@@ -52,10 +50,7 @@ export function withActive(items, pagePath) {
     });
   }
 
-  return items.map((item, index) => {
-    if (item.divider) return item;
-    return {...item, active: index === activeIndex};
-  });
+  return items.map((item, index) => ({...item, active: index === activeIndex}));
 }
 
 // Old app paths and where they live now. /home was the scaffold's landing page.
