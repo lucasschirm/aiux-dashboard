@@ -84,7 +84,8 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
         .onOpenRecord=${this._onOpenRecord}
         .onOpenList=${this._onOpenList}
       >
-        <aiux-record-header .suppressBreadcrumb=${true}></aiux-record-header>
+        <!-- The header's host is min-height: 100%; an auto-height parent stops it filling the page. -->
+        <div><aiux-record-header .suppressBreadcrumb=${true}></aiux-record-header></div>
         <aiux-record-form></aiux-record-form>
       </aiux-record-provider>
     </div>`;

@@ -18,6 +18,9 @@ test('the list shows incidents, and a row number opens the form for that record'
   await firstNumber.click();
   await expect(page).toHaveURL(new RegExp(`${APP}/incidents/[0-9a-f]{32}$`));
   await expect(page.getByLabel('Short description').first()).toBeVisible({timeout: 30_000});
+  // The header must be only as tall as its content, not stretched to push the form down.
+  const header = await page.locator('aiux-record-header').boundingBox();
+  expect(header.height).toBeLessThan(250);
 });
 
 test('an id that is not a record id shows "Incident not found"', async ({page}) => {
