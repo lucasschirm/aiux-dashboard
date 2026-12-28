@@ -1,5 +1,5 @@
-import {html} from 'lit';
-import {customElement} from 'lit/decorators.js';
+import {html, nothing} from 'lit';
+import {customElement, state} from 'lit/decorators.js';
 import {keyed} from 'lit/directives/keyed.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import '@servicenow/aiux/aiux-components-list';
@@ -30,6 +30,15 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
 
   static title() {
     return messages().title;
+  }
+
+  // The list renders in the browser only. When server-rendered, `aiux-list-connected` does not
+  // take over its own table: the empty server copy stays and a second one is added beside it.
+  @state() _hydrated = false;
+
+  firstUpdated(changed) {
+    super.firstUpdated(changed);
+    this._hydrated = true;
   }
 
   // The list options are built once: a new object on each render would make the list reconfigure.
@@ -88,14 +97,14 @@ export default class IncidentsPage extends DashboardPage(AIUXElement) {
 
   render() {
     return html`<div class="flex h-full min-h-0 flex-col">
-      ${keyed(this._listKey, html`<aiux-list-connected
+      ${this._hydrated ? keyed(this._listKey, html`<aiux-list-connected
         table="incident"
         .query=${this._listQuery}
         .listOptions=${this.listOptions}
         @aiux-list-connected:query-updated=${this._onQueryUpdated}
         @aiux-list-connected:reference-link-clicked=${this._onReferenceLinkClicked}
         @aiux-list-connected:redirect=${this._onRedirect}
-      ></aiux-list-connected>`)}
+      ></aiux-list-connected>`) : nothing}
     </div>`;
   }
 }

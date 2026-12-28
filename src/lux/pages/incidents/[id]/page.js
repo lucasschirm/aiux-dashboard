@@ -1,5 +1,5 @@
-import {html} from 'lit';
-import {customElement} from 'lit/decorators.js';
+import {html, nothing} from 'lit';
+import {customElement, state} from 'lit/decorators.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import '@servicenow/aiux/aiux-components-record';
 import {navigate} from '@servicenow/aiux/aiux-client';
@@ -29,6 +29,15 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
 
   static title() {
     return messages().recordTitle;
+  }
+
+  // The record renders in the browser only. When server-rendered, `aiux-record-form` does not
+  // take over its own markup: its "No form data available" box stays above the real form.
+  @state() _hydrated = false;
+
+  firstUpdated(changed) {
+    super.firstUpdated(changed);
+    this._hydrated = true;
   }
 
   // The provider asks to open a record: a reference link, or the record it has just
@@ -79,7 +88,7 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
 
     return html`<div class="flex h-full min-h-0 flex-col gap-4 overflow-auto p-6">
       ${back}
-      <aiux-record-provider
+      ${this._hydrated ? html`<aiux-record-provider
         table="incident"
         .sysId=${id}
         .onOpenRecord=${this._onOpenRecord}
@@ -88,7 +97,7 @@ export default class IncidentFormPage extends DashboardPage(AIUXElement) {
         <!-- The header's host is min-height: 100%; an auto-height parent stops it filling the page. -->
         <div><aiux-record-header .suppressBreadcrumb=${true}></aiux-record-header></div>
         <aiux-record-form></aiux-record-form>
-      </aiux-record-provider>
+      </aiux-record-provider>` : nothing}
     </div>`;
   }
 }

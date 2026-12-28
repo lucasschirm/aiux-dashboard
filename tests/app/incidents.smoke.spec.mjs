@@ -13,6 +13,8 @@ test('the list shows incidents, and a row number opens the form for that record'
   await expect(page.getByRole('heading', {name: 'Incidents', exact: true})).toBeVisible({timeout: 30_000});
   const firstNumber = page.getByRole('link', {name: /^INC\d+$/}).first();
   await expect(firstNumber).toBeVisible({timeout: 30_000});
+  // One table only: a server-rendered list the client cannot hydrate stays behind, empty.
+  await expect(page.locator('aiux-list-connected aiux-list')).toHaveCount(1);
   // New is a platform UI action: it is missing if the list does not load UI actions.
   await expect(page.getByRole('button', {name: 'New', exact: true})).toBeVisible();
   await firstNumber.click();
@@ -21,6 +23,10 @@ test('the list shows incidents, and a row number opens the form for that record'
   // The header must be only as tall as its content, not stretched to push the form down.
   const header = await page.locator('aiux-record-header').boundingBox();
   expect(header.height).toBeLessThan(250);
+  // The same form opened from its own URL is server-rendered first: no empty copy may stay behind.
+  await page.reload();
+  await expect(page.getByLabel('Short description').first()).toBeVisible({timeout: 30_000});
+  await expect(page.getByText('No form data available')).toHaveCount(0);
 });
 
 test('an id that is not a record id shows "Incident not found"', async ({page}) => {
