@@ -166,8 +166,9 @@ const holdLoads = (page) =>
   page.evaluate(() => {
     const Page = document.querySelector('#storybook-root').firstElementChild.constructor;
     window.__load ??= Page.loadResult;
-    Page.loadResult = () =>
+    Page.loadResult = (...args) =>
       new Promise((resolve, reject) => {
+        window.__passLoad = () => window.__load.apply(Page, args).then(resolve, reject);
         window.__failLoad = () => reject(new Error('load failed'));
       });
   });
@@ -185,6 +186,35 @@ const pickUser = async (page, name) => {
 // The box's label is selected while it has focus with the list closed.
 const selected = (page) => search(page).evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
 
+const retry = (page) => feed(page).getByRole('button', {name: 'Retry'});
+const loadErrors = (page) => feed(page).getByText('Could not load this data');
+// Delivers what the route loader returns when the first load of `user` fails.
+const failFirstLoad = (page, user) =>
+  page.evaluate((requested) => {
+    document.querySelector('#storybook-root').firstElementChild.setLoaderData({
+      state: {user: requested},
+      result: null,
+      error: true,
+      params: {},
+      basePath: '/aiux/dashboard-boilerplate',
+      pagePath: '/feed'
+    });
+  }, user);
+// Starts on `name`, picks User014 and lets that load fail; later loads succeed again.
+async function failPreview(page, name) {
+  await openStory(page, story(name));
+  await holdLoads(page);
+  await pickUser(page, 'User014');
+  await failLoad(page);
+  await restoreLoads(page);
+  await expect(loadErrors(page).first()).toBeVisible();
+}
+async function expectShows(page, name) {
+  await expect(previewHeading(page, name)).toBeVisible();
+  await expect(search(page)).toHaveValue(name);
+  await expect(loadErrors(page)).toHaveCount(0);
+}
+
 // After the failed or superseded load, picking User014 again emits once and loads it.
 async function expectPickLoads(page, changes) {
   await restoreLoads(page);
@@ -195,7 +225,7 @@ async function expectPickLoads(page, changes) {
   await expect(search(page)).toHaveValue('OneCX User014');
 }
 
-test('A failed preview load puts the previewed user back in the box, and the pick can be repeated', async ({page}) => {
+test('A failed preview load empties the box, and the pick can be repeated', async ({page}) => {
   await openStory(page, story('deep-linked'));
   const changes = await captureChanges(page);
   await holdLoads(page);
@@ -205,12 +235,8 @@ test('A failed preview load puts the previewed user back in the box, and the pic
   await expect(search(page)).toHaveValue('OneCX User014');
   await search(page).focus();
   await failLoad(page);
-  await expect(search(page)).toHaveValue('OneCX User018');
-  await expect.poll(() => selected(page)).toBe('OneCX User018');
+  await expect(search(page)).toHaveValue('');
   await expect(search(page)).toHaveAttribute('aria-expanded', 'false');
-  // The user really previewed still emits nothing.
-  await pickUser(page, 'User018');
-  expect(await changes()).toHaveLength(1);
   await expectPickLoads(page, changes);
 });
 
@@ -234,6 +260,10 @@ test('A preview load superseded by Back puts the previewed user back in the box'
     });
   });
   await expect(search(page)).toHaveValue('OneCX User018');
+  await expect.poll(() => selected(page)).toBe('OneCX User018');
+  // The user really previewed still emits nothing.
+  await pickUser(page, 'User018');
+  expect(await changes()).toHaveLength(1);
   await expectPickLoads(page, changes);
 });
 
@@ -257,6 +287,86 @@ test('A failed preview load leaves the text the user is typing', async ({page}) 
   await failLoad(page);
   await expect(feed(page).getByRole('button', {name: 'Retry'}).first()).toBeVisible();
   await expect(search(page)).toHaveValue('User0');
-  await page.keyboard.press('Escape');
-  await expect(search(page)).toHaveValue('OneCX User018');
+  await search(page).blur();
+  await expect(search(page)).toHaveValue('');
+});
+
+test('After a failed preview load the previously previewed user can be picked again', async ({page}) => {
+  await failPreview(page, 'deep-linked');
+  const changes = await captureChanges(page);
+  await pickUser(page, 'User018');
+  expect(await changes()).toEqual([{user: 'onecx_user018'}]);
+  await expectShows(page, 'OneCX User018');
+});
+
+for (const [from, name] of [
+  ['a preview', 'deep-linked'],
+  ['the own feed', 'default']
+]) {
+  test(`Retry after a failed preview load from ${from} loads the user in the URL and keeps focus`, async ({page}) => {
+    await failPreview(page, name);
+    await retry(page).focus();
+    await page.keyboard.press('Enter');
+    await expectShows(page, 'OneCX User014');
+    await expect(search(page)).toBeFocused();
+  });
+}
+
+test('A Retry that fails again keeps its button focused, and the next one works', async ({page}) => {
+  await failPreview(page, 'deep-linked');
+  await holdLoads(page);
+  await retry(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(retry(page)).toBeFocused();
+  await failLoad(page);
+  await expect(retry(page)).toBeFocused();
+  await expect(search(page)).toHaveValue('');
+  await restoreLoads(page);
+  await page.keyboard.press('Enter');
+  await expectShows(page, 'OneCX User014');
+  await expect(search(page)).toBeFocused();
+});
+
+test('A Retry does not take focus that moved elsewhere while it loaded', async ({page}) => {
+  await failPreview(page, 'deep-linked');
+  await holdLoads(page);
+  await retry(page).click();
+  const tableView = feed(page).getByRole('button', {name: 'Table', exact: true});
+  await tableView.focus();
+  await page.evaluate(() => window.__passLoad());
+  await expectShows(page, 'OneCX User014');
+  await expect(tableView).toBeFocused();
+});
+
+test('A failed first load of a preview recovers by picking the user in the URL', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  await failFirstLoad(page, 'onecx_user018');
+  await expect(loadErrors(page)).toBeVisible();
+  await expect(search(page)).toHaveValue('');
+  const changes = await captureChanges(page);
+  await pickUser(page, 'user018');
+  expect(await changes()).toEqual([{user: 'onecx_user018'}]);
+  await expectShows(page, 'OneCX User018');
+});
+
+test('A failed first load of a preview recovers with Retry', async ({page}) => {
+  await openStory(page, story('deep-linked'));
+  await failFirstLoad(page, 'onecx_user018');
+  await retry(page).focus();
+  await page.keyboard.press('Enter');
+  await expectShows(page, 'OneCX User018');
+  await expect(search(page)).toBeFocused();
+});
+
+test('A failed first load of the own feed recovers from either Retry', async ({page}) => {
+  await openStory(page, story('default'));
+  for (const card of [0, 1]) {
+    await failFirstLoad(page, '');
+    await expect(retry(page)).toHaveCount(2);
+    await retry(page).nth(card).focus();
+    await page.keyboard.press('Enter');
+    await expect(loadErrors(page)).toHaveCount(0);
+    await expect(ownFeedHeading(page)).toBeVisible();
+    await expect(search(page)).toBeFocused();
+  }
 });
