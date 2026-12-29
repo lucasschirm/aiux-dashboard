@@ -90,6 +90,7 @@ test('Once a preview starts, focus moves to the search combobox', async ({page})
   await setData(page, {preview: {user: 'onecx_user018'}});
   await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toHaveCount(0);
   await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toBeFocused();
+  await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('A preview the page sets on its own leaves focus where it is', async ({page}) => {
@@ -115,6 +116,7 @@ test('Back to my feed emits a cleared preview and focus moves to the combobox', 
   await setData(page, {preview: {user: null}});
   await expect(host(page).getByRole('button', {name: 'Back to my feed'})).toHaveCount(0);
   await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toBeFocused();
+  await expect(host(page).getByRole('combobox', {name: 'Preview as user'})).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Inspect pipeline opens the guide and closing it returns focus to the button', async ({page}) => {
@@ -248,4 +250,17 @@ test('Default has no preview notice, and clearing previewNotice removes it', asy
   await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(1);
   await setData(page, {previewNotice: null});
   await expect(host(page).getByRole('status').filter({hasText: 'User not found'})).toHaveCount(0);
+});
+
+test('A preview load that ends without a new preview does not move focus on a later one', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  await host(page).getByRole('button', {name: 'View feed'}).first().click();
+  await setData(page, {preview: {user: null, pending: true}});
+  await setData(page, {preview: {user: null}});
+  const tableView = host(page).getByRole('button', {name: 'Table', exact: true});
+  await tableView.focus();
+  // The page changes the preview on its own, as Back does.
+  await setData(page, {preview: {user: 'onecx_user018'}});
+  await expect(host(page).getByRole('heading', {name: 'Recent homepage users'})).toHaveCount(0);
+  await expect(tableView).toBeFocused();
 });

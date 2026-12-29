@@ -53,18 +53,60 @@ test('A date range change from the filter bar emits the range filter change', as
   expect(await events()).toEqual([{id: 'range', value: range}]);
 });
 
-test('Choosing Billing in Source system and pressing Done emits the filter change', async ({page}) => {
+test('Choosing Billing in Source system emits the filter change at once', async ({page}) => {
   await openStory(page, ID('default'), {width: 1366});
   const events = await captureEvents(page, 'dbp-leaderboard:filter-change');
   const sources = page.locator(`${MULTI_SELECT} >> nth=0`);
   const before = await sources.evaluate((el) => el.value);
-  await page.getByRole('button', {name: /^Source system/}).click();
-  await page.getByRole('checkbox', {name: /^Billing/}).check();
-  await page.getByRole('button', {name: 'Done', exact: true}).click();
+  await host(page).getByRole('combobox', {name: 'Source system'}).click();
+  await host(page).getByRole('option', {name: /^Billing/}).click();
   const last = (await events()).at(-1);
   expect(last.id).toBe('sources');
   expect([...last.value].sort()).toEqual([...new Set([...before, 'Billing'])].sort());
 });
+
+test('The open Source system list is drawn above the content below and is clickable to its end', async ({page}) => {
+  await openStory(page, ID('default'), {width: 1366});
+  const sources = page.locator(`${MULTI_SELECT} >> nth=0`);
+  await sources.evaluate((el) => {
+    el.options = Array.from({length: 20}, (_, i) => ({value: `s${i}`, label: `Source ${i}`, count: i}));
+    el.value = [];
+  });
+  await sources.getByRole('combobox').click();
+  const list = sources.getByRole('listbox');
+  await expect(list).toBeVisible();
+  // The point at the last visible row, resolved through every shadow root.
+  const hit = await list.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const x = box.x + box.width / 2;
+    const y = box.bottom - 6;
+    let found = document.elementFromPoint(x, y);
+    while (found?.shadowRoot) {
+      const inner = found.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === found) break;
+      found = inner;
+    }
+    const card = el.getRootNode().host.getRootNode().querySelector('.filters-card').getBoundingClientRect();
+    return {inList: el.contains(found), below: box.bottom > card.bottom};
+  });
+  expect(hit).toEqual({inList: true, below: true});
+});
+
+for (const width of [1366, 800, 390, 320]) {
+  test(`Each multi-select is 24rem or its container, without sideways scrolling at ${width}px`, async ({page}) => {
+    await openStory(page, ID('default'), {width});
+    if (width < 700) await host(page).getByRole('button', {name: /^Filters/}).click();
+    for (const index of [0, 1]) {
+      const sizes = await page.locator(`${MULTI_SELECT} >> nth=${index}`).evaluate((el) => ({
+        own: el.getBoundingClientRect().width,
+        container: el.parentElement.clientWidth
+      }));
+      expect(sizes.own).toBeCloseTo(Math.min(384, sizes.container), 0);
+    }
+    if (width >= 700) await host(page).getByRole('combobox', {name: 'JTBD'}).click();
+    await expectNoOverflow(page);
+  });
+}
 
 test('Include test traffic emits its filter change', async ({page}) => {
   await openStory(page, ID('default'), {width: 1366});

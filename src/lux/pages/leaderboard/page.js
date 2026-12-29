@@ -6,6 +6,7 @@ import {customElement} from 'lit/decorators.js';
 import {decorators} from '@servicenow/aiux/aiux-components-core';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {DashboardPage} from '../shared/dashboard-page.js';
+import {toUrlQuery} from '../shared/url-state.js';
 import '../../components/templates/leaderboard-template/leaderboard-template.js';
 import {loadLeaderboard} from '../../data/widgets-service.js';
 import {rangeFromParam, rangeToParam} from '../../data/range.js';
@@ -78,6 +79,28 @@ export default class LeaderboardPage extends DashboardPage(AIUXElement) {
     });
   }
 
+  // The multi-select key of the current run of picks. The run's first URL change adds a history entry
+  // and later ones replace it, so Back undoes the run as a whole.
+  _run = null;
+
+  willUpdate(changed) {
+    const adopted = this._adoptedLoaderData;
+    super.willUpdate(changed);
+    // New loader data (first load, Back, Forward) ends the run.
+    if (this._adoptedLoaderData !== adopted) this._run = null;
+  }
+
+  // Every write that changes the URL ends the run, or starts the one named by `run`. A write that
+  // leaves the URL as it was changes nothing.
+  setUrlState(patch, {replace = false, run = null} = {}) {
+    const query = () => JSON.stringify(toUrlQuery(this.state, this.constructor.urlSchema));
+    const before = query();
+    const done = super.setUrlState(patch, {replace: replace || (run !== null && run === this._run)});
+    // The state is written before the first await, so the URL it stands for is already current.
+    if (query() !== before) this._run = run;
+    return done;
+  }
+
   // Source is URL state: it changes which data loads, and a choice pushes history.
   onSourceChange = (event) => {
     const value = event.detail?.value;
@@ -86,7 +109,7 @@ export default class LeaderboardPage extends DashboardPage(AIUXElement) {
   };
 
   // The filter bar's range, the selects, the two multi-selects and test traffic change which data
-  // loads, so they are URL state (a choice pushes history).
+  // loads, so they are URL state (a choice pushes history; a run of multi-select picks pushes once).
   onFilterChange = (event) => {
     const detail = event.detail ?? {};
     switch (detail.id) {
@@ -99,9 +122,9 @@ export default class LeaderboardPage extends DashboardPage(AIUXElement) {
       case 'audience':
         return AUDIENCE_VALUES.includes(detail.value) ? this.setUrlState({audience: detail.value}) : undefined;
       case SOURCES_SELECT_ID:
-        return this.setUrlState({sources: known(detail.value, SOURCE_NAMES)});
+        return this.setUrlState({sources: known(detail.value, SOURCE_NAMES)}, {run: 'sources'});
       case JTBD_SELECT_ID:
-        return this.setUrlState({jtbd: known(detail.value, JTBD_VALUES)});
+        return this.setUrlState({jtbd: known(detail.value, JTBD_VALUES)}, {run: 'jtbd'});
       case TEST_SELECT_ID:
         return this.setUrlState({test: detail.value === true});
       default:

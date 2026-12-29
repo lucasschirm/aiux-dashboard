@@ -41,6 +41,7 @@ export default class FeedPage extends DashboardPage(AIUXElement) {
     return html`<x-2350307-dashboar-dashboard-boilerplate-feed-template
       .data=${data}
       @dbp-feed:preview-change=${(event) => this.onPreviewChange(event)}
+      @dbp-feed:retry=${() => this.reload()}
     ></x-2350307-dashboar-dashboard-boilerplate-feed-template>`;
   }
 }

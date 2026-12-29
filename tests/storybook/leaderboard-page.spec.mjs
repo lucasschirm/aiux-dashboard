@@ -14,6 +14,14 @@ const chip = (page, name) => template(page).getByRole('radio', {name: new RegExp
 const row = (page, name) => template(page).getByRole('button', {name: new RegExp(`^${name}`)});
 const drawer = (page, name) => template(page).getByRole('dialog', {name});
 const closeDrawer = (page, name) => drawer(page, name).getByRole('button', {name: 'Close widget detail', exact: true});
+const multi = (page, label) => template(page).getByRole('combobox', {name: label});
+const option = (page, label, name) =>
+  template(page).getByRole('listbox', {name: label}).getByRole('option', {name: new RegExp(`^${name}`)});
+// Opens a filter's list and picks one option; each pick applies at once.
+const pick = async (page, label, name) => {
+  await multi(page, label).click();
+  await option(page, label, name).click();
+};
 const lastNavigation = async (page) => (await navigations(page)).at(-1);
 
 // Dispatches the filter bar's change, as its date range picker and selects do when a value is applied.
@@ -253,14 +261,95 @@ test('Choosing an audience records audience in the URL as a history entry', asyn
 
 test('Adding a source records the sources in the URL with the existing ones', async ({page}) => {
   await openStory(page, story('default'), {width: 1366});
-  // The multi-select's popup is rendered outside the template's shadow root.
-  await template(page).getByRole('button', {name: /^Source system/}).click();
-  await page.getByRole('checkbox', {name: /^Billing/}).check();
-  await page.getByRole('button', {name: 'Done', exact: true}).click();
+  await pick(page, 'Source system', 'Billing');
   await expect.poll(() => navigations(page)).toHaveLength(1);
   const [{query}] = await navigations(page);
   expect(query.sources.split(',').sort()).toEqual(['Billing', 'Customer Service', 'Now Learning']);
   expect(query.test).toBeUndefined();
+});
+
+test('Two picks in Source system are one history entry and both load', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  const before = (await data(page)).table.rows.length;
+  await pick(page, 'Source system', 'Store');
+  await option(page, 'Source system', 'Marketing').click();
+  await expect.poll(() => navigations(page)).toHaveLength(2);
+  const [first, second] = await navigations(page);
+  expect([first.replace, second.replace]).toEqual([false, true]);
+  expect(second.query.sources).toBe('Now Learning,Customer Service,Store,Marketing');
+  expect((await data(page)).filters.sources.value).toEqual(['Now Learning', 'Customer Service', 'Store', 'Marketing']);
+  await expect.poll(async () => (await data(page)).table.rows.length).toBeGreaterThan(before);
+  // The list stayed open through both reloads.
+  await expect(multi(page, 'Source system')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('Clear selection at the default URL writes nothing, and the next pick adds an entry', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await multi(page, 'Source system').click();
+  await template(page).getByRole('button', {name: 'Clear selection', exact: true}).click();
+  expect((await data(page)).filters.sources.value).toEqual([]);
+  expect(await navigations(page)).toEqual([]);
+  await option(page, 'Source system', 'Store').click();
+  await expect.poll(() => navigations(page)).toEqual([
+    {path: '/leaderboard', query: {sources: 'Store'}, shallow: true, replace: false}
+  ]);
+});
+
+test('A pick in Source system, one in JTBD and one in Source system are three entries', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await pick(page, 'Source system', 'Store');
+  await page.keyboard.press('Escape');
+  await pick(page, 'JTBD', 'Support');
+  await page.keyboard.press('Escape');
+  await pick(page, 'Source system', 'Billing');
+  await expect.poll(() => navigations(page)).toHaveLength(3);
+  expect((await navigations(page)).map((navigation) => navigation.replace)).toEqual([false, false, false]);
+});
+
+test('Another control that writes the URL ends the run', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await pick(page, 'Source system', 'Store');
+  await page.keyboard.press('Escape');
+  await chip(page, 'Under-performing').click();
+  await pick(page, 'Source system', 'Billing');
+  await expect.poll(() => navigations(page)).toHaveLength(3);
+  expect((await navigations(page)).map((navigation) => navigation.replace)).toEqual([false, true, false]);
+});
+
+test('After new loader data the next pick adds an entry', async ({page}) => {
+  await openStory(page, story('default'), {width: 1366});
+  await page.evaluate(() => {
+    const element = document.querySelector('#storybook-root').firstElementChild;
+    window.__defaultLoad = {state: element.state, result: element.result};
+  });
+  await pick(page, 'Source system', 'Store');
+  await page.keyboard.press('Escape');
+  // Back: the router delivers the loader data of the earlier URL.
+  await page.evaluate(() => {
+    document.querySelector('#storybook-root').firstElementChild.setLoaderData({
+      ...window.__defaultLoad,
+      error: false,
+      params: {},
+      basePath: '/aiux/dashboard-boilerplate',
+      pagePath: '/leaderboard'
+    });
+  });
+  await expect.poll(async () => (await data(page)).filters.sources.value).toEqual(['Now Learning', 'Customer Service']);
+  await pick(page, 'Source system', 'Billing');
+  await expect.poll(() => navigations(page)).toHaveLength(2);
+  expect((await navigations(page)).map((navigation) => navigation.replace)).toEqual([false, false]);
+});
+
+test('At 390px the sheet applies one change on Done', async ({page}) => {
+  await openStory(page, story('default'), {width: 390});
+  await template(page).getByRole('button', {name: /^Filters/}).click();
+  await template(page).getByRole('button', {name: /^Source system/}).click();
+  await template(page).getByRole('checkbox', {name: /^Store/}).check();
+  await template(page).getByRole('checkbox', {name: /^Billing/}).check();
+  expect(await navigations(page)).toEqual([]);
+  await template(page).getByRole('button', {name: 'Done · 4 selected', exact: true}).click();
+  await expect.poll(() => navigations(page)).toHaveLength(1);
+  expect((await lastNavigation(page)).replace).toBe(false);
 });
 
 test('Include test traffic records test in the URL', async ({page}) => {

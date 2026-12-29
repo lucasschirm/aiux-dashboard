@@ -48,6 +48,19 @@ export const NoMatch = {play: typeQuery('zzz')};
 // Types "ma" so the listbox opens with avatar options, for screenshots.
 export const Open = {play: typeQuery('ma')};
 
+// Entered with a user selected: every user is listed, with the current one checked.
+export const OpenOnSelection = {
+  args: {value: 'u2'},
+  play: async ({canvasElement}) => {
+    const host = canvasElement.querySelector(TAG);
+    await host.updateComplete;
+    const input = host.renderRoot.querySelector('input');
+    input.focus();
+    input.click();
+    await host.updateComplete;
+  }
+};
+
 export const Empty = {args: {options: [], placeholder: 'Search…'}};
 
 export const LongText = {

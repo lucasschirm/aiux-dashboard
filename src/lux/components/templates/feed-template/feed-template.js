@@ -4,7 +4,9 @@
  * `data` is the only input:
  * @typedef {object} FeedData
  * @property {{eyebrow: string, heading: string, lead: string, helpLabel?: string}} page
- * @property {{user: string|null}} preview The previewed user's directory value; null shows the signed-in user's feed.
+ * @property {{user: string|null, pending?: boolean}} preview The previewed user's directory value; null shows the signed-in user's feed.
+ *   `pending` is true while a preview is loading: the search box keeps what was picked until it is false.
+ *   With the feed in `error` and nothing pending, the box is empty, so any user can be picked.
  * @property {{title: string, message: string}|null} [previewNotice] Non-blocking notice above the feed, such as a preview
  *   name that matches no user (the feed then shows the signed-in user's own feed). Null or absent shows nothing.
  * @property {{value: string, label: string, description?: string}[]} directory Users offered by the preview search.
@@ -15,10 +17,11 @@
  * @property {{steps: object[], simulator: object}} guide Scoring guide steps and simulator.
  * @property {{view?: 'cards'|'table', guideOpen?: boolean}} initial Starting view; the template owns it after the first render.
  *
- * Events: dbp-feed:preview-change {user}. The template owns transient UI state only: view, flipped card and guide.
+ * Events: dbp-feed:preview-change {user}, dbp-feed:retry {} (the Retry of a card that failed to load). The template owns transient UI state only: view, flipped card and guide.
  */
-import {html, css, nothing} from 'lit';
+import {html, css, noChange, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
+import {live} from 'lit/directives/live.js';
 import {AIUXElement} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {icon} from '@servicenow/aiux/aiux-directive-icon';
@@ -241,16 +244,46 @@ export default class FeedTemplate extends AIUXElement {
 
   updated(changed) {
     super.updated(changed);
+    const settled = changed.get('data')?.preview?.pending && !this.data?.preview?.pending;
+    this._focusAfterRetry(settled);
     // A preview change the user made here removes the control that had focus (a user tile or Back to my feed).
     // Focus then moves to the search combobox, which stays on the page in both states. A change the page makes on
     // its own (first data, URL or history) leaves focus where it is.
     const current = this.data?.preview?.user ?? null;
     if (this._focusOnPreview && this._lastPreview !== undefined && this._lastPreview !== current) {
       this._focusOnPreview = false;
-      const combo = this.renderRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-combobox');
-      combo?.renderRoot?.querySelector('input')?.focus();
+      this._focusSearch();
+    } else if (settled) {
+      // The load ended (failed or superseded) without changing the preview: nothing is left to move focus for.
+      this._focusOnPreview = false;
     }
     this._lastPreview = current;
+  }
+
+  // The card whose Retry was pressed, until that load ends. Loading removes the button, so focus moves to the
+  // search box, unless the user has moved it elsewhere. A retry that fails again keeps the button and its focus.
+  _retried = null;
+
+  _focusAfterRetry(settled) {
+    const card = this._retried;
+    if (!card || this.data?.preview?.pending) return;
+    if (this.data?.feed?.state !== 'error') {
+      this._retried = null;
+      if (this.renderRoot.activeElement === card) this._focusSearch();
+    } else if (settled) {
+      this._retried = null;
+    }
+  }
+
+  _focusSearch() {
+    const combo = this.renderRoot.querySelector('x-2350307-dashboar-dashboard-boilerplate-combobox');
+    combo?.renderRoot?.querySelector('input')?.focus();
+  }
+
+  onRetry(event) {
+    event.stopPropagation();
+    this._retried = event.currentTarget;
+    emit(this, 'dbp-feed:retry', {});
   }
 
   sectionState(section) {
@@ -274,6 +307,12 @@ export default class FeedTemplate extends AIUXElement {
   }
 
   renderControls(data, preview) {
+    const directory = data.directory ?? [];
+    const failed = data.feed?.state === 'error';
+    // A failed first load brings no directory: offer the user the URL names, so that it can still be picked.
+    const users = failed && !directory.length && preview ? [preview] : directory;
+    // With nothing loaded for it, no user counts as the current one.
+    const current = failed ? '' : (preview?.value ?? '');
     return html`<section class="controls" aria-label=${i18n.getMessage('Feed preview controls')}>
       <div class="combo-row">
         <div class="combo">
@@ -282,8 +321,8 @@ export default class FeedTemplate extends AIUXElement {
               placeholder=${i18n.getMessage('Search for a user…')}
               no-match-text=${i18n.getMessage('No users match this search')}
               min-chars="2"
-              .options=${(data.directory ?? []).map((user) => ({value: user.value, label: user.label, description: user.description ?? '', avatar: true}))}
-              value=${preview?.value ?? ''}
+              .options=${users.map((user) => ({value: user.value, label: user.label, description: user.description ?? '', avatar: true}))}
+              .value=${this.data.preview?.pending ? noChange : live(current)}
               @dbp-combobox:select=${(event) => this.onPreview(event.detail.value)}
             ></x-2350307-dashboar-dashboard-boilerplate-combobox>
         </div>
@@ -303,7 +342,7 @@ export default class FeedTemplate extends AIUXElement {
 
   renderRecentUsers(recent) {
     const state = this.sectionState(recent);
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Recent homepage users')} heading-level="2" state=${state} description=${i18n.getMessage('People who recently opened the portal. Pick one to preview their feed.')}>
+    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${i18n.getMessage('Recent homepage users')} heading-level="2" state=${state} description=${i18n.getMessage('People who recently opened the portal. Pick one to preview their feed.')} @dbp-view-state:action=${this.onRetry}>
       <ul class="users" aria-label=${i18n.getMessage('Recent homepage users')}>
         ${(recent.items ?? []).map(
           (user) => html`<li><x-2350307-dashboar-dashboard-boilerplate-user-tile
@@ -366,7 +405,7 @@ export default class FeedTemplate extends AIUXElement {
       <x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="neutral" label=${items.length === 1 ? i18n.getMessage('1 ranked item') : i18n.getMessage('{0} ranked items', [formatValue(items.length, 'integer')])}></x-2350307-dashboar-dashboard-boilerplate-status-badge>
       ${preview ? html`<x-2350307-dashboar-dashboard-boilerplate-status-badge slot="badge" tone="warning" dot label=${i18n.getMessage('Preview mode — changes not recorded')}></x-2350307-dashboar-dashboard-boilerplate-status-badge>` : nothing}
     `;
-    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${title} heading-level="2" state=${state} state-message=${i18n.getMessage('Nothing to rank yet')}>
+    return html`<x-2350307-dashboar-dashboard-boilerplate-section-card heading=${title} heading-level="2" state=${state} state-message=${i18n.getMessage('Nothing to rank yet')} @dbp-view-state:action=${this.onRetry}>
       ${badges}
       <x-2350307-dashboar-dashboard-boilerplate-segmented-control
         slot="actions"

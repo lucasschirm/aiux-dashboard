@@ -130,3 +130,22 @@ test('Back after a level change on Logs restores the previous level', async ({pa
   await expect(page).not.toHaveURL(/level=Error/);
   await expect.poll(async () => (await templateData(page, 'logs', 'logs')).level).toBeNull();
 });
+
+test.describe('on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  // Only the server-rendered app shows this: the sheet trigger appears when the field has hydrated.
+  test('Leaderboard applies a source picked in the sheet', async ({page}) => {
+    const errors = collectErrors(page);
+    await page.goto(`${APP}/leaderboard`);
+    await templateData(page, 'leaderboard', 'leaderboard');
+    // The trigger starts inside the collapsed Filters panel, where a role locator does not see it.
+    await expect(page.locator(`${TAG('multi-select')} .ms-trigger`).first()).toBeAttached({timeout: 30_000});
+    await page.getByRole('button', {name: /^Filters/}).click();
+    await page.getByRole('button', {name: /^Source system/}).click();
+    await page.getByRole('checkbox', {name: /^Store/}).check();
+    await page.getByRole('button', {name: /^Done/}).click();
+    await expect(page).toHaveURL(/sources=[^&]*Store/);
+    expect(errors).toEqual([]);
+  });
+});
